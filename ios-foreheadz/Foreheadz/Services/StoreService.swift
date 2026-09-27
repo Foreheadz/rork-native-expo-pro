@@ -178,6 +178,14 @@ final class StoreService {
         isResetting = false
     }
 
+    /// Total size of the merged roster (bundled + live feed, minus hidden/deleted).
+    /// Reads an observable property, so views showing it refresh when the feed updates.
+    var rosterCount: Int { CelebrityCatalog.shared.celebrities.count }
+
+    /// Foreheads currently in play: free content plus members of owned packs.
+    /// Jumps the moment a pack purchase, restore, or test reset lands.
+    var unlockedCount: Int { CelebrityCatalog.shared.celebrities.filter { isUnlocked($0) }.count }
+
     /// True when the celebrity is playable — i.e. not part of an unowned pack.
     /// Admin feed pack data wins; bundled name matching is the offline fallback.
     func isUnlocked(_ celebrity: Celebrity) -> Bool {

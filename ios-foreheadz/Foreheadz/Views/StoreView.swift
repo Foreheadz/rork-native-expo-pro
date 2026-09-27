@@ -27,6 +27,8 @@ struct StoreView: View {
                     }
                     .padding(.top, 8)
 
+                    rosterBanner
+
                     if let current = store.offerings?.current {
                         bundleCard(in: current)
                         removeAdsCard(in: current)
@@ -65,6 +67,33 @@ struct StoreView: View {
         } message: {
             Text(store.errorMessage ?? "")
         }
+    }
+
+    // MARK: - Roster Banner
+
+    private var rosterBanner: some View {
+        let unlocked = store.unlockedCount
+        let total = store.rosterCount
+        return HStack(spacing: 12) {
+            Image(systemName: "person.2.fill")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(Theme.emerald)
+                .frame(width: 44, height: 44)
+                .background(Theme.emerald.opacity(0.15), in: .rect(cornerRadius: 12))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(unlocked) of \(total) foreheads unlocked")
+                    .font(Theme.display(16))
+                    .foregroundStyle(.white)
+                Text(unlocked >= total ? "You've got the whole game" : "Buy packs to grow your game")
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.amber.opacity(0.9))
+            }
+            Spacer()
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.emerald.opacity(0.08), in: .rect(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.emerald.opacity(0.3)))
     }
 
     // MARK: - Everything Bundle

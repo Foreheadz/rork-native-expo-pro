@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 /// The celebrity roster, merged from three sources:
 /// 1. the bundled snapshot (works offline),
@@ -6,6 +7,7 @@ import Foundation
 /// 3. celebrities in the Foreheadz Admin studio (imported built-ins + new ones).
 /// Admin versions win over local copies with the same name, and the feed's
 /// `hidden` list removes deleted or switched-off celebrities from every source.
+@Observable
 final class CelebrityCatalog {
     static let shared = CelebrityCatalog()
 
@@ -33,10 +35,13 @@ final class CelebrityCatalog {
             .flatMap { try? Data(contentsOf: $0) }
             .flatMap { Self.parse($0, minimum: 4) }
         let cachedAdmin = (try? Data(contentsOf: Self.adminCacheFile)).flatMap { Self.parse($0, minimum: 0) }
-        baseList = cachedBase?.list ?? bundled?.list ?? []
-        adminList = cachedAdmin?.list ?? []
-        hiddenNames = cachedAdmin?.hidden ?? []
-        celebrities = Self.merge(baseList, adminList, hidden: hiddenNames)
+        let base = cachedBase?.list ?? bundled?.list ?? []
+        let admin = cachedAdmin?.list ?? []
+        let hidden = cachedAdmin?.hidden ?? []
+        baseList = base
+        adminList = admin
+        hiddenNames = hidden
+        celebrities = Self.merge(base, admin, hidden: hidden)
     }
 
     /// Pulls the latest Base44 roster and admin feed once per launch.

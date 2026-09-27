@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(Router.self) private var router
     @Environment(ScoreStore.self) private var store
+    @State private var purchases = StoreService.shared
     @State private var appeared: Bool = false
     @State private var contentHeight: CGFloat = 0
 
@@ -32,6 +33,10 @@ struct HomeView: View {
                                 .scaleEffect(metrics.scale)
                                 .padding(.top, metrics.sectionGap * 0.6)
                         }
+
+                        StatPill(text: "\(purchases.unlockedCount) / \(purchases.rosterCount) Foreheadz", icon: "person.2.fill", tint: Theme.emerald)
+                            .scaleEffect(metrics.scale)
+                            .padding(.top, store.highScore > 0 ? 10 : metrics.sectionGap * 0.6)
 
                         buttons(metrics)
                             .padding(.top, metrics.sectionGap)
