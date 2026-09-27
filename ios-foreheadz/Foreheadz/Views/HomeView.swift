@@ -4,6 +4,7 @@ struct HomeView: View {
     @Environment(Router.self) private var router
     @Environment(ScoreStore.self) private var store
     @State private var appeared: Bool = false
+    @State private var contentHeight: CGFloat = 0
 
     private let features: [(emoji: String, title: String, subtitle: String)] = [
         ("🧠", "Name it", "Guess the forehead"),
@@ -16,15 +17,15 @@ struct HomeView: View {
             GameBackground()
             GeometryReader { geo in
                 let metrics = HomeMetrics(size: geo.size)
-                ScrollView {
-                    VStack(spacing: 0) {
-                        Spacer(minLength: metrics.topGap)
-
+                // Fixed, non-scrolling layout: if the content is taller than the screen
+                // (small phones, large text), shrink it uniformly so everything fits.
+                let fit = contentHeight > 0 ? min(1, geo.size.height / contentHeight) : 1
+                VStack(spacing: 0) {
                         hero(metrics)
-
-                        Spacer(minLength: metrics.sectionGap)
+                            .padding(.top, metrics.topGap)
 
                         featureRow(metrics)
+                            .padding(.top, metrics.sectionGap)
 
                         if store.highScore > 0 {
                             StatPill(text: "Best: \(store.highScore) pts", icon: "trophy.fill", tint: Theme.amber)
@@ -32,9 +33,8 @@ struct HomeView: View {
                                 .padding(.top, metrics.sectionGap * 0.6)
                         }
 
-                        Spacer(minLength: metrics.sectionGap)
-
                         buttons(metrics)
+                            .padding(.top, metrics.sectionGap)
 
                         Text("Images are stylized artwork for entertainment. No endorsement or affiliation is implied.")
                             .font(.system(size: 11, weight: .medium))
@@ -45,12 +45,12 @@ struct HomeView: View {
                     }
                     .padding(.horizontal, metrics.horizontalPadding)
                     .frame(maxWidth: 480)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: geo.size.height)
-                }
-                .scrollIndicators(.hidden)
-                .scrollBounceBehavior(.basedOnSize)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+                    .scaleEffect(fit, anchor: .center)
+                    .frame(width: geo.size.width, height: geo.size.height)
             }
+            .ignoresSafeArea(.keyboard)
         }
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
@@ -186,8 +186,8 @@ private struct HomeMetrics {
         titleSize = min(56 * scale, size.width * 0.14)
         buttonHeight = 60 * min(max(scale, 0.9), 1.12)
         buttonSpacing = 20 * scale
-        sectionGap = 28 * scale
-        topGap = 20 * scale
+        sectionGap = 32 * scale
+        topGap = 12 * scale
         horizontalPadding = size.width < 360 ? 18 : 24
     }
 }
