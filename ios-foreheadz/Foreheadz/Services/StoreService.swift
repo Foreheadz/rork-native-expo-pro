@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import RevenueCat
+import StoreKit
 
 /// One-time purchase state (Remove Ads + celebrity packs), backed by RevenueCat
 /// entitlements so purchases survive reinstalls and sync across devices.
@@ -23,6 +24,9 @@ final class StoreService {
     /// Raw technical reason from RevenueCat/StoreKit, shown small so a screenshot pinpoints the cause.
     private(set) var loadFailureDetails: String?
     var errorMessage: String?
+    /// True in debug and TestFlight (sandbox) builds; never true for App Store players.
+    private(set) var canResetPurchases = false
+    private(set) var isResetting = false
 
     private var listening = false
 
@@ -34,6 +38,24 @@ final class StoreService {
         listening = true
         Task { await listenForUpdates() }
         Task { await loadOfferings() }
+        Task { canResetPurchases = await Self.isTestingBuild() }
+    }
+
+    /// Debug builds always; release builds only when StoreKit reports the sandbox (TestFlight).
+    private static func isTestingBuild() async -> Bool {
+        #if DEBUG
+        return true
+        #else
+        if let result = try? await AppTransaction.shared {
+            let environment: AppStore.Environment
+            switch result {
+            case .verified(let transaction): environment = transaction.environment
+            case .unverified(let transaction, _): environment = transaction.environment
+            }
+            return environment == .sandbox || environment == .xcode
+        }
+        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        #endif
     }
 
     private func listenForUpdates() async {
@@ -137,16 +159,13 @@ final class StoreService {
         isRestoring = false
     }
 
-    #if DEBUG
-    private(set) var isResetting = false
-
-    /// Dev-only: gives the device a brand-new anonymous RevenueCat identity so test
+    /// Testing-only (debug + TestFlight): gives the device a brand-new anonymous RevenueCat identity so test
     /// purchases stop applying. `logOut` refuses to run for anonymous users, so we
     /// first hop to a throwaway identified identity (which picks up the old test
     /// purchases), then log out of it — RevenueCat hands back a fresh anonymous
     /// identity with cleared caches. The old test customers stay in the dashboard.
     func resetForTesting() async {
-        guard !isResetting else { return }
+        guard canResetPurchases, Purchases.isConfigured, !isResetting else { return }
         isResetting = true
         errorMessage = nil
         do {
@@ -158,7 +177,6 @@ final class StoreService {
         }
         isResetting = false
     }
-    #endif
 
     /// True when the celebrity is playable — i.e. not part of an unowned pack.
     /// Admin feed pack data wins; bundled name matching is the offline fallback.

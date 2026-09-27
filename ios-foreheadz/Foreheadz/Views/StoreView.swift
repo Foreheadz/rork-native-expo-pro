@@ -5,10 +5,8 @@ import RevenueCat
 struct StoreView: View {
     @State private var store = StoreService.shared
     @Environment(\.scenePhase) private var scenePhase
-    #if DEBUG
     @State private var confirmReset = false
     @State private var resetFeedback: String?
-    #endif
 
     var body: some View {
         ZStack {
@@ -274,7 +272,15 @@ struct StoreView: View {
                 .foregroundStyle(.white.opacity(0.3))
                 .multilineTextAlignment(.center)
 
-            #if DEBUG
+            if store.canResetPurchases {
+                resetButton
+            }
+        }
+        .padding(.top, 6)
+    }
+
+    /// Shown only in debug and TestFlight builds so testers can re-buy everything.
+    private var resetButton: some View {
             Button {
                 confirmReset = true
             } label: {
@@ -285,7 +291,7 @@ struct StoreView: View {
                     } else {
                         Image(systemName: "arrow.triangle.2.circlepath")
                     }
-                    Text(resetFeedback ?? "Reset Test Purchases (Debug)")
+                    Text(resetFeedback ?? "Reset Test Purchases (Testing only)")
                 }
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(resetFeedback == nil ? .white.opacity(0.3) : Theme.emerald)
@@ -309,9 +315,6 @@ struct StoreView: View {
             } message: {
                 Text("The app gets a fresh store identity and every test purchase shows as unbought again.")
             }
-            #endif
-        }
-        .padding(.top, 6)
     }
 
     private var unavailable: some View {
