@@ -4,6 +4,7 @@ import RevenueCat
 /// In-app store: Remove Ads + celebrity packs, all one-time purchases.
 struct StoreView: View {
     @State private var store = StoreService.shared
+    @Environment(\.scenePhase) private var scenePhase
     #if DEBUG
     @State private var confirmReset = false
     @State private var resetFeedback: String?
@@ -53,6 +54,10 @@ struct StoreView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .task {
             if store.offerings?.current == nil { await store.loadOfferings() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active, store.offerings?.current == nil else { return }
+            Task { await store.loadOfferings() }
         }
         .alert("Store", isPresented: .init(
             get: { store.errorMessage != nil },
@@ -317,6 +322,14 @@ struct StoreView: View {
             Text("Couldn't load the store")
                 .font(.system(size: 17, weight: .heavy, design: .rounded))
                 .foregroundStyle(.white.opacity(0.7))
+            Text(store.loadFailureReason ?? "Something went wrong loading the store. Try again.")
+                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.45))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
+            Text("Packs you already own stay unlocked.")
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.3))
             Button("Try again") {
                 Task { await store.loadOfferings() }
             }

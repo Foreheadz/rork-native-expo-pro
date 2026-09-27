@@ -18,6 +18,8 @@ final class StoreService {
     private(set) var isLoadingOfferings = false
     private(set) var isPurchasing = false
     private(set) var isRestoring = false
+    /// Friendly reason the store couldn't load, shown on the Store screen.
+    private(set) var loadFailureReason: String?
     var errorMessage: String?
 
     private var listening = false
@@ -44,13 +46,36 @@ final class StoreService {
     }
 
     func loadOfferings() async {
+        guard Purchases.isConfigured else {
+            loadFailureReason = "Purchases aren't available in this build."
+            return
+        }
+        guard !isLoadingOfferings else { return }
         isLoadingOfferings = true
         do {
-            offerings = try await Purchases.shared.offerings()
+            let result = try await Purchases.shared.offerings()
+            offerings = result
+            loadFailureReason = result.current?.availablePackages.isEmpty == false
+                ? nil
+                : "Purchases are still being set up. Check back soon."
         } catch {
             print("Store: failed to load offerings — \(error.localizedDescription)")
+            loadFailureReason = Self.friendlyReason(for: error)
         }
         isLoadingOfferings = false
+    }
+
+    private static func friendlyReason(for error: Error) -> String {
+        switch (error as NSError).code {
+        case ErrorCode.networkError.rawValue, ErrorCode.offlineConnectionError.rawValue:
+            return "No connection. Check your internet and try again."
+        case ErrorCode.configurationError.rawValue, ErrorCode.productNotAvailableForPurchaseError.rawValue:
+            return "Purchases are still being set up. Check back soon."
+        case ErrorCode.storeProblemError.rawValue:
+            return "The App Store is having trouble right now. Try again in a minute."
+        default:
+            return "Something went wrong loading the store. Try again."
+        }
     }
 
     func purchase(_ package: Package) async {
@@ -74,6 +99,10 @@ final class StoreService {
     }
 
     func restore() async {
+        guard Purchases.isConfigured else {
+            errorMessage = "Purchases aren't available in this build."
+            return
+        }
         guard !isRestoring else { return }
         isRestoring = true
         errorMessage = nil
