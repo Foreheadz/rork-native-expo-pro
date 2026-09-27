@@ -330,6 +330,14 @@ struct StoreView: View {
             Text("Packs you already own stay unlocked.")
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(.white.opacity(0.3))
+            if let details = store.loadFailureDetails {
+                Text("Details: \(details)")
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.25))
+                    .multilineTextAlignment(.center)
+                    .textSelection(.enabled)
+                    .padding(.horizontal, 28)
+            }
             Button("Try again") {
                 Task { await store.loadOfferings() }
             }

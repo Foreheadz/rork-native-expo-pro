@@ -20,6 +20,8 @@ final class StoreService {
     private(set) var isRestoring = false
     /// Friendly reason the store couldn't load, shown on the Store screen.
     private(set) var loadFailureReason: String?
+    /// Raw technical reason from RevenueCat/StoreKit, shown small so a screenshot pinpoints the cause.
+    private(set) var loadFailureDetails: String?
     var errorMessage: String?
 
     private var listening = false
@@ -48,6 +50,7 @@ final class StoreService {
     func loadOfferings() async {
         guard Purchases.isConfigured else {
             loadFailureReason = "Purchases aren't available in this build."
+            loadFailureDetails = "RevenueCat not configured (API key missing)."
             return
         }
         guard !isLoadingOfferings else { return }
@@ -55,12 +58,19 @@ final class StoreService {
         do {
             let result = try await Purchases.shared.offerings()
             offerings = result
-            loadFailureReason = result.current?.availablePackages.isEmpty == false
-                ? nil
-                : "Purchases are still being set up. Check back soon."
+            if let current = result.current, !current.availablePackages.isEmpty {
+                loadFailureReason = nil
+                loadFailureDetails = nil
+            } else {
+                loadFailureReason = "Purchases are still being set up. Check back soon."
+                loadFailureDetails = result.current == nil
+                    ? "No current offering returned (\(result.all.count) offerings)."
+                    : "Offering '\(result.current?.identifier ?? "?")' has no packages with App Store products."
+            }
         } catch {
             print("Store: failed to load offerings — \(error.localizedDescription)")
             loadFailureReason = Self.friendlyReason(for: error)
+            loadFailureDetails = Self.technicalDetails(for: error)
         }
         isLoadingOfferings = false
     }
@@ -76,6 +86,18 @@ final class StoreService {
         default:
             return "Something went wrong loading the store. Try again."
         }
+    }
+
+    /// Error code plus RevenueCat's underlying message (e.g. which products StoreKit couldn't fetch).
+    private static func technicalDetails(for error: Error) -> String {
+        let nsError = error as NSError
+        var parts: [String] = ["Code \(nsError.code)", nsError.localizedDescription]
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError {
+            parts.append(underlying.localizedDescription)
+        }
+        if let reason = nsError.localizedFailureReason { parts.append(reason) }
+        var seen = Set<String>()
+        return parts.filter { !$0.isEmpty && seen.insert($0).inserted }.joined(separator: " · ")
     }
 
     func purchase(_ package: Package) async {
