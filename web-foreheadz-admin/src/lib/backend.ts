@@ -1,0 +1,102 @@
+/** Same-origin path to the Foreheadz backend (no CORS needed). */
+export const BACKEND_PATH = "/~api";
+
+export type Category = "actor" | "musician" | "athlete" | "politician" | "other";
+export type Gender = "male" | "female" | "animated";
+export type Difficulty = "easy" | "medium" | "hard";
+
+/** A celebrity made in the admin studio. */
+export type Celeb = {
+  id: string;
+  name: string;
+  hints: string[];
+  category: Category | null;
+  gender: Gender | null;
+  difficulty: Difficulty | null;
+  maskHeight: number;
+  status: "pending" | "approved";
+  inGame: boolean;
+  imagePath: string;
+  refUrl: string | null;
+  createdAt: number;
+  updatedAt: number;
+  approvedAt: number | null;
+};
+
+export type CelebPatch = Partial<Pick<Celeb, "name" | "hints" | "category" | "gender" | "difficulty" | "maskHeight" | "status" | "inGame">>;
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const PASSWORD_KEY = "foreheadz-admin-pass";
+
+export function loadPassword(): string | null {
+  try {
+    return localStorage.getItem(PASSWORD_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function savePassword(password: string | null): void {
+  try {
+    if (password) localStorage.setItem(PASSWORD_KEY, password);
+    else localStorage.removeItem(PASSWORD_KEY);
+  } catch {
+    // storage unavailable (private mode) — session-only login
+  }
+}
+
+/** Authenticated JSON request to an /admin route. */
+export async function adminFetch<T>(password: string, path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  const send = () =>
+    fetch(`${BACKEND_PATH}${path}`, {
+      method: init?.method ?? "GET",
+      headers: {
+        "X-Admin-Password": password,
+        ...(init?.body !== undefined ? { "Content-Type": "application/json" } : {}),
+      },
+      body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+    });
+  let res = await send();
+  // The backend occasionally answers a brief 503 while it spins up; the request never ran, so retry.
+  for (let attempt = 0; attempt < 3 && res.status === 503; attempt++) {
+    await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    res = await send();
+  }
+  let data: unknown = null;
+  try {
+    data = await res.json();
+  } catch {
+    throw new ApiError(res.status === 503 ? "Server is waking up — try again in a few seconds" : "Unexpected server response", res.status);
+  }
+  if (!res.ok) {
+    const message = (data as { error?: string } | null)?.error ?? `Request failed (${res.status})`;
+    throw new ApiError(message, res.status);
+  }
+  return data as T;
+}
+
+export function imageSrc(celeb: Pick<Celeb, "imagePath">): string {
+  return `${BACKEND_PATH}${celeb.imagePath}`;
+}
+
+/** Splits pasted text into unique, cleaned names (newlines, commas, semicolons, tabs). */
+export function parseNames(raw: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.split(/[\n,;\t]+/)) {
+    const name = part.replace(/^\s*(?:\d+[.)]|[-•*])\s*/, "").trim().replace(/\s+/g, " ");
+    if (!name || name.length > 80) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(name);
+  }
+  return out;
+}

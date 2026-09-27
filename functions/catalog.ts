@@ -1,0 +1,321 @@
+import { DurableObject } from "cloudflare:workers";
+
+/** Celebrity row as stored in SQLite. */
+type Row = {
+  id: string;
+  name: string;
+  name_key: string;
+  hints: string;
+  category: string | null;
+  gender: string | null;
+  difficulty: string | null;
+  mask_height: number;
+  status: string;
+  in_game: number;
+  image_version: number;
+  image_mime: string | null;
+  ref_url: string | null;
+  created_at: number;
+  updated_at: number;
+  approved_at: number | null;
+};
+
+/** Public shape returned to the admin site and the worker. */
+export type CelebDTO = {
+  id: string;
+  name: string;
+  hints: string[];
+  category: string | null;
+  gender: string | null;
+  difficulty: string | null;
+  maskHeight: number;
+  status: "pending" | "approved";
+  inGame: boolean;
+  imagePath: string;
+  refUrl: string | null;
+  createdAt: number;
+  updatedAt: number;
+  approvedAt: number | null;
+};
+
+const CHUNK = 900_000;
+
+function toDTO(r: Row): CelebDTO {
+  let hints: string[] = [];
+  try {
+    const parsed: unknown = JSON.parse(r.hints);
+    if (Array.isArray(parsed)) hints = parsed.map((h) => String(h));
+  } catch {
+    hints = [];
+  }
+  return {
+    id: r.id,
+    name: r.name,
+    hints,
+    category: r.category,
+    gender: r.gender,
+    difficulty: r.difficulty,
+    maskHeight: r.mask_height,
+    status: r.status === "approved" ? "approved" : "pending",
+    inGame: r.in_game === 1,
+    imagePath: `/img/${r.id}?v=${r.image_version}`,
+    refUrl: r.ref_url,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+    approvedAt: r.approved_at,
+  };
+}
+
+export function nameKey(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/**
+ * Single-instance store ("main") for admin-made celebrities and their images.
+ * Images are split into ~900 KB chunks to stay under the 2 MB row limit.
+ */
+export class Catalog extends DurableObject {
+  constructor(ctx: DurableObjectState, env: unknown) {
+    super(ctx, env as never);
+    this.ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS celebs (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        name_key TEXT NOT NULL UNIQUE,
+        hints TEXT NOT NULL,
+        category TEXT,
+        gender TEXT,
+        difficulty TEXT,
+        mask_height REAL NOT NULL DEFAULT 65,
+        status TEXT NOT NULL DEFAULT 'pending',
+        in_game INTEGER NOT NULL DEFAULT 0,
+        image_version INTEGER NOT NULL DEFAULT 1,
+        image_mime TEXT,
+        ref_url TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        approved_at INTEGER
+      );
+      CREATE TABLE IF NOT EXISTS images (
+        celeb_id TEXT NOT NULL,
+        idx INTEGER NOT NULL,
+        data BLOB NOT NULL,
+        PRIMARY KEY (celeb_id, idx)
+      );
+      CREATE TABLE IF NOT EXISTS blocked (
+        name_key TEXT PRIMARY KEY
+      );
+    `);
+  }
+
+  private row(id: string): Row | null {
+    const rows = this.ctx.storage.sql.exec<Row>("SELECT * FROM celebs WHERE id = ?", id).toArray();
+    return rows[0] ?? null;
+  }
+
+  private writeImage(id: string, bytes: Uint8Array): void {
+    this.ctx.storage.sql.exec("DELETE FROM images WHERE celeb_id = ?", id);
+    let idx = 0;
+    for (let offset = 0; offset < bytes.length; offset += CHUNK) {
+      const slice = bytes.slice(offset, offset + CHUNK);
+      this.ctx.storage.sql.exec("INSERT INTO images (celeb_id, idx, data) VALUES (?, ?, ?)", id, idx, slice.buffer);
+      idx += 1;
+    }
+  }
+
+  override async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    const parts = url.pathname.split("/").filter(Boolean);
+
+    // Binary image routes: GET/PUT /image/:id
+    if (parts[0] === "image" && parts[1]) {
+      const id = parts[1];
+      if (request.method === "PUT") {
+        const bytes = new Uint8Array(await request.arrayBuffer());
+        const mime = request.headers.get("Content-Type") ?? "image/png";
+        const existing = this.row(id);
+        this.writeImage(id, bytes);
+        if (existing) {
+          this.ctx.storage.sql.exec(
+            "UPDATE celebs SET image_version = image_version + 1, image_mime = ?, updated_at = ? WHERE id = ?",
+            mime,
+            Date.now(),
+            id,
+          );
+        }
+        return Response.json({ ok: true, celeb: existing ? toDTO(this.row(id) as Row) : null });
+      }
+      const r = this.row(id);
+      const chunks = this.ctx.storage.sql
+        .exec<{ data: ArrayBuffer }>("SELECT data FROM images WHERE celeb_id = ? ORDER BY idx", id)
+        .toArray();
+      if (!r || chunks.length === 0) return new Response("not found", { status: 404 });
+      const total = chunks.reduce((sum, c) => sum + c.data.byteLength, 0);
+      const out = new Uint8Array(total);
+      let offset = 0;
+      for (const c of chunks) {
+        out.set(new Uint8Array(c.data), offset);
+        offset += c.data.byteLength;
+      }
+      return new Response(out, {
+        headers: {
+          "Content-Type": r.image_mime ?? "image/png",
+          "Cache-Control": "public, max-age=31536000, immutable",
+        },
+      });
+    }
+
+    if (request.method !== "POST" || parts[0] !== "op") return new Response("not found", { status: 404 });
+    const body = (await request.json()) as Record<string, unknown>;
+    const op = String(body.op ?? "");
+    const now = Date.now();
+
+    switch (op) {
+      case "exists": {
+        const key = nameKey(String(body.name ?? ""));
+        const rows = this.ctx.storage.sql.exec("SELECT id FROM celebs WHERE name_key = ?", key).toArray();
+        return Response.json({ exists: rows.length > 0 });
+      }
+      case "create": {
+        const name = String(body.name ?? "").trim();
+        const key = nameKey(name);
+        const dup = this.ctx.storage.sql.exec("SELECT id FROM celebs WHERE name_key = ?", key).toArray();
+        if (dup.length > 0) return Response.json({ error: "duplicate" }, { status: 409 });
+        this.ctx.storage.sql.exec("DELETE FROM blocked WHERE name_key = ?", key);
+        this.ctx.storage.sql.exec(
+          `INSERT INTO celebs (id, name, name_key, hints, category, gender, difficulty, mask_height, status, in_game,
+             image_version, image_mime, ref_url, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 1, ?, ?, ?, ?)`,
+          String(body.id),
+          name,
+          key,
+          JSON.stringify(body.hints ?? []),
+          (body.category as string | null) ?? null,
+          (body.gender as string | null) ?? null,
+          (body.difficulty as string | null) ?? "medium",
+          Number(body.maskHeight ?? 65),
+          (body.mime as string | null) ?? "image/png",
+          (body.refUrl as string | null) ?? null,
+          now,
+          now,
+        );
+        return Response.json({ celeb: toDTO(this.row(String(body.id)) as Row) });
+      }
+      case "list": {
+        const status = String(body.status ?? "pending");
+        const order = status === "approved" ? "approved_at DESC" : "created_at DESC";
+        const limit = Math.min(Math.max(Number(body.limit ?? 500) || 500, 1), 2000);
+        const offset = Math.max(Number(body.offset ?? 0) || 0, 0);
+        const totalRows = this.ctx.storage.sql
+          .exec<{ n: number }>("SELECT COUNT(*) AS n FROM celebs WHERE status = ?", status)
+          .toArray();
+        const rows = this.ctx.storage.sql
+          .exec<Row>(`SELECT * FROM celebs WHERE status = ? ORDER BY ${order} LIMIT ? OFFSET ?`, status, limit, offset)
+          .toArray();
+        return Response.json({ celebs: rows.map(toDTO), total: totalRows[0]?.n ?? 0 });
+      }
+      case "counts": {
+        const rows = this.ctx.storage.sql
+          .exec<{ status: string; n: number }>("SELECT status, COUNT(*) AS n FROM celebs GROUP BY status")
+          .toArray();
+        const counts: Record<string, number> = { pending: 0, approved: 0 };
+        for (const r of rows) counts[r.status] = r.n;
+        return Response.json({ counts });
+      }
+      case "feed": {
+        const rows = this.ctx.storage.sql
+          .exec<Row>("SELECT * FROM celebs WHERE status = 'approved' AND in_game = 1 ORDER BY approved_at")
+          .toArray();
+        // Names the app should hide even though a local/Base44 copy exists:
+        // deleted celebrities plus approved ones switched out of the game.
+        const hiddenRows = this.ctx.storage.sql
+          .exec<{ name_key: string }>(
+            `SELECT name_key FROM blocked
+             UNION
+             SELECT name_key FROM celebs WHERE status = 'approved' AND in_game = 0`,
+          )
+          .toArray();
+        return Response.json({ celebs: rows.map(toDTO), hidden: hiddenRows.map((r) => r.name_key) });
+      }
+      case "get": {
+        const r = this.row(String(body.id));
+        return r ? Response.json({ celeb: toDTO(r) }) : Response.json({ error: "not found" }, { status: 404 });
+      }
+      case "update": {
+        const id = String(body.id);
+        const r = this.row(id);
+        if (!r) return Response.json({ error: "not found" }, { status: 404 });
+        const patch = (body.patch ?? {}) as Partial<CelebDTO>;
+        const name = typeof patch.name === "string" && patch.name.trim() ? patch.name.trim() : r.name;
+        const key = nameKey(name);
+        if (key !== r.name_key) {
+          const dup = this.ctx.storage.sql.exec("SELECT id FROM celebs WHERE name_key = ?", key).toArray();
+          if (dup.length > 0) return Response.json({ error: "Another celebrity already has that name" }, { status: 409 });
+        }
+        const status = patch.status ?? (r.status as "pending" | "approved");
+        const becameApproved = status === "approved" && r.status !== "approved";
+        const inGame = patch.inGame ?? (becameApproved ? true : r.in_game === 1);
+        if (status === "approved" && inGame) {
+          this.ctx.storage.sql.exec("DELETE FROM blocked WHERE name_key = ?", key);
+        }
+        this.ctx.storage.sql.exec(
+          `UPDATE celebs SET name = ?, name_key = ?, hints = ?, category = ?, gender = ?, difficulty = ?,
+             mask_height = ?, status = ?, in_game = ?, ref_url = ?, updated_at = ?, approved_at = ? WHERE id = ?`,
+          name,
+          key,
+          JSON.stringify(Array.isArray(patch.hints) ? patch.hints : JSON.parse(r.hints)),
+          patch.category !== undefined ? patch.category : r.category,
+          patch.gender !== undefined ? patch.gender : r.gender,
+          patch.difficulty !== undefined ? patch.difficulty : r.difficulty,
+          typeof patch.maskHeight === "number" ? patch.maskHeight : r.mask_height,
+          status,
+          inGame ? 1 : 0,
+          patch.refUrl !== undefined ? patch.refUrl : r.ref_url,
+          now,
+          becameApproved ? now : r.approved_at,
+          id,
+        );
+        return Response.json({ celeb: toDTO(this.row(id) as Row) });
+      }
+      case "delete": {
+        const id = String(body.id);
+        const r = this.row(id);
+        if (r) this.ctx.storage.sql.exec("INSERT OR REPLACE INTO blocked (name_key) VALUES (?)", r.name_key);
+        this.ctx.storage.sql.exec("DELETE FROM images WHERE celeb_id = ?", id);
+        this.ctx.storage.sql.exec("DELETE FROM celebs WHERE id = ?", id);
+        return Response.json({ ok: true });
+      }
+      case "import": {
+        // One-time/bulk entry point for the bundled roster: approved + in-game from the start.
+        const name = String(body.name ?? "").trim();
+        if (!name) return Response.json({ error: "missing name" }, { status: 400 });
+        const key = nameKey(name);
+        const dup = this.ctx.storage.sql.exec("SELECT id FROM celebs WHERE name_key = ?", key).toArray();
+        if (dup.length > 0) return Response.json({ ok: true, created: false });
+        this.ctx.storage.sql.exec("DELETE FROM blocked WHERE name_key = ?", key);
+        const id = String(body.id ?? "") || `fz_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
+        this.ctx.storage.sql.exec(
+          `INSERT INTO celebs (id, name, name_key, hints, category, gender, difficulty, mask_height, status, in_game,
+             image_version, image_mime, ref_url, created_at, updated_at, approved_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'approved', 1, 1, ?, ?, ?, ?, ?)`,
+          id,
+          name,
+          key,
+          JSON.stringify(body.hints ?? []),
+          (body.category as string | null) ?? null,
+          (body.gender as string | null) ?? null,
+          (body.difficulty as string | null) ?? "medium",
+          Number(body.maskHeight ?? 65),
+          (body.mime as string | null) ?? "image/jpeg",
+          (body.refUrl as string | null) ?? null,
+          now,
+          now,
+          now,
+        );
+        return Response.json({ ok: true, created: true, celeb: toDTO(this.row(id) as Row) });
+      }
+      default:
+        return Response.json({ error: `unknown op ${op}` }, { status: 400 });
+    }
+  }
+}

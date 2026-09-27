@@ -1,0 +1,192 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Foreheadz Admin — midnight arcade. All colors HSL. */
+
+@layer base {
+  :root {
+    --background: 254 50% 7%;
+    --foreground: 270 40% 97%;
+
+    --card: 256 50% 12%;
+    --card-foreground: 270 40% 97%;
+
+    --popover: 256 50% 11%;
+    --popover-foreground: 270 40% 97%;
+
+    --primary: 271 91% 65%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 256 40% 18%;
+    --secondary-foreground: 270 40% 97%;
+
+    --muted: 256 35% 16%;
+    --muted-foreground: 260 20% 68%;
+
+    --accent: 334 100% 55%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 258 35% 22%;
+    --input: 258 35% 22%;
+    --ring: 271 91% 65%;
+
+    --radius: 1rem;
+
+    --neon-pink: 334 100% 55%;
+    --neon-violet: 266 83% 57%;
+    --neon-blue: 217 100% 61%;
+    --neon-amber: 43 96% 56%;
+    --neon-mint: 158 64% 52%;
+
+    --sidebar-background: 254 50% 7%;
+    --sidebar-foreground: 270 40% 97%;
+    --sidebar-primary: 271 91% 65%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 256 40% 18%;
+    --sidebar-accent-foreground: 270 40% 97%;
+    --sidebar-border: 258 35% 22%;
+    --sidebar-ring: 271 91% 65%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: "Figtree", ui-sans-serif, system-ui, sans-serif;
+    background-image:
+      radial-gradient(1200px 600px at 10% -10%, hsl(var(--neon-violet) / 0.28), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, hsl(var(--neon-pink) / 0.16), transparent 60%),
+      radial-gradient(900px 700px at 50% 120%, hsl(var(--neon-blue) / 0.14), transparent 60%);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+}
+
+@layer components {
+  .font-display {
+    font-family: "Unbounded", ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .neon-text {
+    background: linear-gradient(90deg, hsl(var(--neon-pink)), hsl(var(--neon-violet)), hsl(var(--neon-blue)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .glass {
+    background: linear-gradient(180deg, hsl(256 50% 16% / 0.72), hsl(256 50% 10% / 0.72));
+    backdrop-filter: blur(18px);
+    border: 1px solid hsl(0 0% 100% / 0.08);
+  }
+
+  .arcade-btn {
+    @apply relative inline-flex items-center justify-center gap-2 rounded-2xl px-5 font-display text-xs font-bold uppercase tracking-[0.18em] text-white transition-all duration-150 disabled:pointer-events-none disabled:opacity-40;
+    height: 48px;
+    background: linear-gradient(180deg, #a855f7, #4f46e5);
+    box-shadow:
+      0 4px 0 #3730a3,
+      0 0 28px hsl(271 91% 65% / 0.45),
+      inset 0 1px 0 hsl(0 0% 100% / 0.25);
+  }
+  .arcade-btn:hover {
+    filter: brightness(1.08);
+  }
+  .arcade-btn:active {
+    transform: translateY(3px) scale(0.98);
+    box-shadow:
+      0 1px 0 #3730a3,
+      0 0 14px hsl(271 91% 65% / 0.3),
+      inset 0 1px 0 hsl(0 0% 100% / 0.25);
+  }
+  .arcade-btn.mint {
+    background: linear-gradient(180deg, #34d399, #059669);
+    box-shadow:
+      0 4px 0 #065f46,
+      0 0 28px hsl(158 64% 52% / 0.4),
+      inset 0 1px 0 hsl(0 0% 100% / 0.25);
+  }
+  .arcade-btn.mint:active {
+    box-shadow: 0 1px 0 #065f46, inset 0 1px 0 hsl(0 0% 100% / 0.25);
+  }
+  .arcade-btn.coral {
+    background: linear-gradient(180deg, #fb7185, #ea580c);
+    box-shadow:
+      0 4px 0 #9a3412,
+      0 0 28px hsl(351 95% 71% / 0.4),
+      inset 0 1px 0 hsl(0 0% 100% / 0.25);
+  }
+  .arcade-btn.coral:active {
+    box-shadow: 0 1px 0 #9a3412, inset 0 1px 0 hsl(0 0% 100% / 0.25);
+  }
+
+  .chip-btn {
+    @apply inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-semibold text-white/80 transition-all hover:border-white/20 hover:bg-white/10 hover:text-white active:scale-95 disabled:pointer-events-none disabled:opacity-40;
+  }
+
+  .stars {
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, hsl(0 0% 100% / 0.6), transparent 50%),
+      radial-gradient(1px 1px at 70% 20%, hsl(0 0% 100% / 0.5), transparent 50%),
+      radial-gradient(1.5px 1.5px at 40% 80%, hsl(0 0% 100% / 0.5), transparent 50%),
+      radial-gradient(1px 1px at 85% 65%, hsl(0 0% 100% / 0.4), transparent 50%),
+      radial-gradient(1px 1px at 10% 90%, hsl(0 0% 100% / 0.4), transparent 50%),
+      radial-gradient(1.5px 1.5px at 55% 45%, hsl(0 0% 100% / 0.3), transparent 50%);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, hsl(0 0% 100% / 0.03), hsl(271 91% 65% / 0.18), hsl(0 0% 100% / 0.03));
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pop-in {
+  animation: pop-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes wobble {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+.wobble {
+  animation: wobble 2.4s ease-in-out infinite;
+}

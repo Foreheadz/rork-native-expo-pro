@@ -1,0 +1,250 @@
+// Foreheadz backend: admin forehead generation pipeline + public feed for the iOS app.
+import { findTmdbPhoto, generateForehead, generateHints, type AIEnv } from "./_lib/ai";
+import type { CelebDTO } from "./catalog";
+
+export { Catalog } from "./catalog";
+
+type Env = AIEnv & {
+  DO: Fetcher;
+  ADMIN_PASSWORD: string;
+};
+
+const BASE44_URL = "https://base44.app/api/apps/69a4a6e103289c5333a9aeab/entities/Celebrity?limit=5000";
+const BASE44_APP_ID = "69a4a6e103289c5333a9aeab";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Admin-Password",
+};
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+}
+
+function catalogRequest(path: string, init: RequestInit): Request {
+  const req = new Request(`https://internal${path}`, init);
+  req.headers.set("X-Rork-DO-Class", "Catalog");
+  req.headers.set("X-Rork-DO-Id", "main");
+  return req;
+}
+
+async function op<T>(env: Env, body: Record<string, unknown>): Promise<{ status: number; data: T }> {
+  const res = await env.DO.fetch(
+    catalogRequest("/op", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  );
+  return { status: res.status, data: (await res.json()) as T };
+}
+
+async function putImage(env: Env, id: string, bytes: Uint8Array, mime: string): Promise<void> {
+  const res = await env.DO.fetch(
+    catalogRequest(`/image/${id}`, { method: "PUT", headers: { "Content-Type": mime }, body: bytes }),
+  );
+  if (!res.ok) throw new Error("Couldn't save the image");
+}
+
+let base44Cache: { at: number; names: Set<string> } | null = null;
+
+/** Lower-cased names already live in Base44 (cached for 5 minutes). */
+async function base44Names(): Promise<Set<string>> {
+  if (base44Cache && Date.now() - base44Cache.at < 5 * 60_000) return base44Cache.names;
+  try {
+    const res = await fetch(BASE44_URL, { headers: { "X-App-Id": BASE44_APP_ID } });
+    if (!res.ok) throw new Error(`base44 ${res.status}`);
+    const rows = (await res.json()) as { name?: string }[];
+    const names = new Set(rows.map((r) => (r.name ?? "").trim().toLowerCase().replace(/\s+/g, " ")).filter(Boolean));
+    base44Cache = { at: Date.now(), names };
+    return names;
+  } catch (err) {
+    console.warn("Base44 roster fetch failed", String(err));
+    return base44Cache?.names ?? new Set();
+  }
+}
+
+function key(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+async function whereExists(env: Env, name: string): Promise<"base44" | "admin" | null> {
+  const [b44, own] = await Promise.all([base44Names(), op<{ exists: boolean }>(env, { op: "exists", name })]);
+  if (own.data.exists) return "admin";
+  if (b44.has(key(name))) return "base44";
+  return null;
+}
+
+function withAbsoluteImage(c: CelebDTO, origin: string): CelebDTO & { imageUrl: string } {
+  return { ...c, imageUrl: `${origin}${c.imagePath}` };
+}
+
+async function handleGenerate(env: Env, name: string): Promise<Response> {
+  const clean = name.trim().replace(/\s+/g, " ");
+  if (!clean) return json({ error: "Missing name" }, 400);
+  const existing = await whereExists(env, clean);
+  if (existing) return json({ skipped: true, reason: existing === "base44" ? "Already in Base44" : "Already in your list" });
+
+  const tmdb = await findTmdbPhoto(env, clean);
+  const hints = await generateHints(env, clean, tmdb);
+  const animated = hints.gender === "animated";
+  const image = await generateForehead(env, clean, animated ? null : tmdb.refUrl, animated);
+
+  const id = `fz_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
+  await putImage(env, id, image.bytes, image.mime);
+  const created = await op<{ celeb?: CelebDTO; error?: string }>(env, {
+    op: "create",
+    id,
+    name: clean,
+    hints: hints.hints,
+    category: hints.category,
+    gender: hints.gender,
+    difficulty: hints.difficulty,
+    maskHeight: 65,
+    mime: image.mime,
+    refUrl: tmdb.refUrl,
+  });
+  if (created.status === 409) return json({ skipped: true, reason: "Already in your list" });
+  if (!created.data.celeb) return json({ error: created.data.error ?? "Couldn't save" }, 500);
+  return json({ celeb: created.data.celeb, tmdbFound: Boolean(tmdb.refUrl) });
+}
+
+async function handleRegenerate(env: Env, id: string, what: string): Promise<Response> {
+  const got = await op<{ celeb?: CelebDTO }>(env, { op: "get", id });
+  const celeb = got.data.celeb;
+  if (!celeb) return json({ error: "Not found" }, 404);
+  const patch: Partial<CelebDTO> = {};
+  const tmdb = await findTmdbPhoto(env, celeb.name);
+  if (what === "hints" || what === "both") {
+    const h = await generateHints(env, celeb.name, tmdb);
+    patch.hints = h.hints;
+  }
+  if (what === "image" || what === "both") {
+    const animated = celeb.gender === "animated";
+    const refUrl = animated ? null : tmdb.refUrl ?? celeb.refUrl;
+    const image = await generateForehead(env, celeb.name, refUrl, animated);
+    await putImage(env, id, image.bytes, image.mime);
+    patch.refUrl = refUrl;
+  }
+  const updated = await op<{ celeb?: CelebDTO }>(env, { op: "update", id, patch });
+  return json({ celeb: updated.data.celeb });
+}
+
+async function handleAdmin(request: Request, env: Env, path: string, url: URL): Promise<Response> {
+  const supplied = request.headers.get("X-Admin-Password") ?? "";
+  if (!env.ADMIN_PASSWORD) return json({ error: "ADMIN_PASSWORD is not set on the server" }, 500);
+  if (supplied !== env.ADMIN_PASSWORD) return json({ error: "Wrong password" }, 401);
+
+  if (path === "/admin/login") return json({ ok: true });
+
+  if (path === "/admin/counts" && request.method === "GET") {
+    const r = await op<{ counts: Record<string, number> }>(env, { op: "counts" });
+    return json(r.data);
+  }
+
+  if (path === "/admin/celebs" && request.method === "GET") {
+    const status = url.searchParams.get("status") === "approved" ? "approved" : "pending";
+    const limit = Number(url.searchParams.get("limit") ?? 500);
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+    const r = await op<{ celebs: CelebDTO[]; total: number }>(env, { op: "list", status, limit, offset });
+    return json(r.data);
+  }
+
+  if (path === "/admin/check" && request.method === "POST") {
+    const { names } = (await request.json()) as { names?: string[] };
+    const results: Record<string, string | null> = {};
+    for (const n of (names ?? []).slice(0, 200)) results[n] = await whereExists(env, n);
+    return json({ results });
+  }
+
+  if (path === "/admin/generate" && request.method === "POST") {
+    const { name } = (await request.json()) as { name?: string };
+    return handleGenerate(env, name ?? "");
+  }
+
+  // Bulk import of the bundled roster: raw image upload first, then the record.
+  const imgPut = path.match(/^\/admin\/image\/([A-Za-z0-9_]+)$/);
+  if (imgPut && request.method === "PUT") {
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    if (bytes.length === 0) return json({ error: "Empty body" }, 400);
+    const mime = request.headers.get("Content-Type") ?? "image/jpeg";
+    await env.DO.fetch(catalogRequest(`/image/${imgPut[1]}`, { method: "PUT", headers: { "Content-Type": mime }, body: bytes }));
+    return json({ ok: true });
+  }
+
+  if (path === "/admin/import" && request.method === "POST") {
+    const item = (await request.json()) as Record<string, unknown>;
+    const r = await op(env, { op: "import", ...item });
+    return json(r.data, r.status);
+  }
+
+  const match = path.match(/^\/admin\/celebs\/([A-Za-z0-9_]+)(\/regenerate)?$/);
+  if (match) {
+    const id = match[1];
+    if (match[2] && request.method === "POST") {
+      const { what } = (await request.json()) as { what?: string };
+      return handleRegenerate(env, id, what ?? "image");
+    }
+    if (request.method === "PATCH") {
+      const { patch } = (await request.json()) as { patch?: Partial<CelebDTO> };
+      const r = await op<{ celeb?: CelebDTO; error?: string }>(env, { op: "update", id, patch: patch ?? {} });
+      return json(r.data, r.status);
+    }
+    if (request.method === "DELETE") {
+      const r = await op<{ ok: boolean }>(env, { op: "delete", id });
+      return json(r.data);
+    }
+  }
+
+  return json({ error: "not found" }, 404);
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/^\/~api/, "");
+
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+
+    try {
+      if (path === "/ping") return json({ ok: true, now: new Date().toISOString() });
+
+      // Public feed for the iOS app: approved + in-game records, plus names to hide
+      // (deleted or switched off) so local copies stop appearing in the game too.
+      if (path === "/feed" && request.method === "GET") {
+        const r = await op<{ celebs: CelebDTO[]; hidden?: string[] }>(env, { op: "feed" });
+        const origin = url.origin;
+        const celebs = r.data.celebs.map((c) => {
+          const full = withAbsoluteImage(c, origin);
+          return {
+            id: full.id,
+            name: full.name,
+            image_url: full.imageUrl,
+            hints: full.hints,
+            category: full.category,
+            gender: full.gender,
+            difficulty: full.difficulty,
+            maskHeight: full.maskHeight,
+            in_game: full.inGame,
+          };
+        });
+        return new Response(JSON.stringify({ celebrities: celebs, hidden: r.data.hidden ?? [] }), {
+          headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" },
+        });
+      }
+
+      const img = path.match(/^\/img\/([A-Za-z0-9_]+)$/);
+      if (img && request.method === "GET") {
+        const res = await env.DO.fetch(catalogRequest(`/image/${img[1]}`, { method: "GET" }));
+        const headers = new Headers(res.headers);
+        for (const [k, v] of Object.entries(CORS)) headers.set(k, v);
+        return new Response(res.body, { status: res.status, headers });
+      }
+
+      if (path.startsWith("/admin/")) return await handleAdmin(request, env, path, url);
+
+      return json({ error: "not found" }, 404);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Something went wrong";
+      console.error("request failed", path, message);
+      return json({ error: message }, 500);
+    }
+  },
+} satisfies ExportedHandler<Env>;

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://rork.com/schema/rork.json",
+  "apps": [
+    {
+      "name": "Foreheadz",
+      "path": "ios-foreheadz",
+      "framework": "swift"
+    },
+    {
+      "name": "Functions",
+      "path": "functions",
+      "framework": "cloudflare"
+    },
+    {
+      "name": "Foreheadz Admin",
+      "path": "web-foreheadz-admin",
+      "framework": "web"
+    }
+  ]
+}

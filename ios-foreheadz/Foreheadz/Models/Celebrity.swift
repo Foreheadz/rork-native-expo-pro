@@ -1,0 +1,52 @@
+import Foundation
+
+/// A guessable celebrity, mirroring the Base44 `Celebrity` entity.
+nonisolated struct Celebrity: Identifiable, Hashable, Sendable {
+    let id: String
+    let name: String
+    let imageURL: URL
+    /// Four progressively easier hints.
+    let hints: [String]
+    /// actor / musician / athlete / politician / other (nil when unset in Base44).
+    let category: String?
+    /// male / female / animated.
+    let gender: String?
+    let difficulty: String?
+    /// Percentage of the image hidden from the bottom (0–100), tuned per image in Base44.
+    let maskHeight: Double
+    /// Image version from the admin feed. Version 1 matches the bundled copy; higher means the image was replaced.
+    let imageVersion: Int
+}
+
+/// Raw Base44 record. Every field is optional so a partially filled row never breaks decoding.
+nonisolated struct CelebrityRecord: Decodable, Sendable {
+    let id: String?
+    let name: String?
+    let image_url: String?
+    let hints: [String]?
+    let category: String?
+    let gender: String?
+    let difficulty: String?
+    let maskHeight: Double?
+    let in_game: Bool?
+
+    /// Returns a playable celebrity, or nil when the row is inactive or incomplete.
+    func toCelebrity() -> Celebrity? {
+        guard in_game != false,
+              let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty,
+              let raw = image_url, let url = URL(string: raw) else { return nil }
+        let imageVersion = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+            .first(where: { $0.name == "v" })?.value.flatMap { Int($0) } ?? 0
+        return Celebrity(
+            id: id ?? name,
+            name: name,
+            imageURL: url,
+            hints: hints ?? [],
+            category: category,
+            gender: gender,
+            difficulty: difficulty,
+            maskHeight: maskHeight ?? 65,
+            imageVersion: imageVersion
+        )
+    }
+}

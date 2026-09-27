@@ -1,0 +1,105 @@
+import SwiftUI
+
+/// "Out of lives" card offering a rewarded video for one more life, with a countdown ring.
+struct ExtraLifeOfferView: View {
+    let isBeatTheClock: Bool
+    let secondsLeft: Int
+    let totalSeconds: Int
+    let livesLeftToday: Int
+    let isWatching: Bool
+    let onWatch: () -> Void
+    let onDecline: () -> Void
+
+    @State private var heartBeat: Bool = false
+    @State private var appeared: Bool = false
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea()
+
+            VStack(spacing: 22) {
+                ZStack {
+                    Circle()
+                        .stroke(.white.opacity(0.08), lineWidth: 8)
+                    Circle()
+                        .trim(from: 0, to: CGFloat(secondsLeft) / CGFloat(max(totalSeconds, 1)))
+                        .stroke(
+                            AngularGradient(colors: [Color(hex: 0xF43F5E), Theme.pink, Color(hex: 0xF43F5E)], center: .center),
+                            style: StrokeStyle(lineWidth: 8, lineCap: .round)
+                        )
+                        .rotationEffect(.degrees(-90))
+                        .animation(.linear(duration: 1), value: secondsLeft)
+
+                    Image(systemName: isBeatTheClock ? "stopwatch.fill" : "heart.fill")
+                        .font(.system(size: 50, weight: .bold))
+                        .foregroundStyle(
+                            LinearGradient(colors: [Color(hex: 0xFB7185), Color(hex: 0xE11D48)], startPoint: .top, endPoint: .bottom)
+                        )
+                        .shadow(color: Color(hex: 0xF43F5E).opacity(0.8), radius: 18)
+                        .scaleEffect(heartBeat ? 1.12 : 0.94)
+                }
+                .frame(width: 128, height: 128)
+
+                VStack(spacing: 6) {
+                    Text(isBeatTheClock ? "OUT OF TIME!" : "OUT OF LIVES!")
+                        .font(Theme.display(32))
+                        .foregroundStyle(.white)
+                        .shadow(color: Color(hex: 0xF43F5E).opacity(0.6), radius: 16)
+                    Text(isBeatTheClock ? "Watch a short video to get +\(SoloGameViewModel.bonusSeconds) seconds and keep your score." : "Watch a short video to get 1 extra life and keep your score.")
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.7))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Button(action: onWatch) {
+                    HStack(spacing: 10) {
+                        if isWatching {
+                            ProgressView().tint(.white)
+                        } else {
+                            Image(systemName: "play.rectangle.fill")
+                        }
+                        Text(isWatching ? "Loading…" : "Watch Video")
+                    }
+                }
+                .buttonStyle(.arcadeCoral)
+                .disabled(isWatching)
+
+                Text("\(livesLeftToday) of \(AdConfig.extraLivesPerDay) left today")
+                    .font(.system(size: 12, weight: .heavy, design: .rounded))
+                    .tracking(1)
+                    .textCase(.uppercase)
+                    .foregroundStyle(Theme.amber.opacity(0.85))
+
+                Button("No thanks (\(secondsLeft))", action: onDecline)
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .monospacedDigit()
+                    .contentTransition(.numericText(countsDown: true))
+                    .animation(.snappy, value: secondsLeft)
+                    .frame(minHeight: 44)
+                    .disabled(isWatching)
+            }
+            .padding(.horizontal, 26)
+            .padding(.vertical, 30)
+            .frame(maxWidth: 380)
+            .background {
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                    .fill(LinearGradient(colors: [Theme.indigoNight, Theme.night], startPoint: .top, endPoint: .bottom))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 30, style: .continuous)
+                            .strokeBorder(LinearGradient(colors: [Color(hex: 0xF43F5E).opacity(0.6), Theme.violet.opacity(0.4)], startPoint: .top, endPoint: .bottom), lineWidth: 1.5)
+                    )
+                    .shadow(color: Color(hex: 0xF43F5E).opacity(0.3), radius: 40)
+            }
+            .padding(.horizontal, 24)
+            .scaleEffect(appeared ? 1 : 0.85)
+            .opacity(appeared ? 1 : 0)
+        }
+        .onAppear {
+            Haptics.warning()
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) { appeared = true }
+            withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { heartBeat = true }
+        }
+    }
+}

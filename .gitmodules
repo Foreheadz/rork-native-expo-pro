@@ -1,0 +1,4 @@
+[submodule "foreheadz"]
+	path = foreheadz
+	url = https://github.com/foreheadz/foreheadz.git
+	branch = main
