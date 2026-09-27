@@ -99,13 +99,15 @@ struct HomeView: View {
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.vertical, 14 * metrics.scale)
                 .padding(.horizontal, 6)
                 .background(.white.opacity(0.04), in: .rect(cornerRadius: 18, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.1)))
             }
         }
+        // Uniform height so all three boxes match regardless of subtitle line wrapping.
+        .frame(height: metrics.featureHeight)
         .opacity(appeared ? 1 : 0)
         .scaleEffect(appeared ? 1 : 0.94)
     }
@@ -175,6 +177,7 @@ private struct HomeMetrics {
     let buttonSpacing: CGFloat
     let sectionGap: CGFloat
     let topGap: CGFloat
+    let featureHeight: CGFloat
     let horizontalPadding: CGFloat
 
     init(size: CGSize) {
@@ -188,6 +191,7 @@ private struct HomeMetrics {
         buttonSpacing = 20 * scale
         sectionGap = 32 * scale
         topGap = 12 * scale
+        featureHeight = 108 * scale
         horizontalPadding = size.width < 360 ? 18 : 24
     }
 }
