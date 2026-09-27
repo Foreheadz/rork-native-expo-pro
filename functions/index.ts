@@ -76,7 +76,7 @@ function withAbsoluteImage(c: CelebDTO, origin: string): CelebDTO & { imageUrl: 
   return { ...c, imageUrl: `${origin}${c.imagePath}` };
 }
 
-async function handleGenerate(env: Env, name: string): Promise<Response> {
+async function handleGenerate(env: Env, name: string, pack?: string | null): Promise<Response> {
   const clean = name.trim().replace(/\s+/g, " ");
   if (!clean) return json({ error: "Missing name" }, 400);
   const existing = await whereExists(env, clean);
@@ -100,6 +100,7 @@ async function handleGenerate(env: Env, name: string): Promise<Response> {
     maskHeight: 65,
     mime: image.mime,
     refUrl: tmdb.refUrl,
+    pack: pack ?? null,
   });
   if (created.status === 409) return json({ skipped: true, reason: "Already in your list" });
   if (!created.data.celeb) return json({ error: created.data.error ?? "Couldn't save" }, 500);
@@ -155,8 +156,25 @@ async function handleAdmin(request: Request, env: Env, path: string, url: URL): 
   }
 
   if (path === "/admin/generate" && request.method === "POST") {
-    const { name } = (await request.json()) as { name?: string };
-    return handleGenerate(env, name ?? "");
+    const { name, pack } = (await request.json()) as { name?: string; pack?: string | null };
+    return handleGenerate(env, name ?? "", pack);
+  }
+
+  // Pack rosters + membership changes for the admin site's Packs tab.
+  if (path === "/admin/packs" && request.method === "GET") {
+    const r = await op<{ members: CelebDTO[] }>(env, { op: "packs" });
+    return json(r.data);
+  }
+
+  if (path === "/admin/packs/assign" && request.method === "POST") {
+    const { id, name, pack } = (await request.json()) as { id?: string; name?: string; pack?: string | null };
+    const r = await op<{ celeb?: CelebDTO; error?: string }>(env, {
+      op: "assignPack",
+      id,
+      name,
+      pack: pack ?? null,
+    });
+    return json(r.data, r.status);
   }
 
   // Bulk import of the bundled roster: raw image upload first, then the record.
@@ -223,6 +241,7 @@ export default {
             difficulty: full.difficulty,
             maskHeight: full.maskHeight,
             in_game: full.inGame,
+            pack: full.pack,
           };
         });
         return new Response(JSON.stringify({ celebrities: celebs, hidden: r.data.hidden ?? [] }), {

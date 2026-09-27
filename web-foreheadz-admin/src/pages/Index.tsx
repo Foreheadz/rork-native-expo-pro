@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Inbox, Library, LogOut, Sparkles } from "lucide-react";
+import { Crown, Inbox, Library, LogOut, Sparkles } from "lucide-react";
 
 import { AddTab } from "@/components/admin/AddTab";
 import { CelebListTab } from "@/components/admin/CelebListTab";
 import { LoginScreen } from "@/components/admin/LoginScreen";
+import { PacksTab } from "@/components/admin/PacksTab";
 import { useAdmin } from "@/hooks/useAdmin";
 import { GeneratorProvider, useGenerator } from "@/hooks/useGenerator";
 import { cn } from "@/lib/utils";
 
-type Tab = "add" | "pending" | "library";
+type Tab = "add" | "packs" | "pending" | "library";
 
 function Studio() {
   const { api, logout } = useAdmin();
@@ -27,6 +28,7 @@ function Studio() {
 
   const tabs: { id: Tab; label: string; icon: typeof Sparkles; badge: number | null; pulse: boolean }[] = [
     { id: "add", label: "Add", icon: Sparkles, badge: working > 0 ? working : null, pulse: working > 0 },
+    { id: "packs", label: "Packs", icon: Crown, badge: null, pulse: false },
     { id: "pending", label: "Pending", icon: Inbox, badge: pending > 0 ? pending : null, pulse: false },
     { id: "library", label: "Library", icon: Library, badge: approved > 0 ? approved : null, pulse: false },
   ];
@@ -85,6 +87,7 @@ function Studio() {
 
       <main className="mx-auto max-w-7xl px-5 py-8">
         {tab === "add" && <AddTab onReview={() => setTab("pending")} />}
+        {tab === "packs" && <PacksTab />}
         {tab === "pending" && <CelebListTab status="pending" onGoAdd={() => setTab("add")} />}
         {tab === "library" && <CelebListTab status="approved" onGoAdd={() => setTab("add")} />}
       </main>

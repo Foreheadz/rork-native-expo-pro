@@ -16,6 +16,8 @@ nonisolated struct Celebrity: Identifiable, Hashable, Sendable {
     let maskHeight: Double
     /// Image version from the admin feed. Version 1 matches the bundled copy; higher means the image was replaced.
     let imageVersion: Int
+    /// Purchasable pack id from the admin feed ("pack_toons", …). Nil = free content or bundled copy.
+    let pack: String?
 }
 
 /// Raw Base44 record. Every field is optional so a partially filled row never breaks decoding.
@@ -29,6 +31,7 @@ nonisolated struct CelebrityRecord: Decodable, Sendable {
     let difficulty: String?
     let maskHeight: Double?
     let in_game: Bool?
+    let pack: String?
 
     /// Returns a playable celebrity, or nil when the row is inactive or incomplete.
     func toCelebrity() -> Celebrity? {
@@ -46,7 +49,8 @@ nonisolated struct CelebrityRecord: Decodable, Sendable {
             gender: gender,
             difficulty: difficulty,
             maskHeight: maskHeight ?? 65,
-            imageVersion: imageVersion
+            imageVersion: imageVersion,
+            pack: pack
         )
     }
 }

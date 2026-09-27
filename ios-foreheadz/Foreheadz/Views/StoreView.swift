@@ -168,6 +168,9 @@ struct StoreView: View {
 
     private func packCard(_ pack: PackCatalog.Pack, offering: Offering) -> some View {
         let owned = store.ownedPacks.contains(pack.id)
+        // Counts come from the live roster (admin feed), falling back to the bundled list offline.
+        let liveCount = CelebrityCatalog.shared.memberCount(forPack: pack.id)
+        let count = liveCount > 0 ? liveCount : pack.names.count
         let samples = pack.names.sorted().prefix(3).joined(separator: " · ")
         return Button {
             guard !owned else { return }
@@ -181,7 +184,7 @@ struct StoreView: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                Text("\(pack.names.count) foreheads")
+                Text("\(count) foreheads")
                     .font(.system(size: 11, weight: .heavy, design: .rounded))
                     .tracking(0.5)
                     .textCase(.uppercase)

@@ -18,12 +18,27 @@ export type Celeb = {
   inGame: boolean;
   imagePath: string;
   refUrl: string | null;
+  pack: string | null;
   createdAt: number;
   updatedAt: number;
   approvedAt: number | null;
 };
 
-export type CelebPatch = Partial<Pick<Celeb, "name" | "hints" | "category" | "gender" | "difficulty" | "maskHeight" | "status" | "inGame">>;
+export type CelebPatch = Partial<
+  Pick<Celeb, "name" | "hints" | "category" | "gender" | "difficulty" | "maskHeight" | "status" | "inGame" | "pack">
+>;
+
+/** The purchasable celebrity packs — ids must match the iOS app's PackCatalog. */
+export type Pack = { id: string; title: string; emoji: string; tagline: string };
+
+export const PACKS: Pack[] = [
+  { id: "pack_music", title: "Music Icons", emoji: "🎤", tagline: "Chart-toppers & legends" },
+  { id: "pack_sports", title: "Sports Legends", emoji: "🏆", tagline: "GOATs of every game" },
+  { id: "pack_toons", title: "Toon Universe", emoji: "🎨", tagline: "Cartoons & anime faces" },
+  { id: "pack_creators", title: "Reality & Web", emoji: "📺", tagline: "Creators & TV faces" },
+];
+
+export const PACK_TARGET = 50;
 
 export class ApiError extends Error {
   status: number;

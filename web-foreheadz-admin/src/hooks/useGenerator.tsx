@@ -14,6 +14,7 @@ export type Job = {
   status: JobStatus;
   message: string | null;
   celeb: Celeb | null;
+  pack: string | null;
   startedAt: number | null;
 };
 
@@ -37,7 +38,7 @@ export const [GeneratorProvider, useGenerator] = createContextHook(() => {
       running.current.add(job.id);
       patchJob(job.id, { status: "working", startedAt: Date.now(), message: null });
       try {
-        const res = await api<GenerateResponse>("/admin/generate", { method: "POST", body: { name: job.name } });
+        const res = await api<GenerateResponse>("/admin/generate", { method: "POST", body: { name: job.name, pack: job.pack } });
         if (res.skipped) {
           patchJob(job.id, { status: "skipped", message: res.reason ?? "Already in the game" });
         } else if (res.celeb) {
@@ -48,6 +49,7 @@ export const [GeneratorProvider, useGenerator] = createContextHook(() => {
           });
           void queryClient.invalidateQueries({ queryKey: ["celebs", "pending"] });
           void queryClient.invalidateQueries({ queryKey: ["counts"] });
+          void queryClient.invalidateQueries({ queryKey: ["packs"] });
         } else {
           patchJob(job.id, { status: "failed", message: "No result" });
         }
@@ -71,7 +73,7 @@ export const [GeneratorProvider, useGenerator] = createContextHook(() => {
     for (const job of next) void run(job);
   }, [jobs, run]);
 
-  const enqueue = useCallback((names: string[]) => {
+  const enqueue = useCallback((names: string[], pack: string | null = null) => {
     setJobs((prev) => {
       const inQueue = new Set(prev.filter((j) => j.status !== "failed").map((j) => j.name.toLowerCase()));
       const fresh: Job[] = names
@@ -82,6 +84,7 @@ export const [GeneratorProvider, useGenerator] = createContextHook(() => {
           status: "queued",
           message: null,
           celeb: null,
+          pack,
           startedAt: null,
         }));
       return [...fresh, ...prev.filter((j) => !(j.status === "failed" && names.some((n) => n.toLowerCase() === j.name.toLowerCase())))];

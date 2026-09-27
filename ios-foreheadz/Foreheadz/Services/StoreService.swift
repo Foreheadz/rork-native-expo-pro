@@ -110,8 +110,10 @@ final class StoreService {
     #endif
 
     /// True when the celebrity is playable — i.e. not part of an unowned pack.
+    /// Admin feed pack data wins; bundled name matching is the offline fallback.
     func isUnlocked(_ celebrity: Celebrity) -> Bool {
-        guard let pack = PackCatalog.pack(containing: celebrity.name) else { return true }
-        return ownedPacks.contains(pack.id)
+        let packID = celebrity.pack.flatMap { $0.isEmpty ? nil : $0 } ?? PackCatalog.pack(containing: celebrity.name)?.id
+        guard let packID else { return true }
+        return ownedPacks.contains(packID)
     }
 }

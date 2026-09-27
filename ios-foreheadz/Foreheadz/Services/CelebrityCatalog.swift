@@ -124,6 +124,15 @@ final class CelebrityCatalog {
         return (result, hidden)
     }
 
+    /// Live per-pack member count from the merged roster. Feed pack data wins;
+    /// bundled name matching is the fallback when a copy carries no pack field.
+    func memberCount(forPack packID: String) -> Int {
+        celebrities.filter { celebrity in
+            if let pack = celebrity.pack, !pack.isEmpty { return pack == packID }
+            return PackCatalog.pack(containing: celebrity.name)?.id == packID
+        }.count
+    }
+
     /// Local roster first; admin versions replace same-named entries in place, the rest are appended.
     nonisolated private static func merge(_ base: [Celebrity], _ admin: [Celebrity], hidden: Set<String>) -> [Celebrity] {
         var adminByName: [String: Celebrity] = [:]

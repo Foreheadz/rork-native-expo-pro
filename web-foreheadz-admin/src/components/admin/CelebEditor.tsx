@@ -7,13 +7,17 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { useAdmin } from "@/hooks/useAdmin";
-import { imageSrc, type Category, type Celeb, type CelebPatch, type Difficulty, type Gender } from "@/lib/backend";
+import { imageSrc, type Category, type Celeb, type CelebPatch, type Difficulty, type Gender, PACKS } from "@/lib/backend";
 import { cn } from "@/lib/utils";
 import { ForeheadPreview } from "./ForeheadPreview";
 
 const CATEGORIES: Category[] = ["actor", "musician", "athlete", "politician", "other"];
 const GENDERS: Gender[] = ["male", "female", "animated"];
 const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
+const PACK_OPTIONS: { id: string | null; label: string }[] = [
+  { id: null, label: "Free" },
+  ...PACKS.map((p) => ({ id: p.id, label: `${p.emoji} ${p.title}` })),
+];
 
 function Segmented<T extends string>({ value, options, onChange }: { value: T | null; options: T[]; onChange: (v: T) => void }) {
   return (
@@ -44,12 +48,13 @@ type Draft = {
   gender: Gender | null;
   difficulty: Difficulty | null;
   maskHeight: number;
+  pack: string | null;
 };
 
 function toDraft(c: Celeb): Draft {
   const hints = [...c.hints];
   while (hints.length < 4) hints.push("");
-  return { name: c.name, hints: hints.slice(0, 4), category: c.category, gender: c.gender, difficulty: c.difficulty, maskHeight: c.maskHeight };
+  return { name: c.name, hints: hints.slice(0, 4), category: c.category, gender: c.gender, difficulty: c.difficulty, maskHeight: c.maskHeight, pack: c.pack };
 }
 
 type Props = {
@@ -84,6 +89,7 @@ export function CelebEditor({ celeb, onClose, onChanged }: Props) {
       gender: draft.gender,
       difficulty: draft.difficulty,
       maskHeight: Math.round(draft.maskHeight),
+      pack: draft.pack,
     };
   };
 
@@ -223,6 +229,28 @@ export function CelebEditor({ celeb, onClose, onChanged }: Props) {
                       </div>
                     ))}
                   </div>
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pack</label>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {PACK_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id ?? "free"}
+                        type="button"
+                        onClick={() => setDraft({ ...draft, pack: opt.id })}
+                        className={cn(
+                          "rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95",
+                          draft.pack === opt.id
+                            ? "border-primary bg-primary/20 text-white shadow-[0_0_14px_hsl(271_91%_65%/0.35)]"
+                            : "border-white/10 bg-white/[0.03] text-white/55 hover:text-white",
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-1.5 text-xs text-muted-foreground">Locked foreheads only appear for players who own the pack.</p>
                 </div>
 
                 <div>

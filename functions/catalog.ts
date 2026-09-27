@@ -15,6 +15,7 @@ type Row = {
   image_version: number;
   image_mime: string | null;
   ref_url: string | null;
+  pack: string | null;
   created_at: number;
   updated_at: number;
   approved_at: number | null;
@@ -33,6 +34,7 @@ export type CelebDTO = {
   inGame: boolean;
   imagePath: string;
   refUrl: string | null;
+  pack: string | null;
   createdAt: number;
   updatedAt: number;
   approvedAt: number | null;
@@ -60,6 +62,7 @@ function toDTO(r: Row): CelebDTO {
     inGame: r.in_game === 1,
     imagePath: `/img/${r.id}?v=${r.image_version}`,
     refUrl: r.ref_url,
+    pack: r.pack,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     approvedAt: r.approved_at,
@@ -106,6 +109,12 @@ export class Catalog extends DurableObject {
         name_key TEXT PRIMARY KEY
       );
     `);
+    // Migration for tables created before packs existed.
+    try {
+      this.ctx.storage.sql.exec("ALTER TABLE celebs ADD COLUMN pack TEXT");
+    } catch {
+      // Column already exists.
+    }
   }
 
   private row(id: string): Row | null {
@@ -184,8 +193,8 @@ export class Catalog extends DurableObject {
         this.ctx.storage.sql.exec("DELETE FROM blocked WHERE name_key = ?", key);
         this.ctx.storage.sql.exec(
           `INSERT INTO celebs (id, name, name_key, hints, category, gender, difficulty, mask_height, status, in_game,
-             image_version, image_mime, ref_url, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 1, ?, ?, ?, ?)`,
+             image_version, image_mime, ref_url, pack, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 1, ?, ?, ?, ?, ?)`,
           String(body.id),
           name,
           key,
@@ -196,6 +205,7 @@ export class Catalog extends DurableObject {
           Number(body.maskHeight ?? 65),
           (body.mime as string | null) ?? "image/png",
           (body.refUrl as string | null) ?? null,
+          (body.pack as string | null) ?? null,
           now,
           now,
         );
@@ -260,7 +270,7 @@ export class Catalog extends DurableObject {
         }
         this.ctx.storage.sql.exec(
           `UPDATE celebs SET name = ?, name_key = ?, hints = ?, category = ?, gender = ?, difficulty = ?,
-             mask_height = ?, status = ?, in_game = ?, ref_url = ?, updated_at = ?, approved_at = ? WHERE id = ?`,
+             mask_height = ?, status = ?, in_game = ?, ref_url = ?, pack = ?, updated_at = ?, approved_at = ? WHERE id = ?`,
           name,
           key,
           JSON.stringify(Array.isArray(patch.hints) ? patch.hints : JSON.parse(r.hints)),
@@ -271,11 +281,33 @@ export class Catalog extends DurableObject {
           status,
           inGame ? 1 : 0,
           patch.refUrl !== undefined ? patch.refUrl : r.ref_url,
+          patch.pack !== undefined ? patch.pack : r.pack,
           now,
           becameApproved ? now : r.approved_at,
           id,
         );
         return Response.json({ celeb: toDTO(this.row(id) as Row) });
+      }
+      case "packs": {
+        // Every celebrity with a pack assignment (any status) — the admin site derives rosters and counts.
+        const rows = this.ctx.storage.sql
+          .exec<Row>("SELECT * FROM celebs WHERE pack IS NOT NULL ORDER BY name")
+          .toArray();
+        return Response.json({ members: rows.map(toDTO) });
+      }
+      case "assignPack": {
+        const pack = body.pack == null || body.pack === "" ? null : String(body.pack);
+        let target: Row | null = null;
+        if (body.id) target = this.row(String(body.id));
+        if (!target && body.name) {
+          const rows = this.ctx.storage.sql
+            .exec<Row>("SELECT * FROM celebs WHERE name_key = ?", nameKey(String(body.name)))
+            .toArray();
+          target = rows[0] ?? null;
+        }
+        if (!target) return Response.json({ error: "not found" }, { status: 404 });
+        this.ctx.storage.sql.exec("UPDATE celebs SET pack = ?, updated_at = ? WHERE id = ?", pack, now, target.id);
+        return Response.json({ celeb: toDTO(this.row(target.id) as Row) });
       }
       case "delete": {
         const id = String(body.id);
@@ -296,8 +328,8 @@ export class Catalog extends DurableObject {
         const id = String(body.id ?? "") || `fz_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
         this.ctx.storage.sql.exec(
           `INSERT INTO celebs (id, name, name_key, hints, category, gender, difficulty, mask_height, status, in_game,
-             image_version, image_mime, ref_url, created_at, updated_at, approved_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'approved', 1, 1, ?, ?, ?, ?, ?)`,
+             image_version, image_mime, ref_url, pack, created_at, updated_at, approved_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'approved', 1, 1, ?, ?, ?, ?, ?, ?)`,
           id,
           name,
           key,
@@ -308,6 +340,7 @@ export class Catalog extends DurableObject {
           Number(body.maskHeight ?? 65),
           (body.mime as string | null) ?? "image/jpeg",
           (body.refUrl as string | null) ?? null,
+          (body.pack as string | null) ?? null,
           now,
           now,
           now,

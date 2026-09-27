@@ -76,4 +76,8 @@ nonisolated enum PackCatalog {
         guard let id = lookup[normalized(name)] else { return nil }
         return packs.first { $0.id == id }
     }
+
+    nonisolated static func pack(withID id: String) -> Pack? {
+        packs.first { $0.id == id }
+    }
 }

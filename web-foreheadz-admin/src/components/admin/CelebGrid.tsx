@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { EyeOff } from "lucide-react";
 
-import { imageSrc, type Celeb } from "@/lib/backend";
+import { imageSrc, PACKS, type Celeb } from "@/lib/backend";
 import { cn } from "@/lib/utils";
 import { ForeheadPreview } from "./ForeheadPreview";
 
@@ -24,6 +24,11 @@ const CelebCard = memo(function CelebCard({ celeb, onOpen, index }: { celeb: Cel
         {hidden && <EyeOff className="h-3.5 w-3.5 shrink-0 text-white/50" />}
       </div>
       <div className="mt-1 flex items-center gap-1.5 px-1 text-[11px] capitalize text-muted-foreground">
+        {celeb.pack && (
+          <span className="rounded-md bg-[hsl(271_91%_65%)]/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[hsl(271_91%_75%)]">
+            {PACKS.find((p) => p.id === celeb.pack)?.emoji} {PACKS.find((p) => p.id === celeb.pack)?.title ?? celeb.pack}
+          </span>
+        )}
         <span
           className={cn(
             "rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide not-italic",
