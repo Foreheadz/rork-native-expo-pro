@@ -282,8 +282,20 @@ struct StoreView: View {
         .padding(.top, 60)
     }
 
+    /// Prices always use a period as the decimal separator (US style), regardless of device locale.
+    private static let priceFormatter: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.numberStyle = .currency
+        formatter.maximumFractionDigits = 2
+        return formatter
+    }()
+
     private func priceText(for packageID: String, in offering: Offering, fallback: String) -> String {
-        package(packageID, in: offering)?.storeProduct.localizedPriceString ?? fallback
+        guard let product = package(packageID, in: offering)?.storeProduct else { return fallback }
+        Self.priceFormatter.currencyCode = product.currencyCode
+        return Self.priceFormatter.string(from: product.priceDecimalNumber as NSDecimalNumber)
+            ?? product.localizedPriceString
     }
 
     private func package(_ id: String, in offering: Offering) -> Package? {
