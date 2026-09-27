@@ -86,6 +86,29 @@ final class StoreService {
         isRestoring = false
     }
 
+    #if DEBUG
+    private(set) var isResetting = false
+
+    /// Dev-only: gives the device a brand-new anonymous RevenueCat identity so test
+    /// purchases stop applying. `logOut` refuses to run for anonymous users, so we
+    /// first hop to a throwaway identified identity (which picks up the old test
+    /// purchases), then log out of it — RevenueCat hands back a fresh anonymous
+    /// identity with cleared caches. The old test customers stay in the dashboard.
+    func resetForTesting() async {
+        guard !isResetting else { return }
+        isResetting = true
+        errorMessage = nil
+        do {
+            _ = try? await Purchases.shared.logIn("test_reset_\(UUID().uuidString.lowercased())")
+            apply(try await Purchases.shared.logOut())
+            Haptics.success()
+        } catch {
+            errorMessage = "Couldn't reset purchases — try again."
+        }
+        isResetting = false
+    }
+    #endif
+
     /// True when the celebrity is playable — i.e. not part of an unowned pack.
     func isUnlocked(_ celebrity: Celebrity) -> Bool {
         guard let pack = PackCatalog.pack(containing: celebrity.name) else { return true }

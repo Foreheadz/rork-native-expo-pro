@@ -4,6 +4,10 @@ import RevenueCat
 /// In-app store: Remove Ads + celebrity packs, all one-time purchases.
 struct StoreView: View {
     @State private var store = StoreService.shared
+    #if DEBUG
+    @State private var confirmReset = false
+    @State private var resetFeedback: String?
+    #endif
 
     var body: some View {
         ZStack {
@@ -261,6 +265,43 @@ struct StoreView: View {
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.white.opacity(0.3))
                 .multilineTextAlignment(.center)
+
+            #if DEBUG
+            Button {
+                confirmReset = true
+            } label: {
+                HStack(spacing: 6) {
+                    if store.isResetting {
+                        ProgressView()
+                            .tint(.white.opacity(0.4))
+                    } else {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                    }
+                    Text(resetFeedback ?? "Reset Test Purchases (Debug)")
+                }
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(resetFeedback == nil ? .white.opacity(0.3) : Theme.emerald)
+            }
+            .frame(minHeight: 32)
+            .confirmationDialog(
+                "Reset test purchases?",
+                isPresented: $confirmReset,
+                titleVisibility: .visible
+            ) {
+                Button("Reset purchases", role: .destructive) {
+                    Task {
+                        await store.resetForTesting()
+                        guard store.errorMessage == nil else { return }
+                        resetFeedback = "Purchases reset ✓"
+                        try? await Task.sleep(for: .seconds(2.5))
+                        resetFeedback = nil
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The app gets a fresh store identity and every test purchase shows as unbought again.")
+            }
+            #endif
         }
         .padding(.top, 6)
     }
