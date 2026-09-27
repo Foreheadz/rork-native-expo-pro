@@ -146,6 +146,20 @@ struct HomeView: View {
                     .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.12)))
             }
             .buttonStyle(PressableStyle())
+
+            Button {
+                Haptics.tap()
+                router.push(.store)
+            } label: {
+                Label("Store", systemImage: "cart.fill")
+                    .font(.system(size: 15 * metrics.scale, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Theme.amber)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: metrics.buttonHeight * 0.86)
+                    .background(Theme.amber.opacity(0.1), in: .rect(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.amber.opacity(0.3)))
+            }
+            .buttonStyle(PressableStyle())
         }
         .offset(y: appeared ? 0 : 30)
         .opacity(appeared ? 1 : 0)

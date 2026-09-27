@@ -5,7 +5,8 @@ import Foundation
 final class RoundProvider {
     static let shared = RoundProvider()
 
-    private var pool: [Celebrity] { CelebrityCatalog.shared.celebrities }
+    /// Playable roster: everything the catalog knows, minus celebrities in unowned packs.
+    private var pool: [Celebrity] { CelebrityCatalog.shared.celebrities.filter { StoreService.shared.isUnlocked($0) } }
     private var used: Set<String> = []
     private var queue: [Round] = []
     private var fillTask: Task<Void, Never>?

@@ -6,6 +6,7 @@ nonisolated enum AppRoute: Hashable, Sendable {
     case teamSetup
     case teamGame(team1: String, team2: String, rounds: Int)
     case leaderboard
+    case store
 }
 
 @Observable

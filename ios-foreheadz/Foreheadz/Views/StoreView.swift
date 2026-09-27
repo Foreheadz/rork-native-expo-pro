@@ -1,0 +1,300 @@
+import SwiftUI
+import RevenueCat
+
+/// In-app store: Remove Ads + celebrity packs, all one-time purchases.
+struct StoreView: View {
+    @State private var store = StoreService.shared
+
+    var body: some View {
+        ZStack {
+            GameBackground()
+            ScrollView {
+                VStack(spacing: 20) {
+                    VStack(spacing: 6) {
+                        Text("STORE")
+                            .font(Theme.display(36))
+                            .tracking(2)
+                            .foregroundStyle(Theme.titleGradient)
+                            .shadow(color: Theme.purple.opacity(0.8), radius: 20)
+                        Text("One-time purchases · yours forever")
+                            .font(.system(size: 12, weight: .heavy, design: .rounded))
+                            .tracking(1.5)
+                            .textCase(.uppercase)
+                            .foregroundStyle(.white.opacity(0.4))
+                    }
+                    .padding(.top, 8)
+
+                    if let current = store.offerings?.current {
+                        bundleCard(in: current)
+                        removeAdsCard(in: current)
+                        packGrid(in: current)
+                    } else if store.isLoadingOfferings {
+                        ProgressView()
+                            .tint(.white)
+                            .padding(.top, 80)
+                    } else {
+                        unavailable
+                    }
+
+                    restoreSection
+                }
+                .padding(.horizontal, 18)
+                .padding(.bottom, 30)
+                .frame(maxWidth: 480)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .task {
+            if store.offerings?.current == nil { await store.loadOfferings() }
+        }
+        .alert("Store", isPresented: .init(
+            get: { store.errorMessage != nil },
+            set: { if !$0 { store.errorMessage = nil } }
+        )) {
+            Button("OK") { store.errorMessage = nil }
+        } message: {
+            Text(store.errorMessage ?? "")
+        }
+    }
+
+    // MARK: - Everything Bundle
+
+    private func bundleCard(in offering: Offering) -> some View {
+        let owned = store.hasRemoveAds && store.ownedPacks.count == PackCatalog.packs.count
+        return VStack(spacing: 14) {
+            HStack(spacing: 12) {
+                Text("💎")
+                    .font(.system(size: 34))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("EVERYTHING BUNDLE")
+                        .font(Theme.display(19))
+                        .foregroundStyle(.white)
+                    Text("Remove Ads + all \(PackCatalog.packs.count) packs")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.55))
+                }
+                Spacer()
+                Text("BEST VALUE")
+                    .font(.system(size: 10, weight: .black, design: .rounded))
+                    .tracking(1)
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 8).padding(.vertical, 5)
+                    .background(Theme.amber, in: .capsule)
+            }
+            actionButton(owned: owned, price: priceText(for: "everything_bundle", in: offering, fallback: "$9.99"), style: .arcadePurple) {
+                Task { await buy("everything_bundle", in: offering) }
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(LinearGradient(colors: [Theme.purple.opacity(0.45), Color(hex: 0x4F46E5).opacity(0.35)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.amber.opacity(0.5), lineWidth: 1.5))
+                .shadow(color: Theme.purple.opacity(0.4), radius: 24)
+        }
+    }
+
+    // MARK: - Remove Ads
+
+    private func removeAdsCard(in offering: Offering) -> some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                Image(systemName: "eye.slash.fill")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(Theme.coral)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.coral.opacity(0.15), in: .rect(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("REMOVE ADS")
+                        .font(Theme.display(17))
+                        .foregroundStyle(.white)
+                    Text("Play distraction-free")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.55))
+                }
+                Spacer()
+            }
+            benefitRow("No ads between games")
+            benefitRow("Extra lives without videos (still 2 a day)")
+            actionButton(owned: store.hasRemoveAds, price: priceText(for: "remove_ads", in: offering, fallback: "$3.99"), style: .arcadeCoral) {
+                Task { await buy("remove_ads", in: offering) }
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white.opacity(0.05), in: .rect(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.1)))
+    }
+
+    private func benefitRow(_ text: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.emerald)
+            Text(text)
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.75))
+            Spacer(minLength: 0)
+        }
+    }
+
+    // MARK: - Packs
+
+    private func packGrid(in offering: Offering) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("CELEBRITY PACKS")
+                .font(Theme.display(17))
+                .tracking(2)
+                .foregroundStyle(.white.opacity(0.85))
+            Text("Locked foreheads join your game the moment you buy.")
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.4))
+
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                ForEach(PackCatalog.packs) { pack in
+                    packCard(pack, offering: offering)
+                }
+            }
+        }
+    }
+
+    private func packCard(_ pack: PackCatalog.Pack, offering: Offering) -> some View {
+        let owned = store.ownedPacks.contains(pack.id)
+        let samples = pack.names.sorted().prefix(3).joined(separator: " · ")
+        return Button {
+            guard !owned else { return }
+            Task { await buy(pack.id, in: offering) }
+        } label: {
+            VStack(spacing: 7) {
+                Text(pack.emoji)
+                    .font(.system(size: 38))
+                Text(pack.title)
+                    .font(Theme.display(14))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text("\(pack.names.count) foreheads")
+                    .font(.system(size: 11, weight: .heavy, design: .rounded))
+                    .tracking(0.5)
+                    .textCase(.uppercase)
+                    .foregroundStyle(Theme.amber.opacity(0.9))
+                Text(samples)
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.35))
+                    .lineLimit(1)
+                if owned {
+                    Label("Owned", systemImage: "checkmark.circle.fill")
+                        .font(.system(size: 12, weight: .black, design: .rounded))
+                        .foregroundStyle(Theme.emerald)
+                        .padding(.top, 3)
+                } else {
+                    Text(priceText(for: pack.id, in: offering, fallback: "$1.99"))
+                        .font(.system(size: 15, weight: .black, design: .rounded))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14).padding(.vertical, 6)
+                        .background(.white.opacity(0.1), in: .capsule)
+                        .padding(.top, 3)
+                }
+            }
+            .padding(.vertical, 16).padding(.horizontal, 10)
+            .frame(maxWidth: .infinity)
+            .background(
+                owned ? Theme.emerald.opacity(0.08) : Color.white.opacity(0.05),
+                in: .rect(cornerRadius: 20, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(owned ? Theme.emerald.opacity(0.35) : .white.opacity(0.1))
+            )
+        }
+        .buttonStyle(PressableStyle())
+        .disabled(store.isPurchasing)
+    }
+
+    // MARK: - Shared bits
+
+    @ViewBuilder
+    private func actionButton(owned: Bool, price: String, style: ArcadeButtonStyle, action: @escaping () -> Void) -> some View {
+        if owned {
+            Label("Owned", systemImage: "checkmark.seal.fill")
+                .font(.system(size: 15, weight: .heavy, design: .rounded))
+                .foregroundStyle(Theme.emerald)
+                .frame(maxWidth: .infinity)
+                .frame(height: 46)
+                .background(Theme.emerald.opacity(0.12), in: .rect(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.emerald.opacity(0.4)))
+        } else {
+            Button(action: action) {
+                HStack(spacing: 8) {
+                    if store.isPurchasing { ProgressView().tint(.white) }
+                    Text("Unlock · \(price)")
+                }
+            }
+            .buttonStyle(style.height(46))
+            .disabled(store.isPurchasing)
+        }
+    }
+
+    private var restoreSection: some View {
+        VStack(spacing: 10) {
+            Button {
+                Task { await store.restore() }
+            } label: {
+                HStack(spacing: 8) {
+                    if store.isRestoring {
+                        ProgressView().tint(.white.opacity(0.6))
+                    } else {
+                        Image(systemName: "arrow.clockwise.circle")
+                    }
+                    Text("Restore Purchases")
+                }
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.6))
+            }
+            .frame(minHeight: 44)
+
+            Text("Purchases are one-time and never expire. Remove Ads also claims extra lives instantly, no video needed.")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.white.opacity(0.3))
+                .multilineTextAlignment(.center)
+        }
+        .padding(.top, 6)
+    }
+
+    private var unavailable: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "wifi.exclamationmark")
+                .font(.system(size: 40))
+                .foregroundStyle(.white.opacity(0.3))
+            Text("Couldn't load the store")
+                .font(.system(size: 17, weight: .heavy, design: .rounded))
+                .foregroundStyle(.white.opacity(0.7))
+            Button("Try again") {
+                Task { await store.loadOfferings() }
+            }
+            .font(.system(size: 15, weight: .bold, design: .rounded))
+            .foregroundStyle(Theme.amber)
+        }
+        .padding(.top, 60)
+    }
+
+    private func priceText(for packageID: String, in offering: Offering, fallback: String) -> String {
+        package(packageID, in: offering)?.storeProduct.localizedPriceString ?? fallback
+    }
+
+    private func package(_ id: String, in offering: Offering) -> Package? {
+        offering.availablePackages.first { $0.identifier == id }
+    }
+
+    private func buy(_ packageID: String, in offering: Offering) async {
+        guard let pkg = package(packageID, in: offering) else {
+            store.errorMessage = "This item is unavailable right now."
+            return
+        }
+        await store.purchase(pkg)
+    }
+}

@@ -65,15 +65,22 @@ final class AdsService: NSObject, FullScreenContentDelegate {
         max(0, AdConfig.extraLivesPerDay - extraLivesUsedToday)
     }
 
-    /// True when the player still has daily rewards left and a video is loaded and ready.
+    /// True when the player still has daily rewards left and a video is loaded and ready
+    /// (or owns Remove Ads, which claims the life instantly).
     var canOfferExtraLife: Bool {
-        extraLivesLeftToday > 0 && rewarded != nil
+        extraLivesLeftToday > 0 && (StoreService.shared.hasRemoveAds || rewarded != nil)
     }
 
     /// Plays the rewarded video. `completion(true)` fires after the ad closes
     /// only if the player watched long enough to earn the reward.
     func showRewardedForExtraLife(completion: @escaping (Bool) -> Void) {
         refreshDailyCount()
+        // Remove Ads owners claim the extra life instantly — no video.
+        if StoreService.shared.hasRemoveAds {
+            recordExtraLifeUsed()
+            completion(true)
+            return
+        }
         guard canOfferExtraLife, let ad = rewarded, let root = Self.rootViewController() else {
             completion(false)
             return
@@ -113,6 +120,11 @@ final class AdsService: NSObject, FullScreenContentDelegate {
     /// Shows an interstitial (if the cap allows) and runs `then` afterwards —
     /// or immediately when no ad is shown, so navigation never gets stuck.
     func maybeShowInterstitial(then action: @escaping () -> Void) {
+        // Remove Ads owners skip interstitials entirely.
+        guard !StoreService.shared.hasRemoveAds else {
+            action()
+            return
+        }
         let isCooledDown = lastAdAt.map { Date().timeIntervalSince($0) >= AdConfig.interstitialCooldown } ?? true
         guard gamesSinceAd >= AdConfig.interstitialEveryGames,
               isCooledDown,

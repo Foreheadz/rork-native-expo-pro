@@ -19,6 +19,8 @@ struct ContentView: View {
                         TeamGameView(team1: team1, team2: team2, rounds: rounds)
                     case .leaderboard:
                         LeaderboardView()
+                    case .store:
+                        StoreView()
                     }
                 }
         }

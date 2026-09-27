@@ -13,6 +13,15 @@ struct ExtraLifeOfferView: View {
     @State private var heartBeat: Bool = false
     @State private var appeared: Bool = false
 
+    private var adsRemoved: Bool { StoreService.shared.hasRemoveAds }
+
+    private var offerSubtitle: String {
+        if adsRemoved {
+            return isBeatTheClock ? "Claim +\(SoloGameViewModel.bonusSeconds) seconds and keep your score." : "Claim 1 extra life and keep your score."
+        }
+        return isBeatTheClock ? "Watch a short video to get +\(SoloGameViewModel.bonusSeconds) seconds and keep your score." : "Watch a short video to get 1 extra life and keep your score."
+    }
+
     var body: some View {
         ZStack {
             Color.black.opacity(0.55).ignoresSafeArea()
@@ -45,7 +54,7 @@ struct ExtraLifeOfferView: View {
                         .font(Theme.display(32))
                         .foregroundStyle(.white)
                         .shadow(color: Color(hex: 0xF43F5E).opacity(0.6), radius: 16)
-                    Text(isBeatTheClock ? "Watch a short video to get +\(SoloGameViewModel.bonusSeconds) seconds and keep your score." : "Watch a short video to get 1 extra life and keep your score.")
+                    Text(offerSubtitle)
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.7))
                         .multilineTextAlignment(.center)
@@ -57,9 +66,9 @@ struct ExtraLifeOfferView: View {
                         if isWatching {
                             ProgressView().tint(.white)
                         } else {
-                            Image(systemName: "play.rectangle.fill")
+                            Image(systemName: adsRemoved ? "gift.fill" : "play.rectangle.fill")
                         }
-                        Text(isWatching ? "Loading…" : "Watch Video")
+                        Text(isWatching ? "Loading…" : (adsRemoved ? "Claim Extra Life" : "Watch Video"))
                     }
                 }
                 .buttonStyle(.arcadeCoral)
