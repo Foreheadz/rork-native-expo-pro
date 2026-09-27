@@ -252,6 +252,11 @@ private struct SoloGameOverView: View {
                     }
                     .buttonStyle(.arcadePurple)
 
+                    Rectangle()
+                        .fill(.white.opacity(0.08))
+                        .frame(height: 1)
+                        .padding(.vertical, 2)
+
                     Button {
                         AdsService.shared.maybeShowInterstitial { router.replaceTop(with: .teamSetup) }
                     } label: {
