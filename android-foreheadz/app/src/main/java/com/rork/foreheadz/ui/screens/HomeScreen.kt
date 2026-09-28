@@ -18,9 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Groups
@@ -39,8 +38,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,11 +66,24 @@ import kotlinx.coroutines.launch
 
 private data class Feature(val emoji: String, val title: String, val subtitle: String)
 
-private val features = listOf(
+private val homeFeatures = listOf(
     Feature("🧠", "Name it", "Guess the forehead"),
     Feature("💡", "Hints", "Clues tick in"),
     Feature("⚡", "Speed", "Faster = more pts"),
 )
+
+/** Size-dependent layout values so Home fills small and large phones alike (same math as iOS). */
+private class HomeMetrics(maxWidth: Dp, maxHeight: Dp) {
+    val scale: Float = (maxHeight.value / 780f).coerceIn(0.78f, 1.2f)
+    val logoSize: Dp = 128.dp * scale
+    val titleSize: Float = minOf(56f * scale, maxWidth.value * 0.14f)
+    val buttonHeight: Dp = 60.dp * scale.coerceIn(0.9f, 1.12f)
+    val buttonSpacing: Dp = 20.dp * scale
+    val sectionGap: Dp = 32.dp * scale
+    val topGap: Dp = 12.dp * scale
+    val featureHeight: Dp = 108.dp * scale
+    val horizontalPadding: Dp = if (maxWidth < 360.dp) 18.dp else 24.dp
+}
 
 @Composable
 fun HomeScreen(
@@ -83,100 +97,126 @@ fun HomeScreen(
     val store by StoreService.state.collectAsStateWithLifecycle()
     val unlocked = remember(roster, store.ownedPacks) { roster.count { StoreService.isUnlocked(it, store.ownedPacks) } }
 
-    val features = remember { Animatable(0f) }
-    val buttons = remember { Animatable(0f) }
+    val featuresIn = remember { Animatable(0f) }
+    val buttonsIn = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         CelebrityCatalog.refresh()
         RoundProvider.prefetch()
         delay(150)
-        launch { features.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = 180f)) }
-        delay(80)
-        buttons.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = 180f))
+        launch { featuresIn.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = 170f)) }
+        buttonsIn.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = 170f))
     }
 
     Box(Modifier.fillMaxSize()) {
         GameBackground()
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-            val scale = (maxHeight.value / 780f).coerceIn(0.78f, 1.2f)
-            val logoSize = 128.dp * scale
-            val titleSize = minOf(56f * scale, maxWidth.value * 0.14f)
-            val buttonHeight = 60.dp * scale.coerceIn(0.9f, 1.12f)
-            val sectionGap = 28.dp * scale
-            val hPad = if (maxWidth < 360.dp) 18.dp else 24.dp
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = hPad),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Column(Modifier.widthIn(max = 480.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    FloatingLogo(size = logoSize)
+            val m = HomeMetrics(maxWidth, maxHeight)
+            FitToHeight(Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 480.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = m.horizontalPadding),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier.padding(top = m.topGap).height(m.logoSize * 1.45f),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        FloatingLogo(size = m.logoSize, modifier = Modifier.wrapContentHeight(unbounded = true))
+                    }
                     Text(
                         "FOREHEADZ",
-                        style = display(titleSize, titleSize * 0.08f).copy(brush = Palette.TitleGradient, shadow = glow(hex(0xC084FA, 0.9f), 26f)),
+                        style = display(m.titleSize, m.titleSize * 0.08f).copy(
+                            brush = Palette.TitleGradient,
+                            shadow = glow(hex(0xC084FA, 0.9f), 26f),
+                        ),
                         maxLines = 1,
+                        modifier = Modifier.padding(top = m.sectionGap * 0.35f),
                     )
                     Text(
                         "★ GUESSING GAME ★",
-                        style = rounded(13f * scale, FontWeight.Black, 5f).copy(shadow = glow(Palette.Purple.copy(alpha = 0.5f), 8f)),
-                        color = Palette.Purple.copy(alpha = 0.85f),
+                        style = rounded(13f * m.scale, FontWeight.Black, 5f).copy(shadow = glow(Palette.Purple.copy(alpha = 0.5f), 8f)),
+                        color = Palette.Purple.copy(alpha = 0.8f),
                         modifier = Modifier.padding(top = 6.dp),
                     )
 
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier
-                            .padding(top = sectionGap)
+                            .padding(top = m.sectionGap)
                             .fillMaxWidth()
-                            .height(108.dp * scale)
+                            .height(m.featureHeight)
                             .graphicsLayer {
-                                alpha = features.value.coerceIn(0f, 1f)
-                                val s = 0.94f + 0.06f * features.value
+                                alpha = featuresIn.value.coerceIn(0f, 1f)
+                                val s = 0.94f + 0.06f * featuresIn.value
                                 scaleX = s
                                 scaleY = s
                             },
                     ) {
-                        com.rork.foreheadz.ui.screens.features.forEach { feature ->
-                            FeatureTile(feature, scale, Modifier.weight(1f).fillMaxHeight())
+                        homeFeatures.forEach { feature ->
+                            FeatureTile(feature, m.scale, Modifier.weight(1f).fillMaxHeight())
                         }
                     }
 
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.padding(top = sectionGap * 0.6f),
-                    ) {
-                        if (highScore > 0) StatPill("Best: $highScore pts", icon = Icons.Filled.EmojiEvents, tint = Palette.Amber)
-                        StatPill("$unlocked / ${roster.size} Foreheadz", icon = Icons.Filled.Groups, tint = Palette.Emerald)
+                    if (highScore > 0) {
+                        StatPill(
+                            "Best: $highScore pts",
+                            icon = Icons.Filled.EmojiEvents,
+                            tint = Palette.Amber,
+                            modifier = Modifier.padding(top = m.sectionGap * 0.6f),
+                        )
                     }
+                    StatPill(
+                        "$unlocked / ${roster.size} Foreheadz",
+                        icon = Icons.Filled.Groups,
+                        tint = Palette.Emerald,
+                        modifier = Modifier.padding(top = if (highScore > 0) 10.dp else m.sectionGap * 0.6f),
+                    )
 
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(18.dp * scale),
+                        verticalArrangement = Arrangement.spacedBy(m.buttonSpacing),
                         modifier = Modifier
-                            .padding(top = sectionGap)
+                            .padding(top = m.sectionGap)
                             .graphicsLayer {
-                                alpha = buttons.value.coerceIn(0f, 1f)
-                                translationY = (1 - buttons.value) * 30.dp.toPx()
+                                alpha = buttonsIn.value.coerceIn(0f, 1f)
+                                translationY = (1 - buttonsIn.value) * 30.dp.toPx()
                             },
                     ) {
-                        ArcadeButton("Single Player", onClick = { Haptics.tap(); onSolo() }, icon = Icons.Filled.PlayArrow, height = buttonHeight)
+                        ArcadeButton(
+                            "Single Player",
+                            onClick = { Haptics.tap(); onSolo() },
+                            icon = Icons.Filled.PlayArrow,
+                            height = m.buttonHeight,
+                        )
                         ArcadeButton(
                             "Head to Head",
                             onClick = { Haptics.tap(); onTeam() },
                             style = ArcadeStyle.Coral,
                             icon = Icons.Filled.SportsKabaddi,
-                            height = buttonHeight,
+                            height = m.buttonHeight,
                         )
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
-                        SecondaryButton("Leaderboard", Icons.Filled.Leaderboard, Color.White.copy(alpha = 0.75f), Color.White, buttonHeight * 0.86f) {
-                            Haptics.tap(); onLeaderboard()
-                        }
-                        SecondaryButton("Store", Icons.Filled.ShoppingCart, Palette.Amber, Palette.Amber, buttonHeight * 0.86f) {
-                            Haptics.tap(); onStore()
-                        }
+                        Box(
+                            Modifier
+                                .padding(vertical = m.buttonSpacing * 0.35f)
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(Color.White.copy(alpha = 0.08f)),
+                        )
+                        SecondaryButton(
+                            text = "Leaderboard",
+                            icon = Icons.Filled.Leaderboard,
+                            tint = Color.White,
+                            height = m.buttonHeight * 0.86f,
+                            scale = m.scale,
+                        ) { Haptics.tap(); onLeaderboard() }
+                        SecondaryButton(
+                            text = "Store",
+                            icon = Icons.Filled.ShoppingCart,
+                            tint = Palette.Amber,
+                            height = m.buttonHeight * 0.86f,
+                            scale = m.scale,
+                        ) { Haptics.tap(); onStore() }
                     }
 
                     Text(
@@ -184,9 +224,31 @@ fun HomeScreen(
                         style = rounded(11f, FontWeight.Medium),
                         color = Color.White.copy(alpha = 0.25f),
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = sectionGap * 0.7f, bottom = 12.dp),
+                        modifier = Modifier.padding(top = m.sectionGap * 0.7f, bottom = 12.dp),
                     )
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Static, non-scrolling container: measures its content at natural height and,
+ * if that's taller than the screen, shrinks it uniformly so everything fits.
+ */
+@Composable
+private fun FitToHeight(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(content = content, modifier = modifier) { measurables, constraints ->
+        val placeable = measurables.first().measure(
+            constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity),
+        )
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val fit = if (placeable.height > height && placeable.height > 0) height.toFloat() / placeable.height else 1f
+        layout(width, height) {
+            placeable.placeWithLayer((width - placeable.width) / 2, (height - placeable.height) / 2) {
+                scaleX = fit
+                scaleY = fit
             }
         }
     }
@@ -199,12 +261,12 @@ private fun FeatureTile(feature: Feature, scale: Float, modifier: Modifier = Mod
         modifier = modifier
             .background(Color.White.copy(alpha = 0.04f), shape)
             .border(1.dp, Color.White.copy(alpha = 0.1f), shape)
-            .padding(horizontal = 6.dp, vertical = 10.dp),
+            .padding(horizontal = 6.dp, vertical = 10.dp * scale),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(feature.emoji, style = rounded(24f * scale))
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(4.dp * scale))
         Text(feature.title, style = rounded(13f * scale, FontWeight.ExtraBold), color = Color.White.copy(alpha = 0.9f), maxLines = 1)
         Text(
             feature.subtitle,
@@ -217,9 +279,10 @@ private fun FeatureTile(feature: Feature, scale: Float, modifier: Modifier = Mod
 }
 
 @Composable
-private fun SecondaryButton(text: String, icon: ImageVector, color: Color, tint: Color, height: Dp, onClick: () -> Unit) {
+private fun SecondaryButton(text: String, icon: ImageVector, tint: Color, height: Dp, scale: Float, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     val isAmber = tint == Palette.Amber
+    val content = if (isAmber) Palette.Amber else Color.White.copy(alpha = 0.75f)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -230,8 +293,8 @@ private fun SecondaryButton(text: String, icon: ImageVector, color: Color, tint:
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = color, modifier = Modifier.size(18.dp))
+        Icon(icon, null, tint = content, modifier = Modifier.size(18.dp))
         Spacer(Modifier.size(8.dp))
-        Text(text, style = rounded(15f, FontWeight.ExtraBold), color = color)
+        Text(text, style = rounded(15f * scale, FontWeight.ExtraBold), color = content)
     }
 }

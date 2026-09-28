@@ -150,7 +150,7 @@ object StoreService {
     }
 
     private fun friendlyReason(code: PurchasesErrorCode): String = when (code) {
-        PurchasesErrorCode.NetworkError, PurchasesErrorCode.OfflineConnectionError ->
+        PurchasesErrorCode.NetworkError ->
             "No connection. Check your internet and try again."
         PurchasesErrorCode.ConfigurationError, PurchasesErrorCode.ProductNotAvailableForPurchaseError ->
             "Purchases are still being set up. Check back soon."

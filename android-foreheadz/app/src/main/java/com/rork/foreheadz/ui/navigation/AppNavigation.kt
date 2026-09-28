@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -26,7 +27,7 @@ import com.rork.foreheadz.ui.screens.TeamGameScreen
 import com.rork.foreheadz.ui.screens.TeamSetupScreen
 import com.rork.foreheadz.ui.theme.Palette
 
-/** Route helpers shared by all screens. */
+/** Route names shared by the nav graph. */
 object Routes {
     const val HOME = "home"
     const val SOLO_SETUP = "soloSetup"
@@ -38,13 +39,18 @@ object Routes {
     fun team(team1: String, team2: String, rounds: Int) = "team/${Uri.encode(team1)}/${Uri.encode(team2)}/$rounds"
 }
 
-fun NavHostController.popToRoot() {
-    popBackStack(Routes.HOME, inclusive = false)
+/** Ignores taps while a transition is still running so double taps never push twice. */
+private fun NavHostController.go(route: String, replaceTop: Boolean = false) {
+    if (currentBackStackEntry?.lifecycle?.currentState != Lifecycle.State.RESUMED) return
+    if (replaceTop) navigate(route) { popUpTo(Routes.HOME) } else navigate(route)
 }
 
-/** Swaps the top screen (e.g. game over → head to head). */
-fun NavHostController.replaceTop(route: String) {
-    navigate(route) { popUpTo(Routes.HOME) }
+private fun NavHostController.back() {
+    if (currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) popBackStack()
+}
+
+private fun NavHostController.home() {
+    popBackStack(Routes.HOME, inclusive = false)
 }
 
 @Composable
@@ -59,18 +65,35 @@ fun AppNavigation() {
         popEnterTransition = { fadeIn(tween(260)) },
         popExitTransition = { fadeOut(tween(200)) + scaleOut(tween(220), targetScale = 0.96f) },
     ) {
-        composable(Routes.HOME) { HomeScreen(nav) }
-        composable(Routes.SOLO_SETUP) { SoloSetupScreen(nav) }
-        composable(Routes.TEAM_SETUP) { TeamSetupScreen(nav) }
-        composable(Routes.LEADERBOARD) { LeaderboardScreen(nav) }
-        composable(Routes.STORE) { StoreScreen(nav) }
+        composable(Routes.HOME) {
+            HomeScreen(
+                onSolo = { nav.go(Routes.SOLO_SETUP) },
+                onTeam = { nav.go(Routes.TEAM_SETUP) },
+                onLeaderboard = { nav.go(Routes.LEADERBOARD) },
+                onStore = { nav.go(Routes.STORE) },
+            )
+        }
+        composable(Routes.SOLO_SETUP) {
+            SoloSetupScreen(onBack = { nav.back() }, onPlay = { mode, name -> nav.go(Routes.solo(mode, name)) })
+        }
+        composable(Routes.TEAM_SETUP) {
+            TeamSetupScreen(onBack = { nav.back() }, onPlay = { t1, t2, rounds -> nav.go(Routes.team(t1, t2, rounds)) })
+        }
+        composable(Routes.LEADERBOARD) { LeaderboardScreen(onBack = { nav.back() }) }
+        composable(Routes.STORE) { StoreScreen(onBack = { nav.back() }) }
         composable(
             "solo/{mode}/{name}",
-            arguments = listOf(navArgument("mode") { type = NavType.StringType }, navArgument("name") { type = NavType.StringType }),
+            arguments = listOf(
+                navArgument("mode") { type = NavType.StringType },
+                navArgument("name") { type = NavType.StringType },
+            ),
         ) { entry ->
-            val mode = GameMode.fromRaw(entry.arguments?.getString("mode").orEmpty())
-            val name = entry.arguments?.getString("name").orEmpty()
-            SoloGameScreen(nav, mode, name)
+            SoloGameScreen(
+                mode = GameMode.fromRaw(entry.arguments?.getString("mode").orEmpty()),
+                playerName = entry.arguments?.getString("name").orEmpty(),
+                onHome = { nav.home() },
+                onHeadToHead = { nav.go(Routes.TEAM_SETUP, replaceTop = true) },
+            )
         }
         composable(
             "team/{t1}/{t2}/{rounds}",
@@ -81,10 +104,10 @@ fun AppNavigation() {
             ),
         ) { entry ->
             TeamGameScreen(
-                nav,
-                entry.arguments?.getString("t1").orEmpty(),
-                entry.arguments?.getString("t2").orEmpty(),
-                entry.arguments?.getInt("rounds") ?: 5,
+                team1 = entry.arguments?.getString("t1").orEmpty(),
+                team2 = entry.arguments?.getString("t2").orEmpty(),
+                rounds = entry.arguments?.getInt("rounds") ?: 5,
+                onHome = { nav.home() },
             )
         }
     }
