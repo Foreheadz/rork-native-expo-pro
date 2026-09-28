@@ -1,0 +1,23 @@
+package com.rork.foreheadz
+
+import android.app.Application
+import com.rork.foreheadz.services.AdsService
+import com.rork.foreheadz.services.CelebrityCatalog
+import com.rork.foreheadz.services.Haptics
+import com.rork.foreheadz.services.PortraitService
+import com.rork.foreheadz.services.ScoreStore
+import com.rork.foreheadz.services.SoundEngine
+import com.rork.foreheadz.services.StoreService
+
+class ForeheadzApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Haptics.init(this)
+        ScoreStore.init(this)
+        CelebrityCatalog.init(this)
+        PortraitService.init(this)
+        SoundEngine.init(this)
+        StoreService.start(this)
+        AdsService.initialize(this)
+    }
+}

@@ -15,6 +15,11 @@
       "name": "Foreheadz Admin",
       "path": "web-foreheadz-admin",
       "framework": "web"
+    },
+    {
+      "name": "Foreheadz",
+      "path": "android-foreheadz",
+      "framework": "kotlin"
     }
   ]
 }
