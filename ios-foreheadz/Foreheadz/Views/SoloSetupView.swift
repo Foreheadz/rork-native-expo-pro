@@ -10,12 +10,18 @@ struct SoloSetupView: View {
     private var canPlay: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
+        GeometryReader { geo in
+            content(logoSize: LogoScale.size(forHeight: geo.size.height))
+        }
+    }
+
+    private func content(logoSize: CGFloat) -> some View {
         ZStack {
             GameBackground()
             ScrollView {
                 VStack(spacing: 24) {
                     VStack(spacing: 12) {
-                        FloatingLogo(size: 84)
+                        FloatingLogo(size: logoSize)
                         Text("SINGLE PLAYER")
                             .font(Theme.display(36))
                             .tracking(3)

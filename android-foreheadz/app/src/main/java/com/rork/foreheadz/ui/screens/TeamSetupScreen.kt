@@ -50,6 +50,7 @@ import com.rork.foreheadz.services.ScoreStore
 import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.ArcadeStyle
 import com.rork.foreheadz.ui.components.FloatingLogo
+import com.rork.foreheadz.ui.components.homeLogoSize
 import com.rork.foreheadz.ui.components.pressable
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.display
@@ -91,7 +92,7 @@ fun TeamSetupScreen(onBack: () -> Unit, onPlay: (String, String, Int) -> Unit) {
     }
 
     ScreenScaffold(onBack) {
-        FloatingLogo(size = 80.dp, glow = Palette.Coral, modifier = Modifier.padding(bottom = 2.dp))
+        FloatingLogo(size = homeLogoSize(), glow = Palette.Coral, modifier = Modifier.padding(bottom = 2.dp))
         Text(
             "HEAD TO HEAD",
             style = display(40f).copy(brush = Brush.horizontalGradient(listOf(hex(0xF472B6), hex(0xFDBA74), hex(0xF87171)))),

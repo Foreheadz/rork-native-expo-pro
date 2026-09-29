@@ -42,6 +42,7 @@ import com.rork.foreheadz.services.ScoreStore
 import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.ArcadeStyle
 import com.rork.foreheadz.ui.components.FloatingLogo
+import com.rork.foreheadz.ui.components.homeLogoSize
 import com.rork.foreheadz.ui.components.pressable
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.display
@@ -68,7 +69,7 @@ fun SoloSetupScreen(onBack: () -> Unit, onPlay: (GameMode, String) -> Unit) {
     }
 
     ScreenScaffold(onBack) {
-        FloatingLogo(size = 84.dp)
+        FloatingLogo(size = homeLogoSize())
         Text(
             "SINGLE PLAYER",
             style = display(36f, 3f).copy(brush = Palette.Neon, shadow = glow(Palette.Pink.copy(alpha = 0.35f), 18f)),

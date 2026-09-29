@@ -14,12 +14,18 @@ struct TeamSetupView: View {
     }
 
     var body: some View {
+        GeometryReader { geo in
+            content(logoSize: LogoScale.size(forHeight: geo.size.height))
+        }
+    }
+
+    private func content(logoSize: CGFloat) -> some View {
         ZStack {
             GameBackground()
             ScrollView {
                 VStack(spacing: 26) {
                     VStack(spacing: 6) {
-                        FloatingLogo(size: 80, glow: Theme.coral)
+                        FloatingLogo(size: logoSize, glow: Theme.coral)
                             .padding(.bottom, 8)
                         Text("HEAD TO HEAD")
                             .font(Theme.display(40))

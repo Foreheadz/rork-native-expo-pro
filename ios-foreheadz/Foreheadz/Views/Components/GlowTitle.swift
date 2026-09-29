@@ -1,5 +1,12 @@
 import SwiftUI
 
+/// Shared logo sizing: matches HomeView.HomeMetrics so every screen shows the same logo size.
+enum LogoScale {
+    static func size(forHeight height: CGFloat) -> CGFloat {
+        128 * min(max(height / 780, 0.78), 1.2)
+    }
+}
+
 /// Floating logo with pulsing purple halo.
 struct FloatingLogo: View {
     var size: CGFloat = 116

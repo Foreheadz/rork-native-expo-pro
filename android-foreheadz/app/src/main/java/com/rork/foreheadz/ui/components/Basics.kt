@@ -22,11 +22,13 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,6 +56,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -181,6 +185,15 @@ fun ArcadeButton(
             }
         }
     }
+}
+
+/** Logo size matching the home screen's HomeMetrics scale so every screen shows the same logo. */
+@Composable
+fun homeLogoSize(): Dp {
+    val density = LocalDensity.current
+    val bars = WindowInsets.systemBars.getTop(density) + WindowInsets.systemBars.getBottom(density)
+    val height = LocalConfiguration.current.screenHeightDp - with(density) { bars.toDp().value }
+    return 128.dp * (height / 780f).coerceIn(0.78f, 1.2f)
 }
 
 /** Floating logo with pulsing halo. */
