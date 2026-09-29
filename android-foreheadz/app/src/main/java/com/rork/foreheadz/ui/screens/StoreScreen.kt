@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -93,6 +94,7 @@ fun StoreScreen(onBack: () -> Unit) {
 
         Column(Modifier.padding(top = 20.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             RosterBanner(unlocked, roster.size)
+            if (store.isTestStore) TestModeBanner()
             when {
                 hasOffering -> {
                     BundleCard(store)
@@ -128,6 +130,30 @@ private fun IconBadge(icon: ImageVector, tint: Color) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
+    }
+}
+
+@Composable
+private fun TestModeBanner() {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(Palette.Amber.copy(alpha = 0.08f), shape)
+            .border(1.dp, Palette.Amber.copy(alpha = 0.35f), shape)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(Icons.Filled.Science, null, tint = Palette.Amber, modifier = Modifier.size(20.dp))
+        Column {
+            Text("TEST MODE", style = rounded(12f, FontWeight.Black, 1.5f), color = Palette.Amber)
+            Text(
+                "Purchases are free fakes. Pick \"Successful Purchase\" in the test dialog to unlock.",
+                style = rounded(11f, FontWeight.SemiBold),
+                color = Color.White.copy(alpha = 0.55f),
+            )
+        }
     }
 }
 

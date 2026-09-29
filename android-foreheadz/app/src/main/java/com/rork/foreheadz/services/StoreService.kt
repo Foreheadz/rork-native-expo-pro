@@ -8,6 +8,7 @@ import com.rork.foreheadz.Config
 import com.rork.foreheadz.model.Celebrity
 import com.rork.foreheadz.model.PackCatalog
 import com.revenuecat.purchases.CustomerInfo
+import com.revenuecat.purchases.LogLevel
 import com.revenuecat.purchases.Offerings
 import com.revenuecat.purchases.PurchaseParams
 import com.revenuecat.purchases.Purchases
@@ -50,6 +51,8 @@ data class StoreState(
     /** True in debug and side-loaded test builds; never for Play Store players. */
     val canResetPurchases: Boolean = false,
     val isResetting: Boolean = false,
+    /** True when purchases go through RevenueCat's Test Store (fake, free purchases). */
+    val isTestStore: Boolean = false,
 )
 
 /**
@@ -61,19 +64,26 @@ object StoreService {
     const val BUNDLE = "everything_bundle"
     val PACK_ENTITLEMENTS = listOf("pack_music", "pack_sports", "pack_toons", "pack_creators")
     private const val PLAY_STORE = "com.android.vending"
+    /** Public Test Store key (safe to embed; RevenueCat only accepts it in debuggable builds). */
+    private const val TEST_STORE_KEY_FALLBACK = "test_RxHwCzNwAmrUjZubBtYCiFaKkfm"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _state = MutableStateFlow(StoreState())
     val state: StateFlow<StoreState> = _state.asStateFlow()
     private var configured = false
 
-    /** Configures RevenueCat: Test Store key for debug builds, Google Play key for release builds. */
+    /**
+     * Configures RevenueCat. Test Store whenever the build is debuggable (debug builds and
+     * store-test-mode builds, see `storeTestMode` in app/build.gradle.kts); Google Play otherwise.
+     * RevenueCat refuses the Test Store key in non-debuggable builds, so it can't leak into a release.
+     */
     fun start(context: Context) {
         if (configured) return
         val debuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         val fromPlayStore = installerPackage(context) == PLAY_STORE
-        val apiKey = if (debuggable) {
-            Config.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY
+        val useTestStore = debuggable
+        val apiKey = if (useTestStore) {
+            Config.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY.ifBlank { TEST_STORE_KEY_FALLBACK }
         } else {
             Config.allValues["EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY"].orEmpty()
         }
@@ -88,14 +98,16 @@ object StoreService {
             return
         }
         try {
+            if (useTestStore) Purchases.logLevel = LogLevel.DEBUG
             Purchases.configure(PurchasesConfiguration.Builder(context, apiKey).build())
             configured = true
+            Log.i("Store", if (useTestStore) "RevenueCat configured: Test Store" else "RevenueCat configured: Google Play")
         } catch (e: Exception) {
             Log.w("Store", "RevenueCat configure failed")
             _state.update { it.copy(loadFailureReason = "Purchases aren't available in this build.") }
             return
         }
-        _state.update { it.copy(canResetPurchases = debuggable || !fromPlayStore) }
+        _state.update { it.copy(canResetPurchases = debuggable || !fromPlayStore, isTestStore = useTestStore) }
         Purchases.sharedInstance.updatedCustomerInfoListener = UpdatedCustomerInfoListener { info -> apply(info) }
         loadOfferings()
     }

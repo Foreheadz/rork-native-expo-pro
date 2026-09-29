@@ -5,6 +5,14 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+/**
+ * Store test mode: every build (preview included) uses RevenueCat's Test Store, so purchases are
+ * instant fakes with no real charges. RevenueCat only accepts the Test Store key in debuggable
+ * builds, so test mode also marks release as debuggable — Google Play rejects debuggable uploads,
+ * which keeps a test build from ever shipping. Flip to false (and add the Play key) for launch.
+ */
+val storeTestMode = true
+
 android {
     namespace = "com.rork.foreheadz"
     compileSdk = 36
@@ -15,10 +23,12 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("boolean", "STORE_TEST_MODE", storeTestMode.toString())
     }
 
     buildTypes {
         release {
+            isDebuggable = storeTestMode
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
