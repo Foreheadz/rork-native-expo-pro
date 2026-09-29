@@ -57,7 +57,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -76,7 +75,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** CORRECT! / WRONG! / TIME'S UP! overlay revealing the full face. */
+/** CORRECT! / WRONG! / TIME'S UP! flash revealing the answer by name only. */
 @Composable
 fun AnswerFlashView(flash: AnswerFlash, modifier: Modifier = Modifier) {
     val isCorrect = flash.kind == FlashKind.Correct
@@ -102,45 +101,40 @@ fun AnswerFlashView(flash: AnswerFlash, modifier: Modifier = Modifier) {
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.graphicsLayer {
-                val s = 0.6f + 0.4f * appear.value
-                scaleX = s
-                scaleY = s
-                translationY = (1 - appear.value) * 30.dp.toPx()
-            },
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+            modifier = Modifier
+                .padding(horizontal = 32.dp)
+                .graphicsLayer {
+                    val s = 0.6f + 0.4f * appear.value
+                    scaleX = s
+                    scaleY = s
+                    translationY = (1 - appear.value) * 30.dp.toPx()
+                },
         ) {
-            Box(contentAlignment = Alignment.BottomEnd) {
-                Box(
-                    Modifier
-                        .size(150.dp)
-                        .shadow(30.dp, CircleShape, ambientColor = tint, spotColor = tint)
-                        .clip(CircleShape)
-                        .background(tint.copy(alpha = 0.3f))
-                        .border(4.dp, tint, CircleShape),
-                ) {
-                    flash.image?.let {
-                        Image(it, contentDescription = flash.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                    }
-                }
-                Box(
-                    Modifier
-                        .offset(4.dp, 4.dp)
-                        .size(46.dp)
-                        .background(
-                            Brush.linearGradient(
-                                if (isCorrect) listOf(Palette.Emerald, hex(0x059669)) else listOf(hex(0xF87171), hex(0xDC2626)),
-                            ),
-                            CircleShape,
-                        )
-                        .border(3.dp, Color.White.copy(alpha = 0.9f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(if (isCorrect) Icons.Filled.Check else Icons.Filled.Close, null, tint = Color.White, modifier = Modifier.size(26.dp))
-                }
+            Box(
+                Modifier
+                    .size(108.dp)
+                    .shadow(30.dp, CircleShape, ambientColor = tint, spotColor = tint)
+                    .background(
+                        Brush.linearGradient(
+                            if (isCorrect) listOf(Palette.Emerald, hex(0x059669)) else listOf(hex(0xF87171), hex(0xDC2626)),
+                        ),
+                        CircleShape,
+                    )
+                    .border(4.dp, Color.White.copy(alpha = 0.9f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(if (isCorrect) Icons.Filled.Check else Icons.Filled.Close, null, tint = Color.White, modifier = Modifier.size(52.dp))
             }
             Text(title, style = display(46f).copy(shadow = glow(tint, 24f)), color = Color.White)
-            Text(flash.name, style = rounded(20f, FontWeight.Bold), color = Color.White.copy(alpha = 0.8f), textAlign = TextAlign.Center)
+            Text(
+                flash.name,
+                style = rounded(30f, FontWeight.Black).copy(shadow = glow(tint, 14f)),
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                modifier = Modifier.fillMaxWidth(),
+            )
             if (isCorrect && flash.points > 0) {
                 Row(
                     Modifier

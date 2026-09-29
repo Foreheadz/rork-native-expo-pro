@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// CORRECT! / WRONG! / TIME'S UP! overlay revealing the full face.
+/// CORRECT! / WRONG! / TIME'S UP! flash revealing the answer by name only.
 struct AnswerFlashView: View {
     let flash: AnswerFlash
 
@@ -22,31 +22,14 @@ struct AnswerFlashView: View {
                            center: .center, startRadius: 20, endRadius: 420)
                 .ignoresSafeArea()
 
-            VStack(spacing: 16) {
-                ZStack(alignment: .bottomTrailing) {
-                    Group {
-                        if let image = flash.image {
-                            Color.clear
-                                .overlay {
-                                    Image(uiImage: image).resizable().aspectRatio(contentMode: .fill).allowsHitTesting(false)
-                                }
-                        } else {
-                            tint.opacity(0.3)
-                        }
-                    }
-                    .frame(width: 150, height: 150)
-                    .clipShape(.circle)
-                    .overlay(Circle().strokeBorder(tint, lineWidth: 4))
-                    .shadow(color: tint.opacity(0.7), radius: 30)
-
-                    Image(systemName: isCorrect ? "checkmark" : "xmark")
-                        .font(.system(size: 22, weight: .black))
-                        .foregroundStyle(.white)
-                        .frame(width: 46, height: 46)
-                        .background(LinearGradient(colors: isCorrect ? [Theme.emerald, Color(hex: 0x059669)] : [Color(hex: 0xF87171), Color(hex: 0xDC2626)], startPoint: .topLeading, endPoint: .bottomTrailing), in: .circle)
-                        .overlay(Circle().strokeBorder(.white.opacity(0.9), lineWidth: 3))
-                        .offset(x: 4, y: 4)
-                }
+            VStack(spacing: 18) {
+                Image(systemName: isCorrect ? "checkmark" : "xmark")
+                    .font(.system(size: 52, weight: .black))
+                    .foregroundStyle(.white)
+                    .frame(width: 108, height: 108)
+                    .background(LinearGradient(colors: isCorrect ? [Theme.emerald, Color(hex: 0x059669)] : [Color(hex: 0xF87171), Color(hex: 0xDC2626)], startPoint: .topLeading, endPoint: .bottomTrailing), in: .circle)
+                    .overlay(Circle().strokeBorder(.white.opacity(0.9), lineWidth: 4))
+                    .shadow(color: tint.opacity(0.8), radius: 30)
 
                 Text(title)
                     .font(Theme.display(46))
@@ -54,8 +37,12 @@ struct AnswerFlashView: View {
                     .shadow(color: tint.opacity(0.9), radius: 24)
 
                 Text(flash.name)
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.8))
+                    .font(.system(size: 30, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                    .shadow(color: tint.opacity(0.7), radius: 14)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.6)
+                    .multilineTextAlignment(.center)
 
                 if isCorrect && flash.points > 0 {
                     HStack(spacing: 8) {
@@ -73,6 +60,7 @@ struct AnswerFlashView: View {
                         .foregroundStyle(Color(hex: 0xFCA5A5))
                 }
             }
+            .padding(.horizontal, 32)
             .scaleEffect(appeared ? 1 : 0.6)
             .offset(y: appeared ? 0 : 30)
         }

@@ -136,7 +136,7 @@ final class TeamGameViewModel {
         }
         turnScore += points
         turnResults.append((target, isCorrect))
-        flash = AnswerFlash(kind: isCorrect ? .correct : .wrong, name: target, image: round.portrait?.image, points: points)
+        flash = AnswerFlash(kind: isCorrect ? .correct : .wrong, name: target, points: points)
         isAdvancing = true
         schedule(after: isCorrect ? 0.7 : 0.9) { [weak self] in
             guard let self else { return }

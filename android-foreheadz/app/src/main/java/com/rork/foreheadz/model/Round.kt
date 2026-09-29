@@ -16,11 +16,10 @@ class Round(
 
 enum class FlashKind { Correct, Wrong, Timeout }
 
-/** Full-screen feedback after an answer. */
+/** Full-screen feedback after an answer (name only — the face never leaks). */
 class AnswerFlash(
     val kind: FlashKind,
     val name: String,
-    val image: ImageBitmap?,
     val points: Int,
     val id: String = UUID.randomUUID().toString(),
 )

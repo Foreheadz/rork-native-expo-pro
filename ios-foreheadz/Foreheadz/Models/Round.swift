@@ -14,13 +14,12 @@ struct Round: Identifiable {
     let portrait: Portrait?
 }
 
-/// Full-screen feedback after an answer.
+/// Full-screen feedback after an answer (name only — the face never leaks).
 struct AnswerFlash: Identifiable, Equatable {
     enum Kind { case correct, wrong, timeout }
     let id = UUID()
     let kind: Kind
     let name: String
-    let image: UIImage?
     let points: Int
 
     static func == (lhs: AnswerFlash, rhs: AnswerFlash) -> Bool { lhs.id == rhs.id }

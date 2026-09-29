@@ -147,7 +147,7 @@ class TeamGameViewModel(team1: String, team2: String, val totalRounds: Int) : Vi
             it.copy(
                 turnScore = it.turnScore + points,
                 turnResults = it.turnResults + TurnResult(target, isCorrect),
-                flash = AnswerFlash(if (isCorrect) FlashKind.Correct else FlashKind.Wrong, target, round.portrait?.image, points),
+                flash = AnswerFlash(if (isCorrect) FlashKind.Correct else FlashKind.Wrong, target, points),
                 isAdvancing = true,
             )
         }

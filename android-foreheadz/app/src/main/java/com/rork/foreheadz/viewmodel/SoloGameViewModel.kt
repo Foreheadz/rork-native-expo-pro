@@ -153,7 +153,7 @@ class SoloGameViewModel(val mode: GameMode, val playerName: String) : ViewModel(
         val round = s.round ?: return
         SoundEngine.wrong()
         Haptics.error()
-        val flash = AnswerFlash(FlashKind.Timeout, round.celebrity.name, round.portrait?.image, 0)
+        val flash = AnswerFlash(FlashKind.Timeout, round.celebrity.name, 0)
         if (mode == GameMode.BeatTheClock) {
             _state.update { it.copy(phase = SoloPhase.Resolving, streak = 0, flash = flash) }
             outOfLivesAfter(1300)
@@ -170,7 +170,6 @@ class SoloGameViewModel(val mode: GameMode, val playerName: String) : ViewModel(
         if (s.phase != SoloPhase.Playing || round == null) return
         timerJob?.cancel()
         val target = round.celebrity.name
-        val image = round.portrait?.image
 
         if (option.equals(target, ignoreCase = true)) {
             val timeBonus = if (mode == GameMode.BeatTheClock) 50 else ceil(s.timeLeft.toDouble() / mode.roundTime * 100).toInt()
@@ -189,7 +188,7 @@ class SoloGameViewModel(val mode: GameMode, val playerName: String) : ViewModel(
                     correctCount = it.correctCount + 1,
                     timeLeft = if (mode == GameMode.BeatTheClock) min(it.timeLeft + 3, 99) else it.timeLeft,
                     confettiTrigger = it.confettiTrigger + 1,
-                    flash = AnswerFlash(FlashKind.Correct, target, image, points),
+                    flash = AnswerFlash(FlashKind.Correct, target, points),
                 )
             }
             SoundEngine.correct()
@@ -206,7 +205,7 @@ class SoloGameViewModel(val mode: GameMode, val playerName: String) : ViewModel(
         } else {
             SoundEngine.wrong()
             Haptics.error()
-            val flash = AnswerFlash(FlashKind.Wrong, target, image, -10)
+            val flash = AnswerFlash(FlashKind.Wrong, target, -10)
             _state.update {
                 it.copy(
                     phase = SoloPhase.Resolving,

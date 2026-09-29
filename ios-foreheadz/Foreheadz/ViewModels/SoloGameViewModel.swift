@@ -143,7 +143,7 @@ final class SoloGameViewModel {
         streak = 0
         SoundEngine.shared.wrong()
         Haptics.error()
-        flash = AnswerFlash(kind: .timeout, name: round.celebrity.name, image: round.portrait?.image, points: 0)
+        flash = AnswerFlash(kind: .timeout, name: round.celebrity.name, points: 0)
 
         if mode == .beatTheClock {
             outOfLivesAfter(1.3)
@@ -175,7 +175,7 @@ final class SoloGameViewModel {
             SoundEngine.shared.correct()
             Haptics.success()
             confettiTrigger += 1
-            flash = AnswerFlash(kind: .correct, name: target, image: round.portrait?.image, points: points)
+            flash = AnswerFlash(kind: .correct, name: target, points: points)
             if milestoneBonus > 0 {
                 schedule(after: 0.9) { [weak self] in
                     self?.milestone = StreakMilestone(streak: newStreak, bonus: milestoneBonus)
@@ -190,7 +190,7 @@ final class SoloGameViewModel {
             streak = 0
             SoundEngine.shared.wrong()
             Haptics.error()
-            flash = AnswerFlash(kind: .wrong, name: target, image: round.portrait?.image, points: -10)
+            flash = AnswerFlash(kind: .wrong, name: target, points: -10)
             if mode == .beatTheClock {
                 timeLeft = max(0, timeLeft - 5)
                 if timeLeft <= 0 { outOfLivesAfter(1.3); return }
