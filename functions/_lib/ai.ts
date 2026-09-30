@@ -26,28 +26,32 @@ const TEXT_MODEL = "google/gemini-3.8-flash";
 /** A distinct "look" used to make forehead variants that aren't near-copies of each other. */
 export type ForeheadLook = { id: string; label: string; direction: string };
 
-/** The 5 Test Lab looks — same art style as the roster, different pose/lighting/era. */
+/** The 5 Test Lab looks — one per variant rule: signature, hairstyle, era, angle, expression/setting. */
 export const LAB_LOOKS: ForeheadLook[] = [
-  { id: "classic", label: "Classic studio", direction: "Front-facing. Dramatic side lighting." },
   {
-    id: "golden",
-    label: "Golden hour",
-    direction: "Head turned very slightly (about 15 degrees) to their left. Warm golden rim light from behind with a soft amber fill.",
+    id: "signature",
+    label: "Signature",
+    direction: "Front-facing. Their most recognizable, iconic hairstyle and hairline exactly as fans picture it. Dramatic side lighting.",
   },
   {
-    id: "throwback",
-    label: "Throwback era",
-    direction: "Front-facing. The hairstyle they were famous for earlier in their career (a younger look fans remember). Cool blue-tinted key light.",
+    id: "hairstyle",
+    label: "New hairstyle",
+    direction: "Front-facing. A clearly different hairstyle from their usual signature — a different part, added volume or bangs, or slicked back — while still being a plausible look for them. Dramatic side lighting.",
   },
   {
-    id: "overhead",
-    label: "Overhead soft",
-    direction: "Head turned very slightly to their right. Soft overhead beauty light with gentle shadows. Their current-day hairstyle.",
+    id: "era",
+    label: "Other era",
+    direction: "Front-facing. The recognizable hairstyle from earlier or later in their career (a younger or older look fans remember). Cool blue-tinted key light to sell the era.",
   },
   {
-    id: "neon",
-    label: "Neon night",
-    direction: "Front-facing, hair slightly tousled. Moody magenta and cyan neon accent lights from either side.",
+    id: "angle",
+    label: "Turned angle",
+    direction: "Head turned very slightly (about 15 degrees) to their left. Their signature hairstyle. Keep the full forehead and both eyebrows clearly visible and unobstructed.",
+  },
+  {
+    id: "vibe",
+    label: "New expression",
+    direction: "Front-facing. A distinct eyebrow position (raised or furrowed, but still reading as them) and their hair arranged differently. Moody magenta and cyan neon accent lights from either side. Forehead shape, hairline and skin tone stay exactly like the real person.",
   },
 ];
 
