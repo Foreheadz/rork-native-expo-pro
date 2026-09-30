@@ -23,43 +23,120 @@ export type HintResult = {
 const IMAGE_MODEL = "google/gemini-3.1-flash-image";
 const TEXT_MODEL = "google/gemini-3.8-flash";
 
-export function imagePrompt(name: string, animated: boolean): string {
+/** A distinct "look" used to make forehead variants that aren't near-copies of each other. */
+export type ForeheadLook = { id: string; label: string; direction: string };
+
+/** The 5 Test Lab looks — same art style as the roster, different pose/lighting/era. */
+export const LAB_LOOKS: ForeheadLook[] = [
+  { id: "classic", label: "Classic studio", direction: "Front-facing. Dramatic side lighting." },
+  {
+    id: "golden",
+    label: "Golden hour",
+    direction: "Head turned very slightly (about 15 degrees) to their left. Warm golden rim light from behind with a soft amber fill.",
+  },
+  {
+    id: "throwback",
+    label: "Throwback era",
+    direction: "Front-facing. The hairstyle they were famous for earlier in their career (a younger look fans remember). Cool blue-tinted key light.",
+  },
+  {
+    id: "overhead",
+    label: "Overhead soft",
+    direction: "Head turned very slightly to their right. Soft overhead beauty light with gentle shadows. Their current-day hairstyle.",
+  },
+  {
+    id: "neon",
+    label: "Neon night",
+    direction: "Front-facing, hair slightly tousled. Moody magenta and cyan neon accent lights from either side.",
+  },
+];
+
+export function imagePrompt(name: string, animated: boolean, direction?: string): string {
   if (animated) {
-    return `Close-up portrait of the animated character ${name}, in their original official art style. Frame shows from the top of the head down to just below the eyebrows — include full eyebrows but NO eyes visible, cut off right below the eyebrows. Very dark background. Dramatic lighting. Square 1:1 composition, no text, no watermarks. Match the character's real colors, hair and features exactly.`;
+    const extra = direction ? ` ${direction}` : "";
+    return `Close-up portrait of the animated character ${name}, in their original official art style. Frame shows from the top of the head down to just below the eyebrows — include full eyebrows but NO eyes visible, cut off right below the eyebrows.${extra} Very dark background. Dramatic lighting. Square 1:1 composition, no text, no watermarks. Match the character's real colors, hair and features exactly.`;
+  }
+  if (direction) {
+    return `Hyperrealistic close-up studio portrait of ${name}. Frame shows from the top of the head down to just below the eyebrows — include full eyebrows but NO eyes visible, cut off right below the eyebrows. ${direction} Very dark background. Square 1:1 composition. Photorealistic, 8k, no text, no watermarks. Match the skin tone, forehead shape and eyebrows of the reference photo and the real person exactly.`;
   }
   return `Hyperrealistic close-up studio portrait of ${name}. Frame shows from the top of the head down to just below the eyebrows — include full eyebrows but NO eyes visible, cut off right below the eyebrows. Front-facing. Very dark background. Dramatic side lighting. Square 1:1 composition. Photorealistic, 8k, no text, no watermarks. Match the hair color, hairline, skin tone, forehead and eyebrows of the reference photo and the real person exactly.`;
+}
+
+type TmdbPerson = {
+  id?: number;
+  name?: string;
+  profile_path?: string | null;
+  gender?: number;
+  known_for_department?: string;
+  popularity?: number;
+};
+
+const TMDB_IMG = "https://image.tmdb.org/t/p/h632";
+
+async function tmdbGet<T>(env: AIEnv, path: string, params: Record<string, string>): Promise<T | null> {
+  const key = env.TMDB_API_KEY.trim();
+  const isBearer = key.length > 60;
+  const url = new URL(`https://api.themoviedb.org/3${path}`);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  if (!isBearer) url.searchParams.set("api_key", key);
+  const res = await fetch(url.toString(), {
+    headers: isBearer ? { Authorization: `Bearer ${key}`, accept: "application/json" } : { accept: "application/json" },
+  });
+  if (!res.ok) {
+    console.warn("TMDB request failed", path, res.status);
+    if (res.status === 401) throw new Error("TMDB rejected the API key — double-check TMDB_API_KEY");
+    return null;
+  }
+  return (await res.json()) as T;
+}
+
+async function searchPerson(env: AIEnv, name: string): Promise<TmdbPerson | null> {
+  const data = await tmdbGet<{ results?: TmdbPerson[] }>(env, "/search/person", { query: name, include_adult: "false" });
+  const results = (data?.results ?? []).slice(0, 10);
+  return results.find((r) => r.profile_path) ?? results[0] ?? null;
+}
+
+function toMatch(person: TmdbPerson): TmdbMatch {
+  return {
+    refUrl: person.profile_path ? `${TMDB_IMG}${person.profile_path}` : null,
+    tmdbName: person.name ?? null,
+    gender: person.gender === 1 ? "female" : person.gender === 2 ? "male" : null,
+    department: person.known_for_department ?? null,
+  };
 }
 
 /** Looks up the person on TMDB and returns their best profile photo. */
 export async function findTmdbPhoto(env: AIEnv, name: string): Promise<TmdbMatch> {
   const empty: TmdbMatch = { refUrl: null, tmdbName: null, gender: null, department: null };
   if (!env.TMDB_API_KEY) return empty;
-  const key = env.TMDB_API_KEY.trim();
-  const isBearer = key.length > 60;
-  const url = new URL("https://api.themoviedb.org/3/search/person");
-  url.searchParams.set("query", name);
-  url.searchParams.set("include_adult", "false");
-  if (!isBearer) url.searchParams.set("api_key", key);
-  const res = await fetch(url.toString(), {
-    headers: isBearer ? { Authorization: `Bearer ${key}`, accept: "application/json" } : { accept: "application/json" },
-  });
-  if (!res.ok) {
-    console.warn("TMDB search failed", res.status);
-    if (res.status === 401) throw new Error("TMDB rejected the API key — double-check TMDB_API_KEY");
-    return empty;
+  const person = await searchPerson(env, name);
+  return person ? toMatch(person) : empty;
+}
+
+/** Like findTmdbPhoto, but also returns up to `max` different profile photos (best-rated first) for variants. */
+export async function findTmdbPhotos(env: AIEnv, name: string, max = 5): Promise<{ match: TmdbMatch; refs: string[] }> {
+  const empty: TmdbMatch = { refUrl: null, tmdbName: null, gender: null, department: null };
+  if (!env.TMDB_API_KEY) return { match: empty, refs: [] };
+  const person = await searchPerson(env, name);
+  if (!person) return { match: empty, refs: [] };
+  const match = toMatch(person);
+  const refs: string[] = match.refUrl ? [match.refUrl] : [];
+  if (person.id) {
+    const images = await tmdbGet<{ profiles?: { file_path?: string; vote_average?: number; width?: number }[] }>(
+      env,
+      `/person/${person.id}/images`,
+      {},
+    );
+    const sorted = (images?.profiles ?? [])
+      .filter((p) => p.file_path && (p.width ?? 0) >= 300)
+      .sort((a, b) => (b.vote_average ?? 0) - (a.vote_average ?? 0));
+    for (const p of sorted) {
+      const u = `${TMDB_IMG}${p.file_path}`;
+      if (!refs.includes(u)) refs.push(u);
+      if (refs.length >= max) break;
+    }
   }
-  const data = (await res.json()) as {
-    results?: { name?: string; profile_path?: string | null; gender?: number; known_for_department?: string; popularity?: number }[];
-  };
-  const results = (data.results ?? []).slice(0, 10);
-  const person = results.find((r) => r.profile_path) ?? results[0];
-  if (!person) return empty;
-  return {
-    refUrl: person.profile_path ? `https://image.tmdb.org/t/p/h632${person.profile_path}` : null,
-    tmdbName: person.name ?? null,
-    gender: person.gender === 1 ? "female" : person.gender === 2 ? "male" : null,
-    department: person.known_for_department ?? null,
-  };
+  return { match, refs };
 }
 
 function toBase64(bytes: Uint8Array): string {
@@ -114,6 +191,7 @@ export async function generateForehead(
   name: string,
   refUrl: string | null,
   animated: boolean,
+  direction?: string,
 ): Promise<{ bytes: Uint8Array; mime: string }> {
   const content: unknown[] = [];
   if (refUrl) {
@@ -130,7 +208,7 @@ export async function generateForehead(
       console.warn("reference download failed", String(err));
     }
   }
-  content.push({ type: "text", text: imagePrompt(name, animated) });
+  content.push({ type: "text", text: imagePrompt(name, animated, direction) });
 
   let lastError: Error | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -149,6 +227,65 @@ export async function generateForehead(
     lastError = new Error("AI returned no image — try regenerating");
   }
   throw lastError ?? new Error("AI returned no image");
+}
+
+/** Writes a pool of `count` short hints ordered hardest (first) → easiest (last). */
+export async function generateHintPool(env: AIEnv, name: string, tmdb: TmdbMatch | null, count = 20): Promise<string[]> {
+  const context = tmdb?.department ? ` (TMDB lists them as known for: ${tmdb.department})` : "";
+  const band = Math.max(1, Math.round(count / 4));
+  const prompt = `Write exactly ${count} different hints for a party guessing game where players must guess the celebrity "${name}"${context}.
+Rules:
+- Each hint is SHORT — maximum 5 words. No full sentences.
+- Never include any part of their name.
+- Every hint must be a different fact — no repeats or rewordings.
+- Order them from HARDEST (hint 1) to EASIEST (hint ${count}):
+  - Hints 1–${band}: very vague (profession, era, nationality, genre)
+  - Hints ${band + 1}–${band * 2}: lesser-known career facts or early work
+  - Hints ${band * 2 + 1}–${band * 3}: well-known facts, awards, famous roles or songs
+  - Hints ${band * 3 + 1}–${count}: near giveaways (signature role, catchphrase, iconic moment)`;
+
+  const json = (await toolkit(env, {
+    model: TEXT_MODEL,
+    messages: [{ role: "user", content: prompt }],
+    response_format: {
+      type: "json_schema",
+      json_schema: {
+        name: "hint_pool",
+        strict: true,
+        schema: {
+          type: "object",
+          additionalProperties: false,
+          properties: { hints: { type: "array", items: { type: "string" }, minItems: count, maxItems: count } },
+          required: ["hints"],
+        },
+      },
+    },
+  })) as ChatResponse;
+
+  const raw = json.choices?.[0]?.message?.content ?? "";
+  const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+  let parsed: { hints?: unknown[] } = {};
+  try {
+    parsed = JSON.parse(cleaned) as { hints?: unknown[] };
+  } catch {
+    console.warn("hint pool JSON parse failed");
+  }
+  const nameParts = name
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((p) => p.length >= 4);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const h of parsed.hints ?? []) {
+    const hint = String(h).trim();
+    const lower = hint.toLowerCase();
+    if (!hint || seen.has(lower)) continue;
+    if (nameParts.some((p) => lower.includes(p))) continue;
+    seen.add(lower);
+    out.push(hint);
+  }
+  if (out.length === 0) throw new Error("AI returned no hints — try again");
+  return out.slice(0, count);
 }
 
 /** Writes the 4 progressive hints and suggests category / gender / difficulty. */

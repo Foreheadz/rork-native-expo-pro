@@ -42,6 +42,38 @@ export type CelebDTO = {
 
 const CHUNK = 900_000;
 
+/** One forehead slot in the Test Lab (never part of the roster or feed). */
+export type LabSlotDTO = {
+  slot: number;
+  look: string;
+  label: string;
+  status: "queued" | "done" | "failed";
+  error: string | null;
+  maskHeight: number;
+  version: number;
+  refUrl: string | null;
+};
+
+export type LabDTO = {
+  name: string;
+  refs: string[];
+  hints: string[];
+  slots: LabSlotDTO[];
+  startedAt: number;
+} | null;
+
+type LabSlotRow = {
+  slot: number;
+  look: string;
+  label: string;
+  status: string;
+  error: string | null;
+  mask_height: number;
+  version: number;
+  mime: string | null;
+  ref_url: string | null;
+};
+
 function toDTO(r: Row): CelebDTO {
   let hints: string[] = [];
   try {
@@ -108,6 +140,30 @@ export class Catalog extends DurableObject {
       CREATE TABLE IF NOT EXISTS blocked (
         name_key TEXT PRIMARY KEY
       );
+      CREATE TABLE IF NOT EXISTS lab_run (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        refs TEXT NOT NULL,
+        hints TEXT NOT NULL,
+        started_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS lab_slots (
+        slot INTEGER PRIMARY KEY,
+        look TEXT NOT NULL,
+        label TEXT NOT NULL,
+        status TEXT NOT NULL,
+        error TEXT,
+        mask_height REAL NOT NULL DEFAULT 58,
+        version INTEGER NOT NULL DEFAULT 0,
+        mime TEXT,
+        ref_url TEXT
+      );
+      CREATE TABLE IF NOT EXISTS lab_images (
+        slot INTEGER NOT NULL,
+        idx INTEGER NOT NULL,
+        data BLOB NOT NULL,
+        PRIMARY KEY (slot, idx)
+      );
     `);
     // Migration for tables created before packs existed.
     try {
@@ -132,9 +188,136 @@ export class Catalog extends DurableObject {
     }
   }
 
+  private labState(): LabDTO {
+    const run = this.ctx.storage.sql
+      .exec<{ name: string; refs: string; hints: string; started_at: number }>("SELECT * FROM lab_run WHERE id = 'current'")
+      .toArray()[0];
+    if (!run) return null;
+    const slots = this.ctx.storage.sql.exec<LabSlotRow>("SELECT * FROM lab_slots ORDER BY slot").toArray();
+    const parse = (s: string): string[] => {
+      try {
+        const v: unknown = JSON.parse(s);
+        return Array.isArray(v) ? v.map((x) => String(x)) : [];
+      } catch {
+        return [];
+      }
+    };
+    return {
+      name: run.name,
+      refs: parse(run.refs),
+      hints: parse(run.hints),
+      startedAt: run.started_at,
+      slots: slots.map((s) => ({
+        slot: s.slot,
+        look: s.look,
+        label: s.label,
+        status: s.status === "done" ? "done" : s.status === "failed" ? "failed" : "queued",
+        error: s.error,
+        maskHeight: s.mask_height,
+        version: s.version,
+        refUrl: s.ref_url,
+      })),
+    };
+  }
+
+  private labClear(): void {
+    this.ctx.storage.sql.exec("DELETE FROM lab_images");
+    this.ctx.storage.sql.exec("DELETE FROM lab_slots");
+    this.ctx.storage.sql.exec("DELETE FROM lab_run");
+  }
+
+  private labOp(op: string, body: Record<string, unknown>): Response | null {
+    switch (op) {
+      case "labGet":
+        return Response.json({ lab: this.labState() });
+      case "labClear":
+        this.labClear();
+        return Response.json({ lab: null });
+      case "labStart": {
+        this.labClear();
+        const looks = (body.looks ?? []) as { id: string; label: string }[];
+        const refs = ((body.refs ?? []) as string[]).map(String);
+        this.ctx.storage.sql.exec(
+          "INSERT INTO lab_run (id, name, refs, hints, started_at) VALUES ('current', ?, ?, '[]', ?)",
+          String(body.name ?? ""),
+          JSON.stringify(refs),
+          Date.now(),
+        );
+        looks.forEach((l, i) => {
+          this.ctx.storage.sql.exec(
+            "INSERT INTO lab_slots (slot, look, label, status, ref_url) VALUES (?, ?, ?, 'queued', ?)",
+            i,
+            l.id,
+            l.label,
+            refs.length > 0 ? refs[i % refs.length] : null,
+          );
+        });
+        return Response.json({ lab: this.labState() });
+      }
+      case "labHints":
+        this.ctx.storage.sql.exec("UPDATE lab_run SET hints = ? WHERE id = 'current'", JSON.stringify(body.hints ?? []));
+        return Response.json({ lab: this.labState() });
+      case "labSlotFail":
+        this.ctx.storage.sql.exec(
+          "UPDATE lab_slots SET status = 'failed', error = ? WHERE slot = ?",
+          String(body.error ?? "Failed"),
+          Number(body.slot),
+        );
+        return Response.json({ lab: this.labState() });
+      case "labMask":
+        this.ctx.storage.sql.exec(
+          "UPDATE lab_slots SET mask_height = ? WHERE slot = ?",
+          Math.min(Math.max(Number(body.maskHeight ?? 58), 20), 85),
+          Number(body.slot),
+        );
+        return Response.json({ lab: this.labState() });
+      default:
+        return null;
+    }
+  }
+
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const parts = url.pathname.split("/").filter(Boolean);
+
+    // Test Lab images: GET/PUT /lab-image/:slot (kept apart from roster images).
+    if (parts[0] === "lab-image" && parts[1]) {
+      const slot = Number(parts[1]);
+      if (request.method === "PUT") {
+        const bytes = new Uint8Array(await request.arrayBuffer());
+        const mime = request.headers.get("Content-Type") ?? "image/png";
+        this.ctx.storage.sql.exec("DELETE FROM lab_images WHERE slot = ?", slot);
+        let idx = 0;
+        for (let offset = 0; offset < bytes.length; offset += CHUNK) {
+          this.ctx.storage.sql.exec(
+            "INSERT INTO lab_images (slot, idx, data) VALUES (?, ?, ?)",
+            slot,
+            idx,
+            bytes.slice(offset, offset + CHUNK).buffer,
+          );
+          idx += 1;
+        }
+        this.ctx.storage.sql.exec(
+          "UPDATE lab_slots SET status = 'done', error = NULL, mime = ?, version = version + 1 WHERE slot = ?",
+          mime,
+          slot,
+        );
+        return Response.json({ lab: this.labState() });
+      }
+      const meta = this.ctx.storage.sql.exec<LabSlotRow>("SELECT * FROM lab_slots WHERE slot = ?", slot).toArray()[0];
+      const chunks = this.ctx.storage.sql
+        .exec<{ data: ArrayBuffer }>("SELECT data FROM lab_images WHERE slot = ? ORDER BY idx", slot)
+        .toArray();
+      if (!meta || chunks.length === 0) return new Response("not found", { status: 404 });
+      const total = chunks.reduce((sum, c) => sum + c.data.byteLength, 0);
+      const out = new Uint8Array(total);
+      let offset = 0;
+      for (const c of chunks) {
+        out.set(new Uint8Array(c.data), offset);
+        offset += c.data.byteLength;
+      }
+      return new Response(out, { headers: { "Content-Type": meta.mime ?? "image/png", "Cache-Control": "no-store" } });
+    }
 
     // Binary image routes: GET/PUT /image/:id
     if (parts[0] === "image" && parts[1]) {
@@ -178,6 +361,10 @@ export class Catalog extends DurableObject {
     const body = (await request.json()) as Record<string, unknown>;
     const op = String(body.op ?? "");
     const now = Date.now();
+    if (op.startsWith("lab")) {
+      const res = this.labOp(op, body);
+      if (res) return res;
+    }
 
     switch (op) {
       case "exists": {

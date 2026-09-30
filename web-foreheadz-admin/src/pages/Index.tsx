@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Crown, Inbox, Library, LogOut, Sparkles } from "lucide-react";
+import { Crown, FlaskConical, Inbox, Library, LogOut, Sparkles } from "lucide-react";
 
 import { AddTab } from "@/components/admin/AddTab";
 import { CelebListTab } from "@/components/admin/CelebListTab";
+import { LabTab } from "@/components/admin/LabTab";
 import { LoginScreen } from "@/components/admin/LoginScreen";
 import { PacksTab } from "@/components/admin/PacksTab";
 import { useAdmin } from "@/hooks/useAdmin";
 import { GeneratorProvider, useGenerator } from "@/hooks/useGenerator";
 import { cn } from "@/lib/utils";
 
-type Tab = "add" | "packs" | "pending" | "library";
+type Tab = "add" | "packs" | "pending" | "library" | "lab";
 
 function Studio() {
   const { api, logout } = useAdmin();
@@ -31,6 +32,7 @@ function Studio() {
     { id: "packs", label: "Packs", icon: Crown, badge: null, pulse: false },
     { id: "pending", label: "Pending", icon: Inbox, badge: pending > 0 ? pending : null, pulse: false },
     { id: "library", label: "Library", icon: Library, badge: approved > 0 ? approved : null, pulse: false },
+    { id: "lab", label: "Test Lab", icon: FlaskConical, badge: null, pulse: false },
   ];
 
   return (
@@ -90,6 +92,7 @@ function Studio() {
         {tab === "packs" && <PacksTab />}
         {tab === "pending" && <CelebListTab status="pending" onGoAdd={() => setTab("add")} />}
         {tab === "library" && <CelebListTab status="approved" onGoAdd={() => setTab("add")} />}
+        {tab === "lab" && <LabTab />}
       </main>
     </div>
   );

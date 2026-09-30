@@ -40,6 +40,34 @@ export const PACKS: Pack[] = [
 
 export const PACK_TARGET = 50;
 
+/** One forehead slot in the Test Lab. */
+export type LabSlot = {
+  slot: number;
+  look: string;
+  label: string;
+  status: "queued" | "done" | "failed";
+  error: string | null;
+  maskHeight: number;
+  version: number;
+  refUrl: string | null;
+};
+
+/** The current Test Lab run (isolated from the roster and the game feed). */
+export type Lab = {
+  name: string;
+  refs: string[];
+  hints: string[];
+  slots: LabSlot[];
+  startedAt: number;
+};
+
+/** Loads an admin-only image (needs the password header, so plain <img src> can't be used). */
+export async function adminImageUrl(password: string, path: string): Promise<string> {
+  const res = await fetch(`${BACKEND_PATH}${path}`, { headers: { "X-Admin-Password": password } });
+  if (!res.ok) throw new ApiError(`Image failed (${res.status})`, res.status);
+  return URL.createObjectURL(await res.blob());
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {

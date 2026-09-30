@@ -1,6 +1,6 @@
 // Foreheadz backend: admin forehead generation pipeline + public feed for the iOS app.
-import { findTmdbPhoto, generateForehead, generateHints, type AIEnv } from "./_lib/ai";
-import type { CelebDTO } from "./catalog";
+import { LAB_LOOKS, findTmdbPhoto, findTmdbPhotos, generateForehead, generateHintPool, generateHints, type AIEnv } from "./_lib/ai";
+import type { CelebDTO, LabDTO } from "./catalog";
 
 export { Catalog } from "./catalog";
 
@@ -128,12 +128,93 @@ async function handleRegenerate(env: Env, id: string, what: string): Promise<Res
   return json({ celeb: updated.data.celeb });
 }
 
+/**
+ * Test Lab: builds up to 5 forehead variants + a 20-hint pool for one name.
+ * Stored in separate lab tables — never in the roster, Pending/Library, packs, or the public feed.
+ * The admin page drives it one step per request so no single request runs too long.
+ */
+async function handleLab(request: Request, env: Env, path: string): Promise<Response | null> {
+  if (path === "/admin/lab" && request.method === "GET") {
+    const r = await op<{ lab: LabDTO }>(env, { op: "labGet" });
+    return json(r.data);
+  }
+  if (path === "/admin/lab" && request.method === "DELETE") {
+    const r = await op<{ lab: LabDTO }>(env, { op: "labClear" });
+    return json(r.data);
+  }
+  if (path === "/admin/lab/start" && request.method === "POST") {
+    const { name } = (await request.json()) as { name?: string };
+    const clean = (name ?? "").trim().replace(/\s+/g, " ");
+    if (!clean) return json({ error: "Enter a name to test" }, 400);
+    const { refs } = await findTmdbPhotos(env, clean, LAB_LOOKS.length);
+    const r = await op<{ lab: LabDTO }>(env, {
+      op: "labStart",
+      name: clean,
+      refs,
+      looks: LAB_LOOKS.map((l) => ({ id: l.id, label: l.label })),
+    });
+    return json(r.data);
+  }
+  if (path === "/admin/lab/hints" && request.method === "POST") {
+    const state = await op<{ lab: LabDTO }>(env, { op: "labGet" });
+    const lab = state.data.lab;
+    if (!lab) return json({ error: "Start a test first" }, 400);
+    const tmdb = await findTmdbPhoto(env, lab.name);
+    const hints = await generateHintPool(env, lab.name, tmdb, 20);
+    const r = await op<{ lab: LabDTO }>(env, { op: "labHints", hints });
+    return json(r.data);
+  }
+
+  const slotMatch = path.match(/^\/admin\/lab\/slot\/(\d)$/);
+  if (slotMatch) {
+    const slot = Number(slotMatch[1]);
+    if (request.method === "PATCH") {
+      const { maskHeight } = (await request.json()) as { maskHeight?: number };
+      const r = await op<{ lab: LabDTO }>(env, { op: "labMask", slot, maskHeight });
+      return json(r.data);
+    }
+    if (request.method === "POST") {
+      const state = await op<{ lab: LabDTO }>(env, { op: "labGet" });
+      const lab = state.data.lab;
+      const meta = lab?.slots.find((s) => s.slot === slot);
+      const look = LAB_LOOKS.find((l) => l.id === meta?.look);
+      if (!lab || !meta || !look) return json({ error: "Start a test first" }, 400);
+      try {
+        const image = await generateForehead(env, lab.name, meta.refUrl, false, look.direction);
+        const res = await env.DO.fetch(
+          catalogRequest(`/lab-image/${slot}`, { method: "PUT", headers: { "Content-Type": image.mime }, body: image.bytes }),
+        );
+        if (!res.ok) throw new Error("Couldn't save the image");
+        return json((await res.json()) as { lab: LabDTO });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Generation failed";
+        const r = await op<{ lab: LabDTO }>(env, { op: "labSlotFail", slot, error: message });
+        return json({ ...r.data, error: message }, 502);
+      }
+    }
+  }
+
+  const imgMatch = path.match(/^\/admin\/lab\/img\/(\d)$/);
+  if (imgMatch && request.method === "GET") {
+    const res = await env.DO.fetch(catalogRequest(`/lab-image/${imgMatch[1]}`, { method: "GET" }));
+    const headers = new Headers(res.headers);
+    for (const [k, v] of Object.entries(CORS)) headers.set(k, v);
+    return new Response(res.body, { status: res.status, headers });
+  }
+  return null;
+}
+
 async function handleAdmin(request: Request, env: Env, path: string, url: URL): Promise<Response> {
   const supplied = request.headers.get("X-Admin-Password") ?? "";
   if (!env.ADMIN_PASSWORD) return json({ error: "ADMIN_PASSWORD is not set on the server" }, 500);
   if (supplied !== env.ADMIN_PASSWORD) return json({ error: "Wrong password" }, 401);
 
   if (path === "/admin/login") return json({ ok: true });
+
+  if (path.startsWith("/admin/lab")) {
+    const lab = await handleLab(request, env, path);
+    if (lab) return lab;
+  }
 
   if (path === "/admin/counts" && request.method === "GET") {
     const r = await op<{ counts: Record<string, number> }>(env, { op: "counts" });
