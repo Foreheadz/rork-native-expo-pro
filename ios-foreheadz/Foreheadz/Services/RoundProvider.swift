@@ -1,23 +1,21 @@
 import Foundation
 
-/// Picks celebrities, builds answer options and keeps a small queue of
-/// preloaded rounds so the next forehead appears instantly.
+/// Picks celebrities (no-repeat via RotationStore), builds answer options and keeps a small
+/// queue of preloaded rounds so the next forehead appears instantly.
 final class RoundProvider {
     static let shared = RoundProvider()
 
     /// Playable roster: everything the catalog knows, minus celebrities in unowned packs.
     private var pool: [Celebrity] { CelebrityCatalog.shared.celebrities.filter { StoreService.shared.isUnlocked($0) } }
-    private var used: Set<String> = []
     private var queue: [Round] = []
     private var fillTask: Task<Void, Never>?
 
-    /// Starts a new game: the same face never repeats within a session.
+    /// Starts a new game. Cross-session no-repeat memory lives in RotationStore.
     func beginSession() {
-        used = Set(queue.map(\.celebrity.name))
         prefetch()
     }
 
-    func next() async -> Round {
+    func next() async -> Round? {
         if !queue.isEmpty {
             let round = queue.removeFirst()
             prefetch()
@@ -32,7 +30,7 @@ final class RoundProvider {
         guard fillTask == nil else { return }
         fillTask = Task { [self] in
             while queue.count < target {
-                let round = await makeRound()
+                guard let round = await makeRound() else { break }
                 queue.append(round)
             }
             fillTask = nil
@@ -40,27 +38,19 @@ final class RoundProvider {
     }
 
     /// Retries a couple of times so a single broken image never shows an empty card.
-    private func makeRound() async -> Round {
-        var celebrity = pickCelebrity()
+    private func makeRound() async -> Round? {
+        guard var celebrity = RotationStore.shared.pickCelebrity(from: pool) else { return nil }
         var portrait = await PortraitService.shared.portrait(for: celebrity)
         var attempts = 0
         while portrait == nil && attempts < 2 {
             attempts += 1
-            celebrity = pickCelebrity()
+            guard let retry = RotationStore.shared.pickCelebrity(from: pool) else { break }
+            celebrity = retry
             portrait = await PortraitService.shared.portrait(for: celebrity)
         }
-        return Round(celebrity: celebrity, options: options(for: celebrity), portrait: portrait)
-    }
-
-    private func pickCelebrity() -> Celebrity {
-        var available = pool.filter { !used.contains($0.name) }
-        if available.isEmpty {
-            used = Set(queue.map(\.celebrity.name))
-            available = pool.filter { !used.contains($0.name) }
-        }
-        let pick = available.randomElement() ?? pool.randomElement()!
-        used.insert(pick.name)
-        return pick
+        let look = RotationStore.shared.nextLook(for: celebrity)
+        let hints = RotationStore.shared.hintSlice(for: celebrity) ?? celebrity.hints
+        return Round(celebrity: celebrity, look: look, hints: hints, options: options(for: celebrity), portrait: portrait)
     }
 
     /// Wrong options prefer same gender + category, then same gender, then anyone.

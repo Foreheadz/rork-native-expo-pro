@@ -9,12 +9,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Picks celebrities, builds answer options and keeps a small queue of preloaded rounds
- * so the next forehead appears instantly. Main-thread only.
+ * Picks celebrities (no-repeat via [RotationStore]), builds answer options and keeps a small
+ * queue of preloaded rounds so the next forehead appears instantly. Main-thread only.
  */
 object RoundProvider {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val used = HashSet<String>()
     private val queue = ArrayDeque<Round>()
     private var fillJob: Job? = null
 
@@ -26,10 +25,8 @@ object RoundProvider {
             return all.filter { StoreService.isUnlocked(it, owned) }.ifEmpty { all }
         }
 
-    /** Starts a new game: the same face never repeats within a session. */
+    /** Starts a new game. Cross-session no-repeat memory lives in [RotationStore]. */
     fun beginSession() {
-        used.clear()
-        used.addAll(queue.map { it.celebrity.name })
         prefetch()
     }
 
@@ -59,29 +56,17 @@ object RoundProvider {
 
     /** Retries a couple of times so a single broken image never shows an empty card. */
     private suspend fun makeRound(): Round? {
-        var celebrity = pickCelebrity() ?: return null
+        var celebrity = RotationStore.pickCelebrity(pool) ?: return null
         var portrait = PortraitService.portrait(celebrity)
         var attempts = 0
         while (portrait == null && attempts < 2) {
             attempts++
-            celebrity = pickCelebrity() ?: break
+            celebrity = RotationStore.pickCelebrity(pool) ?: break
             portrait = PortraitService.portrait(celebrity)
         }
-        return Round(celebrity, options(celebrity), portrait)
-    }
-
-    private fun pickCelebrity(): Celebrity? {
-        val roster = pool
-        if (roster.isEmpty()) return null
-        var available = roster.filter { it.name !in used }
-        if (available.isEmpty()) {
-            used.clear()
-            used.addAll(queue.map { it.celebrity.name })
-            available = roster.filter { it.name !in used }
-        }
-        val pick = available.randomOrNull() ?: roster.random()
-        used.add(pick.name)
-        return pick
+        val look = RotationStore.nextLook(celebrity)
+        val hints = RotationStore.hintSlice(celebrity) ?: celebrity.hints
+        return Round(celebrity, look, hints, options(celebrity), portrait)
     }
 
     /** Wrong options prefer same gender + category, then same gender, then anyone. */

@@ -25,6 +25,8 @@ import kotlin.math.min
  */
 object PortraitService {
     private const val SIDE = 720
+    /** Softened copies are stored smaller — blur hides the detail anyway. */
+    private const val BLUR_SIDE = 360
     private var appContext: Context? = null
     private val cache = LruCache<String, Portrait>(40)
     private val inFlight = HashMap<String, Deferred<Portrait?>>()
@@ -46,7 +48,7 @@ object PortraitService {
                 ?: download(celebrity)
             bitmap?.let {
                 it.prepareToDraw()
-                Portrait(it.asImageBitmap(), visible)
+                Portrait(it.asImageBitmap(), visible, blurCompat(it)?.asImageBitmap())
             }
         }
         inFlight[key] = task
@@ -96,4 +98,10 @@ object PortraitService {
         }
         return output
     }
+
+    /** Whole-image blur (downscale → upscale) that works on every Android version. */
+    private fun blurCompat(source: Bitmap): Bitmap? = runCatching {
+        val tiny = Bitmap.createScaledBitmap(source, BLUR_SIDE / 8, BLUR_SIDE / 8, true)
+        Bitmap.createScaledBitmap(tiny, BLUR_SIDE, BLUR_SIDE, true).also { if (it !== tiny) tiny.recycle() }
+    }.getOrNull()
 }

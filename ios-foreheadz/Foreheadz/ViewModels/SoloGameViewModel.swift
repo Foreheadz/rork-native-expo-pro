@@ -102,7 +102,7 @@ final class SoloGameViewModel {
         selectedOption = nil
         let task = Task { [weak self] in
             let next = await RoundProvider.shared.next()
-            guard let self, !Task.isCancelled else { return }
+            guard let self, let next, !Task.isCancelled else { return }
             self.round = next
             self.roundNumber += 1
             self.elapsed = 0

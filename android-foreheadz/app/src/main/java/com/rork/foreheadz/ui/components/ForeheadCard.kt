@@ -37,10 +37,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.rork.foreheadz.model.ForeheadLook
 import com.rork.foreheadz.model.Portrait
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.display
@@ -59,7 +61,13 @@ private val contrast = ColorFilter.colorMatrix(
 
 /** The masked portrait: only the top slice (hair + forehead) is visible. */
 @Composable
-fun ForeheadCard(portrait: Portrait?, modifier: Modifier = Modifier, isLoading: Boolean = false, label: String = "WHO IS IT?") {
+fun ForeheadCard(
+    portrait: Portrait?,
+    modifier: Modifier = Modifier,
+    look: ForeheadLook = ForeheadLook.Original,
+    isLoading: Boolean = false,
+    label: String = "WHO IS IT?",
+) {
     val pulse by rememberInfiniteTransition(label = "card").animateFloat(
         0.6f, 1f, infiniteRepeatable(tween(1000), RepeatMode.Reverse), label = "labelPulse",
     )
@@ -83,7 +91,7 @@ fun ForeheadCard(portrait: Portrait?, modifier: Modifier = Modifier, isLoading: 
         ) {
             Crossfade(targetState = portrait, label = "portrait") { current ->
                 when {
-                    current != null -> MaskedPortrait(current)
+                    current != null -> MaskedPortrait(current, look)
                     isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(color = Palette.Purple, strokeWidth = 4.dp)
                     }
@@ -110,18 +118,29 @@ fun ForeheadCard(portrait: Portrait?, modifier: Modifier = Modifier, isLoading: 
 private val hex05 = Color.White.copy(alpha = 0.05f)
 
 @Composable
-private fun MaskedPortrait(portrait: Portrait) {
+private fun MaskedPortrait(portrait: Portrait, look: ForeheadLook) {
     val visible = portrait.visibleFraction.toFloat()
     Box(Modifier.fillMaxSize()) {
         Image(
-            bitmap = portrait.image,
+            bitmap = if (look == ForeheadLook.Blurred) portrait.blurred ?: portrait.image else portrait.image,
             contentDescription = "Mystery forehead",
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopCenter,
             colorFilter = contrast,
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .graphicsLayer {
+                    compositingStrategy = CompositingStrategy.Offscreen
+                    when (look) {
+                        ForeheadLook.Mirrored -> scaleX = -1f
+                        ForeheadLook.CloseUp -> {
+                            scaleX = 1.35f
+                            scaleY = 1.35f
+                            transformOrigin = TransformOrigin(0.5f, 0f)
+                        }
+                        ForeheadLook.Original, ForeheadLook.Blurred -> Unit
+                    }
+                }
                 .drawWithContent {
                     drawContent()
                     drawRect(

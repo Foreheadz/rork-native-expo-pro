@@ -6,6 +6,7 @@ type Row = {
   name: string;
   name_key: string;
   hints: string;
+  hint_pool: string | null;
   category: string | null;
   gender: string | null;
   difficulty: string | null;
@@ -26,6 +27,8 @@ export type CelebDTO = {
   id: string;
   name: string;
   hints: string[];
+  /** Pool of up to 20 progressively easier hints. Empty when not written yet. */
+  hintPool: string[];
   category: string | null;
   gender: string | null;
   difficulty: string | null;
@@ -75,17 +78,19 @@ type LabSlotRow = {
 };
 
 function toDTO(r: Row): CelebDTO {
-  let hints: string[] = [];
-  try {
-    const parsed: unknown = JSON.parse(r.hints);
-    if (Array.isArray(parsed)) hints = parsed.map((h) => String(h));
-  } catch {
-    hints = [];
-  }
+  const parse = (raw: string | null): string[] => {
+    try {
+      const parsed: unknown = JSON.parse(raw ?? "[]");
+      return Array.isArray(parsed) ? parsed.map((h) => String(h)) : [];
+    } catch {
+      return [];
+    }
+  };
   return {
     id: r.id,
     name: r.name,
-    hints,
+    hints: parse(r.hints),
+    hintPool: parse(r.hint_pool),
     category: r.category,
     gender: r.gender,
     difficulty: r.difficulty,
@@ -168,6 +173,12 @@ export class Catalog extends DurableObject {
     // Migration for tables created before packs existed.
     try {
       this.ctx.storage.sql.exec("ALTER TABLE celebs ADD COLUMN pack TEXT");
+    } catch {
+      // Column already exists.
+    }
+    // Migration for tables created before hint pools existed.
+    try {
+      this.ctx.storage.sql.exec("ALTER TABLE celebs ADD COLUMN hint_pool TEXT");
     } catch {
       // Column already exists.
     }
@@ -455,12 +466,20 @@ export class Catalog extends DurableObject {
         if (status === "approved" && inGame) {
           this.ctx.storage.sql.exec("DELETE FROM blocked WHERE name_key = ?", key);
         }
+        let hintPool: unknown = [];
+        try {
+          hintPool = JSON.parse(r.hint_pool ?? "[]");
+        } catch {
+          hintPool = [];
+        }
+        if (Array.isArray(patch.hintPool)) hintPool = patch.hintPool;
         this.ctx.storage.sql.exec(
-          `UPDATE celebs SET name = ?, name_key = ?, hints = ?, category = ?, gender = ?, difficulty = ?,
+          `UPDATE celebs SET name = ?, name_key = ?, hints = ?, hint_pool = ?, category = ?, gender = ?, difficulty = ?,
              mask_height = ?, status = ?, in_game = ?, ref_url = ?, pack = ?, updated_at = ?, approved_at = ? WHERE id = ?`,
           name,
           key,
           JSON.stringify(Array.isArray(patch.hints) ? patch.hints : JSON.parse(r.hints)),
+          JSON.stringify(hintPool),
           patch.category !== undefined ? patch.category : r.category,
           patch.gender !== undefined ? patch.gender : r.gender,
           patch.difficulty !== undefined ? patch.difficulty : r.difficulty,

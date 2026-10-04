@@ -147,7 +147,7 @@ struct TeamGameView: View {
             TimerBar(timeLeft: viewModel.timeLeft, totalTime: TeamGameViewModel.turnTime)
                 .padding(.horizontal, 4)
 
-            ForeheadCard(portrait: viewModel.round?.portrait, isLoading: viewModel.round == nil || viewModel.isAdvancing && viewModel.flash == nil)
+            ForeheadCard(portrait: viewModel.round?.portrait, look: viewModel.round?.look ?? .original, isLoading: viewModel.round == nil || viewModel.isAdvancing && viewModel.flash == nil)
                 .frame(maxWidth: 270)
                 .padding(.top, 4)
                 .padding(.bottom, 18)
@@ -155,7 +155,7 @@ struct TeamGameView: View {
                 .transition(.asymmetric(insertion: .scale(scale: 0.85).combined(with: .opacity), removal: .opacity))
 
             if let round = viewModel.round {
-                HintGrid(hints: round.celebrity.hints, revealed: viewModel.isAdvancing ? 0 : viewModel.revealedHints)
+                HintGrid(hints: round.hints, revealed: viewModel.isAdvancing ? 0 : viewModel.revealedHints)
                 AnswerGrid(
                     options: round.options,
                     correctName: round.celebrity.name,

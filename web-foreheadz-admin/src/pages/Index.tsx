@@ -4,6 +4,7 @@ import { Crown, FlaskConical, Inbox, Library, LogOut, Sparkles } from "lucide-re
 
 import { AddTab } from "@/components/admin/AddTab";
 import { CelebListTab } from "@/components/admin/CelebListTab";
+import { HintPoolBackfill } from "@/components/admin/HintPoolBackfill";
 import { LabTab } from "@/components/admin/LabTab";
 import { LoginScreen } from "@/components/admin/LoginScreen";
 import { PacksTab } from "@/components/admin/PacksTab";
@@ -91,7 +92,12 @@ function Studio() {
         {tab === "add" && <AddTab onReview={() => setTab("pending")} />}
         {tab === "packs" && <PacksTab />}
         {tab === "pending" && <CelebListTab status="pending" onGoAdd={() => setTab("add")} />}
-        {tab === "library" && <CelebListTab status="approved" onGoAdd={() => setTab("add")} />}
+        {tab === "library" && (
+          <div className="space-y-8">
+            <HintPoolBackfill />
+            <CelebListTab status="approved" onGoAdd={() => setTab("add")} />
+          </div>
+        )}
         {tab === "lab" && <LabTab />}
       </main>
     </div>

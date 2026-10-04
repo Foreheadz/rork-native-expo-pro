@@ -6,10 +6,22 @@ nonisolated struct Portrait: Sendable {
     let visibleFraction: Double
 }
 
-/// One playable round: the target celebrity, four options and the portrait.
+/// A look applied to the forehead photo. All four are made on the phone from the same picture.
+nonisolated enum ForeheadLook: Int, CaseIterable, Sendable {
+    case original
+    case mirrored
+    case closeUp
+    case blurred
+}
+
+/// One playable round: the target celebrity, this round's look, the dealt hints,
+/// four options and the portrait.
 struct Round: Identifiable {
     let id = UUID()
     let celebrity: Celebrity
+    let look: ForeheadLook
+    /// The hints shown this round: a slice of the hint pool (hardest → easiest), or the stored hints.
+    let hints: [String]
     let options: [String]
     let portrait: Portrait?
 }

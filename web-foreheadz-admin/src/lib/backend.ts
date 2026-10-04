@@ -10,6 +10,8 @@ export type Celeb = {
   id: string;
   name: string;
   hints: string[];
+  /** Pool of up to 20 progressively easier hints. Empty when not written yet. */
+  hintPool: string[];
   category: Category | null;
   gender: Gender | null;
   difficulty: Difficulty | null;
@@ -25,7 +27,7 @@ export type Celeb = {
 };
 
 export type CelebPatch = Partial<
-  Pick<Celeb, "name" | "hints" | "category" | "gender" | "difficulty" | "maskHeight" | "status" | "inGame" | "pack">
+  Pick<Celeb, "name" | "hints" | "hintPool" | "category" | "gender" | "difficulty" | "maskHeight" | "status" | "inGame" | "pack">
 >;
 
 /** The purchasable celebrity packs — ids must match the iOS app's PackCatalog. */

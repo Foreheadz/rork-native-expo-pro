@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rork.foreheadz.model.ForeheadLook
 import com.rork.foreheadz.services.AdsService
 import com.rork.foreheadz.ui.components.AnswerFlashView
 import com.rork.foreheadz.ui.components.AnswerGrid
@@ -216,6 +217,7 @@ private fun Playfield(vm: TeamGameViewModel, s: TeamUiState, onQuit: () -> Unit,
         ) { round ->
             ForeheadCard(
                 portrait = round?.portrait,
+                look = round?.look ?: ForeheadLook.Original,
                 isLoading = round == null || (s.isAdvancing && s.flash == null),
                 modifier = Modifier.widthIn(max = 270.dp).fillMaxWidth(0.72f).padding(top = 4.dp, bottom = 18.dp),
             )
@@ -223,7 +225,7 @@ private fun Playfield(vm: TeamGameViewModel, s: TeamUiState, onQuit: () -> Unit,
 
         val round = s.round
         if (round != null) {
-            HintGrid(hints = round.celebrity.hints, revealed = if (s.isAdvancing) 0 else s.revealedHints)
+            HintGrid(hints = round.hints, revealed = if (s.isAdvancing) 0 else s.revealedHints)
             AnswerGrid(
                 options = round.options,
                 correctName = round.celebrity.name,

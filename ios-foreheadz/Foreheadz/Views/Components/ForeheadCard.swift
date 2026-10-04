@@ -3,6 +3,7 @@ import SwiftUI
 /// The masked portrait: only the top slice (hair + forehead) is visible.
 struct ForeheadCard: View {
     let portrait: Portrait?
+    var look: ForeheadLook = .original
     var isLoading: Bool = false
     var label: String = "WHO IS IT?"
 
@@ -25,6 +26,7 @@ struct ForeheadCard: View {
                                 .aspectRatio(contentMode: .fill)
                                 .frame(width: geo.size.width, height: geo.size.height)
                                 .contrast(1.1)
+                                .lookEffect(look)
                                 .mask(alignment: .top) {
                                     LinearGradient(
                                         stops: [
@@ -80,6 +82,19 @@ struct ForeheadCard: View {
         .animation(.spring(response: 0.45, dampingFraction: 0.8), value: portrait?.image)
         .onAppear {
             withAnimation(.easeInOut(duration: 1).repeatForever(autoreverses: true)) { pulse = true }
+        }
+    }
+}
+
+/// Look transforms applied inside the mask: a mirror flip, a top-anchored zoom, or a soft
+/// blur. Each one keeps the image covering the card, so no corners or edges ever show.
+private extension View {
+    @ViewBuilder func lookEffect(_ look: ForeheadLook) -> some View {
+        switch look {
+        case .original: self
+        case .mirrored: scaleEffect(x: -1, y: 1)
+        case .closeUp: scaleEffect(1.35, anchor: .top)
+        case .blurred: blur(radius: 9)
         }
     }
 }

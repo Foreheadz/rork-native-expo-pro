@@ -77,7 +77,7 @@ final class TeamGameViewModel {
         isAdvancing = true
         let task = Task { [weak self] in
             let next = await RoundProvider.shared.next()
-            guard let self, !Task.isCancelled, self.phase == .playing else { return }
+            guard let self, let next, !Task.isCancelled, self.phase == .playing else { return }
             self.round = next
             self.elapsed = 0
             self.isAdvancing = false

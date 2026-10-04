@@ -3,12 +3,20 @@ package com.rork.foreheadz.model
 import androidx.compose.ui.graphics.ImageBitmap
 import java.util.UUID
 
-/** A face-framed square portrait plus how much of it (from the top) shows the forehead. */
-class Portrait(val image: ImageBitmap, val visibleFraction: Double)
+/** A face-framed square portrait plus how much of it (from the top) shows the forehead.
+ *  [blurred] is a pre-softened copy for the Blurred look (null when it couldn't be made). */
+class Portrait(val image: ImageBitmap, val visibleFraction: Double, val blurred: ImageBitmap? = null)
 
-/** One playable round: the target celebrity, four options and the portrait. */
+/** A look applied to the forehead photo. All four are made on the phone from the same picture. */
+enum class ForeheadLook { Original, Mirrored, CloseUp, Blurred }
+
+/** One playable round: the target celebrity, this round's look, the dealt hints,
+ *  four options and the portrait. */
 class Round(
     val celebrity: Celebrity,
+    val look: ForeheadLook,
+    /** Hints shown this round: a slice of the hint pool (hardest → easiest), or the stored hints. */
+    val hints: List<String>,
     val options: List<String>,
     val portrait: Portrait?,
     val id: String = UUID.randomUUID().toString(),

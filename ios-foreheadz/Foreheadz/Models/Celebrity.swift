@@ -7,6 +7,8 @@ nonisolated struct Celebrity: Identifiable, Hashable, Sendable {
     let imageURL: URL
     /// Four progressively easier hints.
     let hints: [String]
+    /// Pool of up to 20 progressively easier hints (admin feed only). Empty = fall back to `hints`.
+    let hintPool: [String]
     /// actor / musician / athlete / politician / other (nil when unset in Base44).
     let category: String?
     /// male / female / animated.
@@ -26,6 +28,7 @@ nonisolated struct CelebrityRecord: Decodable, Sendable {
     let name: String?
     let image_url: String?
     let hints: [String]?
+    let hint_pool: [String]?
     let category: String?
     let gender: String?
     let difficulty: String?
@@ -45,6 +48,7 @@ nonisolated struct CelebrityRecord: Decodable, Sendable {
             name: name,
             imageURL: url,
             hints: hints ?? [],
+            hintPool: hint_pool ?? [],
             category: category,
             gender: gender,
             difficulty: difficulty,

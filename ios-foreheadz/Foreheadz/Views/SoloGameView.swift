@@ -83,7 +83,7 @@ struct SoloGameView: View {
                     .padding(.horizontal, 4)
             }
 
-            ForeheadCard(portrait: viewModel.round?.portrait, isLoading: viewModel.phase == .loading)
+            ForeheadCard(portrait: viewModel.round?.portrait, look: viewModel.round?.look ?? .original, isLoading: viewModel.phase == .loading)
                 .frame(maxWidth: 270)
                 .padding(.top, 4)
                 .padding(.bottom, 18)
@@ -91,7 +91,7 @@ struct SoloGameView: View {
                 .transition(.asymmetric(insertion: .scale(scale: 0.85).combined(with: .opacity), removal: .opacity))
 
             if let round = viewModel.round {
-                HintGrid(hints: round.celebrity.hints, revealed: viewModel.revealedHints, blurred: viewModel.mode == .gauntlet)
+                HintGrid(hints: round.hints, revealed: viewModel.revealedHints, blurred: viewModel.mode == .gauntlet)
                 AnswerGrid(
                     options: round.options,
                     correctName: round.celebrity.name,

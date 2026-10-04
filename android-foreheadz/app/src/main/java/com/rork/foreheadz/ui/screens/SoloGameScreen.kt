@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rork.foreheadz.model.ForeheadLook
 import com.rork.foreheadz.model.GameMode
 import com.rork.foreheadz.services.AdsService
 import com.rork.foreheadz.services.Haptics
@@ -186,6 +187,7 @@ private fun Playfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit,
         ) { round ->
             ForeheadCard(
                 portrait = round?.portrait,
+                look = round?.look ?: ForeheadLook.Original,
                 isLoading = s.phase == SoloPhase.Loading,
                 modifier = Modifier.widthIn(max = 270.dp).fillMaxWidth(0.72f).padding(top = 4.dp, bottom = 18.dp),
             )
@@ -193,7 +195,7 @@ private fun Playfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit,
 
         val round = s.round
         if (round != null) {
-            HintGrid(hints = round.celebrity.hints, revealed = vm.revealedHints(s), blurred = mode == GameMode.Gauntlet)
+            HintGrid(hints = round.hints, revealed = vm.revealedHints(s), blurred = mode == GameMode.Gauntlet)
             AnswerGrid(
                 options = round.options,
                 correctName = round.celebrity.name,

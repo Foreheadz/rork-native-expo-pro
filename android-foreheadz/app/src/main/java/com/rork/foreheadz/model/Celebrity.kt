@@ -11,6 +11,8 @@ data class Celebrity(
     val imageUrl: String,
     /** Four progressively easier hints. */
     val hints: List<String>,
+    /** Pool of up to 20 progressively easier hints (admin feed only). Empty = fall back to [hints]. */
+    val hintPool: List<String>,
     val category: String?,
     val gender: String?,
     val difficulty: String?,
@@ -29,6 +31,7 @@ data class CelebrityRecord(
     val name: String? = null,
     @SerialName("image_url") val imageUrl: String? = null,
     val hints: List<String>? = null,
+    @SerialName("hint_pool") val hintPool: List<String>? = null,
     val category: String? = null,
     val gender: String? = null,
     val difficulty: String? = null,
@@ -48,6 +51,7 @@ data class CelebrityRecord(
             name = trimmed,
             imageUrl = raw,
             hints = hints.orEmpty(),
+            hintPool = hintPool.orEmpty(),
             category = category,
             gender = gender,
             difficulty = difficulty,

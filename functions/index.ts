@@ -241,6 +241,20 @@ async function handleAdmin(request: Request, env: Env, path: string, url: URL): 
     return handleGenerate(env, name ?? "", pack);
   }
 
+  // Writes the 20-hint pool (hardest → easiest) for one celebrity.
+  if (path === "/admin/hints/pool" && request.method === "POST") {
+    const { id } = (await request.json()) as { id?: string };
+    if (!id) return json({ error: "Missing celebrity" }, 400);
+    const got = await op<{ celeb?: CelebDTO }>(env, { op: "get", id });
+    const celeb = got.data.celeb;
+    if (!celeb) return json({ error: "Not found" }, 404);
+    const tmdb = await findTmdbPhoto(env, celeb.name);
+    const hints = await generateHintPool(env, celeb.name, tmdb, 20);
+    const r = await op<{ celeb?: CelebDTO; error?: string }>(env, { op: "update", id, patch: { hintPool: hints } });
+    if (!r.data.celeb) return json({ error: r.data.error ?? "Couldn't save the pool" }, 500);
+    return json({ celeb: r.data.celeb });
+  }
+
   // Pack rosters + membership changes for the admin site's Packs tab.
   if (path === "/admin/packs" && request.method === "GET") {
     const r = await op<{ members: CelebDTO[] }>(env, { op: "packs" });
@@ -323,6 +337,8 @@ export default {
             maskHeight: full.maskHeight,
             in_game: full.inGame,
             pack: full.pack,
+            // Optional extra: older app versions ignore it, so it's only sent when a pool exists.
+            hint_pool: full.hintPool.length > 0 ? full.hintPool : undefined,
           };
         });
         return new Response(JSON.stringify({ celebrities: celebs, hidden: r.data.hidden ?? [] }), {
