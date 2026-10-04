@@ -62,7 +62,12 @@ data class StoreState(
 object StoreService {
     const val REMOVE_ADS = "remove_ads"
     const val BUNDLE = "everything_bundle"
-    val PACK_ENTITLEMENTS = listOf("pack_music", "pack_sports", "pack_toons", "pack_creators")
+    val PACK_ENTITLEMENTS = listOf(
+        "pack_music_1", "pack_music_2", "pack_sports_1", "pack_sports_2",
+        "pack_toons", "pack_creators", "pack_movies",
+    )
+    /** Entitlement ids from before the 2026 repack, kept for grandfathering. */
+    private val LEGACY_ALL_PACKS = listOf("pack_music", "pack_sports", "pack_toons", "pack_creators")
     private const val PLAY_STORE = "com.android.vending"
     /** Public Test Store key (safe to embed; RevenueCat only accepts it in debuggable builds). */
     private const val TEST_STORE_KEY_FALLBACK = "test_RxHwCzNwAmrUjZubBtYCiFaKkfm"
@@ -122,11 +127,18 @@ object StoreService {
     }.getOrNull()
 
     private fun apply(info: CustomerInfo) {
+        fun active(id: String) = info.entitlements[id]?.isActive == true
+        val owned = PACK_ENTITLEMENTS.filterTo(mutableSetOf()) { active(it) }
+        // Grandfathered purchases: the old full packs unlock both of their halves,
+        // and the old bundle (or owning all four legacy packs) unlocks every current pack.
+        if (active("pack_music")) owned += setOf("pack_music_1", "pack_music_2")
+        if (active("pack_sports")) owned += setOf("pack_sports_1", "pack_sports_2")
+        if (active(BUNDLE) || LEGACY_ALL_PACKS.all { active(it) }) {
+            owned.clear()
+            owned += PACK_ENTITLEMENTS
+        }
         _state.update { state ->
-            state.copy(
-                hasRemoveAds = info.entitlements[REMOVE_ADS]?.isActive == true,
-                ownedPacks = PACK_ENTITLEMENTS.filter { info.entitlements[it]?.isActive == true }.toSet(),
-            )
+            state.copy(hasRemoveAds = active(REMOVE_ADS), ownedPacks = owned)
         }
     }
 

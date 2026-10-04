@@ -184,6 +184,126 @@ export class Catalog extends DurableObject {
     }
   }
 
+  // ---- One-time repack (Oct 2026): seven 25-forehead packs ------------------
+  // Splits the old Music/Sports packs into halves, trims Toon Universe and
+  // Reality & Web to their 25 keepers (the rest return to the free pool), and
+  // creates Movie Icons from 25 free actors. Idempotent, so a partial run just
+  // finishes on the next boot.
+
+  private static readonly repackFlag = "repack_v2_done";
+
+  /** Case-, diacritic- and punctuation-tolerant key ("Beyoncé" == "Beyonce"). */
+  private static foldName(name: string): string {
+    return name
+      .replace(/^\*+/, "")
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .replace(/[^a-z0-9]+/gi, " ")
+      .trim()
+      .toLowerCase();
+  }
+
+  private static readonly repackLists = (() => {
+    const set = (names: string[]) => new Set(names.map(Catalog.foldName));
+    return {
+      music1: set([
+        "Taylor Swift", "Drake", "Adele", "Bruno Mars", "Billie Eilish", "Snoop Dogg",
+        "Miley Cyrus", "Post Malone", "Jennifer Lopez", "Paul McCartney", "Nicki Minaj",
+        "Harry Styles", "Celine Dion", "Kendrick Lamar", "Olivia Rodrigo", "Ozzy Osbourne",
+        "Dua Lipa", "Morgan Wallen", "Pink", "Jay-Z", "Avril Lavigne", "Sabrina Carpenter",
+        "Ice Cube", "Carrie Underwood", "Benson Boone",
+      ]),
+      music2: set([
+        "Beyoncé", "Rihanna", "Ed Sheeran", "Justin Bieber", "Ariana Grande", "The Weeknd",
+        "Lil Wayne", "Mick Jagger", "Sting", "Doja Cat", "Cardi B", "50 Cent",
+        "Megan Thee Stallion", "Gwen Stefani", "John Legend", "Jon Bon Jovi", "Lenny Kravitz",
+        "Reba McEntire", "Sam Smith", "Kesha", "Luke Combs", "Charlie Puth", "Hayley Williams",
+        "The Kid LAROI", "Blue Ivy Carter",
+      ]),
+      sports1: set([
+        "Michael Jordan", "Tiger Woods", "Stephen Curry", "Usain Bolt", "Rafael Nadal",
+        "Lewis Hamilton", "Peyton Manning", "Conor McGregor", "Simone Biles", "Neymar Jr.",
+        "Giannis Antetokounmpo", "Aaron Rodgers", "Ronda Rousey", "Max Verstappen",
+        "Jude Bellingham", "Coco Gauff", "Victor Wembanyama", "Lamar Jackson", "Phil Mickelson",
+        "Alex Morgan", "Nikola Jokić", "Khabib Nurmagomedov", "Bronny James", "Charles Leclerc",
+        "Endrick",
+      ]),
+      sports2: set([
+        "LeBron James", "Kobe Bryant", "Mike Tyson", "David Beckham", "Novak Djokovic",
+        "Cristiano Ronaldo Jr.", "Josh Allen", "Rory McIlroy", "Megan Rapinoe", "Lando Norris",
+        "Luka Dončić", "Eli Manning", "Jon Jones", "Carlos Alcaraz", "Lamine Yamal",
+        "Angel Reese", "Ja Morant", "Joel Embiid", "Scottie Scheffler", "David Ortiz",
+        "Anthony Edwards", "Breanna Stewart", "Cooper Flagg", "Ronald Acuña Jr.", "A'ja Wilson",
+      ]),
+      toons: set([
+        "SpongeBob SquarePants", "Pikachu", "Shrek", "Bugs Bunny", "Elmo", "Kermit the Frog",
+        "Goku", "Naruto Uzumaki", "Woody", "Minion", "Garfield", "Patrick Star", "Squidward",
+        "Mr. Krabs", "Eric Cartman", "Gru", "Daffy Duck", "Dora the Explorer", "Po",
+        "Charizard", "Perry the Platypus", "Ash Ketchum", "Bender", "Scrooge McDuck",
+        "Monkey D. Luffy",
+      ]),
+      creatorsFree: set(["Jacob Sartorius", "Nidal Wonder", "Kylie Cantrall", "Jules LeBlanc", "Chip Gaines"]),
+      movies: set([
+        "Tom Hanks", "Leonardo DiCaprio", "Dwayne Johnson", "Will Smith", "Tom Cruise",
+        "Brad Pitt", "Johnny Depp", "Robert Downey Jr.", "Arnold Schwarzenegger",
+        "Sylvester Stallone", "Chris Evans", "Chris Hemsworth", "Chris Pratt", "Ryan Reynolds",
+        "Hugh Jackman", "Keanu Reeves", "Jackie Chan", "Angelina Jolie", "Scarlett Johansson",
+        "Emma Watson", "Jennifer Lawrence", "Zendaya", "Margot Robbie", "Anne Hathaway",
+        "Julia Roberts",
+      ]),
+    };
+  })();
+
+  private async maybeRepack(): Promise<void> {
+    if (await this.ctx.storage.get<number>(Catalog.repackFlag)) return;
+    const L = Catalog.repackLists;
+    const changes: string[] = [];
+    const rows = this.ctx.storage.sql
+      .exec<{ id: string; name: string; pack: string | null }>("SELECT id, name, pack FROM celebs")
+      .toArray();
+    for (const r of rows) {
+      const key = Catalog.foldName(r.name);
+      const current = r.pack || null;
+      let next = current;
+      switch (current) {
+        case "pack_music":
+          next = L.music1.has(key) ? "pack_music_1" : "pack_music_2";
+          if (!L.music1.has(key) && !L.music2.has(key)) changes.push(`UNMATCHED music -> 2: ${r.name}`);
+          break;
+        case "pack_sports":
+          next = L.sports1.has(key) ? "pack_sports_1" : L.sports2.has(key) ? "pack_sports_2" : null;
+          if (!next && key !== "bo nix") changes.push(`UNMATCHED sports -> free: ${r.name}`);
+          break;
+        case "pack_toons":
+          next = L.toons.has(key) ? "pack_toons" : null;
+          break;
+        case "pack_creators":
+          next = L.creatorsFree.has(key) ? null : "pack_creators";
+          break;
+        case null:
+          if (L.movies.has(key)) next = "pack_movies";
+          else if (L.toons.has(key)) next = "pack_toons";
+          else if (L.sports1.has(key)) next = "pack_sports_1";
+          else if (L.sports2.has(key)) next = "pack_sports_2";
+          else if (L.music1.has(key)) next = "pack_music_1";
+          else if (L.music2.has(key)) next = "pack_music_2";
+          break;
+      }
+      if (next !== current) {
+        this.ctx.storage.sql.exec("UPDATE celebs SET pack = ? WHERE id = ?", next, r.id);
+        changes.push(`${r.name}: ${current ?? "free"} -> ${next ?? "free"}`);
+      }
+    }
+    const counts = this.ctx.storage.sql
+      .exec<{ pack: string | null; n: number }>("SELECT pack, COUNT(*) AS n FROM celebs GROUP BY pack ORDER BY n DESC")
+      .toArray()
+      .map((c) => `${c.pack ?? "free"}=${c.n}`)
+      .join(" ");
+    console.log(`[repack] ${changes.length} change(s): ${changes.join(" | ") || "none"}`);
+    console.log(`[repack] final: ${counts}`);
+    await this.ctx.storage.put(Catalog.repackFlag, Date.now());
+  }
+
   private row(id: string): Row | null {
     const rows = this.ctx.storage.sql.exec<Row>("SELECT * FROM celebs WHERE id = ?", id).toArray();
     return rows[0] ?? null;
@@ -288,6 +408,7 @@ export class Catalog extends DurableObject {
   }
 
   override async fetch(request: Request): Promise<Response> {
+    await this.maybeRepack();
     const url = new URL(request.url);
     const parts = url.pathname.split("/").filter(Boolean);
 

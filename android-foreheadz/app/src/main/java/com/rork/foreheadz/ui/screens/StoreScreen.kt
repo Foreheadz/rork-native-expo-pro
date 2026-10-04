@@ -346,7 +346,7 @@ private fun PackCard(pack: Pack, count: Int, store: StoreState, modifier: Modifi
             }
         } else {
             Text(
-                StoreService.priceText(pack.id, store.offerings, "$1.99"),
+                StoreService.priceText(pack.id, store.offerings, "$0.99"),
                 style = rounded(15f, FontWeight.Black),
                 color = Color.White,
                 modifier = Modifier

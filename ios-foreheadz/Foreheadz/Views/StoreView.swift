@@ -231,7 +231,7 @@ struct StoreView: View {
                         .foregroundStyle(Theme.emerald)
                         .padding(.top, 3)
                 } else {
-                    Text(priceText(for: pack.id, in: offering, fallback: "$1.99"))
+                    Text(priceText(for: pack.id, in: offering, fallback: "$0.99"))
                         .font(.system(size: 15, weight: .black, design: .rounded))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 14).padding(.vertical, 6)
