@@ -12,6 +12,10 @@ struct ExtraLifeOfferView: View {
 
     @State private var heartBeat: Bool = false
     @State private var appeared: Bool = false
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// Sideways phones (TV play) get a shorter card so everything fits on screen.
+    private var isCompact: Bool { verticalSizeClass == .compact }
 
     private var adsRemoved: Bool { StoreService.shared.hasRemoveAds }
 
@@ -26,7 +30,7 @@ struct ExtraLifeOfferView: View {
         ZStack {
             Color.black.opacity(0.55).ignoresSafeArea()
 
-            VStack(spacing: 22) {
+            VStack(spacing: isCompact ? 10 : 22) {
                 ZStack {
                     Circle()
                         .stroke(.white.opacity(0.08), lineWidth: 8)
@@ -40,18 +44,18 @@ struct ExtraLifeOfferView: View {
                         .animation(.linear(duration: 1), value: secondsLeft)
 
                     Image(systemName: isBeatTheClock ? "stopwatch.fill" : "heart.fill")
-                        .font(.system(size: 50, weight: .bold))
+                        .font(.system(size: isCompact ? 28 : 50, weight: .bold))
                         .foregroundStyle(
                             LinearGradient(colors: [Color(hex: 0xFB7185), Color(hex: 0xE11D48)], startPoint: .top, endPoint: .bottom)
                         )
                         .shadow(color: Color(hex: 0xF43F5E).opacity(0.8), radius: 18)
                         .scaleEffect(heartBeat ? 1.12 : 0.94)
                 }
-                .frame(width: 128, height: 128)
+                .frame(width: isCompact ? 64 : 128, height: isCompact ? 64 : 128)
 
                 VStack(spacing: 6) {
                     Text(isBeatTheClock ? "OUT OF TIME!" : "OUT OF LIVES!")
-                        .font(Theme.display(32))
+                        .font(Theme.display(isCompact ? 26 : 32))
                         .foregroundStyle(.white)
                         .shadow(color: Color(hex: 0xF43F5E).opacity(0.6), radius: 16)
                     Text(offerSubtitle)
@@ -90,8 +94,8 @@ struct ExtraLifeOfferView: View {
                     .disabled(isWatching)
             }
             .padding(.horizontal, 26)
-            .padding(.vertical, 30)
-            .frame(maxWidth: 380)
+            .padding(.vertical, isCompact ? 14 : 30)
+            .frame(maxWidth: isCompact ? 460 : 380)
             .background {
                 RoundedRectangle(cornerRadius: 30, style: .continuous)
                     .fill(LinearGradient(colors: [Theme.indigoNight, Theme.night], startPoint: .top, endPoint: .bottom))

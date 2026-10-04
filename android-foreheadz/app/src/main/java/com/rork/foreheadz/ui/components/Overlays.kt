@@ -323,6 +323,8 @@ fun ExtraLifeOffer(
     }
     val rose = hex(0xF43F5E)
     val shape = RoundedCornerShape(30.dp)
+    // Sideways phones (TV play) get a shorter card so everything fits on screen.
+    val compact = isWideLayout()
 
     Box(
         modifier
@@ -333,10 +335,10 @@ fun ExtraLifeOffer(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 20.dp),
             modifier = Modifier
                 .padding(horizontal = 24.dp)
-                .widthIn(max = 380.dp)
+                .widthIn(max = if (compact) 460.dp else 380.dp)
                 .graphicsLayer {
                     val s = 0.85f + 0.15f * appear.value
                     scaleX = s
@@ -346,9 +348,9 @@ fun ExtraLifeOffer(
                 .shadow(40.dp, shape, ambientColor = rose, spotColor = rose)
                 .background(Brush.verticalGradient(listOf(Palette.IndigoNight, Palette.Night)), shape)
                 .border(1.5.dp, Brush.verticalGradient(listOf(rose.copy(alpha = 0.6f), Palette.Violet.copy(alpha = 0.4f))), shape)
-                .padding(horizontal = 26.dp, vertical = 30.dp),
+                .padding(horizontal = 26.dp, vertical = if (compact) 12.dp else 30.dp),
         ) {
-            Box(Modifier.size(128.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(if (compact) 64.dp else 128.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     val stroke = 8.dp.toPx()
                     drawCircle(Color.White.copy(alpha = 0.08f), style = Stroke(stroke))
@@ -366,7 +368,7 @@ fun ExtraLifeOffer(
                     if (isBeatTheClock) Icons.Filled.Timer else Icons.Filled.Favorite,
                     contentDescription = null,
                     tint = hex(0xFB7185),
-                    modifier = Modifier.size(56.dp).graphicsLayer {
+                    modifier = Modifier.size(if (compact) 30.dp else 56.dp).graphicsLayer {
                         scaleX = beat
                         scaleY = beat
                     },
@@ -375,7 +377,7 @@ fun ExtraLifeOffer(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     if (isBeatTheClock) "OUT OF TIME!" else "OUT OF LIVES!",
-                    style = display(30f).copy(shadow = glow(rose, 16f)),
+                    style = display(if (compact) 26f else 30f).copy(shadow = glow(rose, 16f)),
                     color = Color.White,
                 )
                 Spacer(Modifier.height(6.dp))

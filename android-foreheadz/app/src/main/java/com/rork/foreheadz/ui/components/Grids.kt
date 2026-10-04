@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.ui.theme.Palette
@@ -59,6 +60,7 @@ fun AnswerGrid(
     disabled: Boolean,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    tileHeight: Dp = 64.dp,
 ) {
     val labels = listOf("A", "B", "C", "D")
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -77,6 +79,7 @@ fun AnswerGrid(
                         label = labels[index % 4],
                         text = option,
                         state = state,
+                        height = tileHeight,
                         enabled = !disabled,
                         onClick = {
                             Haptics.tap()
@@ -92,7 +95,16 @@ fun AnswerGrid(
 }
 
 @Composable
-private fun AnswerTile(label: String, text: String, state: TileState, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun AnswerTile(
+    label: String,
+    text: String,
+    state: TileState,
+    height: Dp,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val textSize = if (height > 76.dp) 19f else 15f
     val tint by animateColorAsState(
         when (state) {
             TileState.Idle, TileState.Dimmed -> Palette.Indigo
@@ -107,7 +119,7 @@ private fun AnswerTile(label: String, text: String, state: TileState, enabled: B
     val shape = RoundedCornerShape(18.dp)
     Row(
         modifier = modifier
-            .heightIn(min = 64.dp)
+            .heightIn(min = height)
             .graphicsLayer { this.alpha = alpha }
             .pressable(enabled = enabled, onClick = onClick)
             .background(
@@ -129,24 +141,24 @@ private fun AnswerTile(label: String, text: String, state: TileState, enabled: B
         Spacer(Modifier.width(10.dp))
         Text(
             text,
-            style = rounded(15f, FontWeight.Bold),
+            style = rounded(textSize, FontWeight.Bold),
             color = Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            lineHeight = rounded(15f).fontSize * 1.15f,
+            lineHeight = rounded(textSize).fontSize * 1.15f,
         )
     }
 }
 
 /** Four hint slots that flip open as time passes (or stay blurred in Gauntlet). */
 @Composable
-fun HintGrid(hints: List<String>, revealed: Int, modifier: Modifier = Modifier, blurred: Boolean = false) {
+fun HintGrid(hints: List<String>, revealed: Int, modifier: Modifier = Modifier, blurred: Boolean = false, tileHeight: Dp = 66.dp) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         hints.take(4).chunked(2).forEachIndexed { rowIndex, row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEachIndexed { col, hint ->
                     val index = rowIndex * 2 + col
-                    HintTile(hint, isRevealed = !blurred && index < revealed, isBlurred = blurred, modifier = Modifier.weight(1f))
+                    HintTile(hint, isRevealed = !blurred && index < revealed, isBlurred = blurred, height = tileHeight, modifier = Modifier.weight(1f))
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
             }
@@ -155,12 +167,13 @@ fun HintGrid(hints: List<String>, revealed: Int, modifier: Modifier = Modifier, 
 }
 
 @Composable
-private fun HintTile(hint: String, isRevealed: Boolean, isBlurred: Boolean, modifier: Modifier = Modifier) {
+private fun HintTile(hint: String, isRevealed: Boolean, isBlurred: Boolean, height: Dp, modifier: Modifier = Modifier) {
+    val textSize = if (height > 76.dp) 17f else 13f
     val scale by animateFloatAsState(if (isRevealed) 1f else 0.98f, spring(dampingRatio = 0.55f, stiffness = 300f), label = "hint")
     val shape = RoundedCornerShape(18.dp)
     Box(
         modifier = modifier
-            .height(66.dp)
+            .height(height)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -189,12 +202,12 @@ private fun HintTile(hint: String, isRevealed: Boolean, isBlurred: Boolean, modi
                         Spacer(Modifier.height(3.dp))
                         Text(
                             hint,
-                            style = rounded(13f, FontWeight.Bold),
+                            style = rounded(textSize, FontWeight.Bold),
                             color = hex(0xFEF3C7),
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            lineHeight = rounded(13f).fontSize * 1.1f,
+                            lineHeight = rounded(textSize).fontSize * 1.1f,
                         )
                     }
                     isBlurred -> Column(horizontalAlignment = Alignment.CenterHorizontally) {

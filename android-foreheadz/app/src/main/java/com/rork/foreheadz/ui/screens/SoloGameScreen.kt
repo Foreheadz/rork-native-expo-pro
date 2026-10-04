@@ -14,6 +14,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,11 +62,17 @@ import com.rork.foreheadz.model.ForeheadLook
 import com.rork.foreheadz.model.GameMode
 import com.rork.foreheadz.services.AdsService
 import com.rork.foreheadz.services.Haptics
+import com.rork.foreheadz.services.OrientationController
 import com.rork.foreheadz.services.ScoreStore
 import com.rork.foreheadz.services.StoreService
 import com.rork.foreheadz.ui.components.AnswerFlashView
 import com.rork.foreheadz.ui.components.AnswerGrid
 import com.rork.foreheadz.ui.components.ArcadeButton
+import com.rork.foreheadz.ui.components.BigScreenButton
+import com.rork.foreheadz.ui.components.BigScreenEffect
+import com.rork.foreheadz.ui.components.MirrorTip
+import com.rork.foreheadz.ui.components.WideMetrics
+import com.rork.foreheadz.ui.components.isWideLayout
 import com.rork.foreheadz.ui.components.ArcadeStyle
 import com.rork.foreheadz.ui.components.CircleIconButton
 import com.rork.foreheadz.ui.components.Confetti
@@ -95,7 +103,9 @@ fun SoloGameScreen(mode: GameMode, playerName: String, onHome: () -> Unit, onHea
     var confirmQuit by remember { mutableStateOf(false) }
     var shakeTick by remember { mutableIntStateOf(0) }
     val urgent = vm.isUrgent(s)
+    val isWide = isWideLayout()
 
+    BigScreenEffect()
     LaunchedEffect(s.timeLeft) { if (vm.isUrgent(s)) shakeTick++ }
     DisposableEffect(Unit) { onDispose { vm.stop() } }
     BackHandler(enabled = s.phase != SoloPhase.GameOver) { confirmQuit = true }
@@ -111,13 +121,18 @@ fun SoloGameScreen(mode: GameMode, playerName: String, onHome: () -> Unit, onHea
             if (over) {
                 SoloGameOver(
                     s = s,
+                    isWide = isWide,
                     onPlayAgain = { Haptics.thump(); AdsService.maybeShowInterstitial { vm.restart() } },
                     onHeadToHead = { AdsService.maybeShowInterstitial(onHeadToHead) },
                     onHome = { AdsService.maybeShowInterstitial(onHome) },
                 )
             } else {
                 Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-                    Playfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, urgent))
+                    if (isWide) {
+                        WidePlayfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, urgent))
+                    } else {
+                        Playfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, urgent))
+                    }
                 }
             }
         }
@@ -147,6 +162,7 @@ fun SoloGameScreen(mode: GameMode, playerName: String, onHome: () -> Unit, onHea
                 onDecline = vm::declineExtraLife,
             )
         }
+        MirrorTip(isWide)
     }
 
     if (confirmQuit) {
@@ -211,11 +227,68 @@ private fun Playfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit,
     }
 }
 
+/** Landscape / TV layout: picture on the left, hints and answers on the right. */
+@Composable
+private fun WidePlayfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit, modifier: Modifier = Modifier) {
+    val mode = vm.mode
+    Column(
+        modifier
+            .widthIn(max = 1100.dp)
+            .fillMaxSize()
+            .padding(horizontal = 20.dp)
+            .padding(top = 4.dp, bottom = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Header(vm, s, onQuit)
+        if (mode != GameMode.BeatTheClock) {
+            TimerBar(timeLeft = s.timeLeft, totalTime = vm.totalTime, modifier = Modifier.padding(horizontal = 4.dp))
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val metrics = WideMetrics(maxWidth, maxHeight)
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                AnimatedContent(
+                    targetState = s.round,
+                    transitionSpec = { (scaleIn(spring(dampingRatio = 0.8f, stiffness = 260f), initialScale = 0.85f) + fadeIn()) togetherWith fadeOut() },
+                    contentKey = { it?.id },
+                    label = "wideCard",
+                ) { round ->
+                    ForeheadCard(
+                        portrait = round?.portrait,
+                        look = round?.look ?: ForeheadLook.Original,
+                        isLoading = s.phase == SoloPhase.Loading,
+                        modifier = Modifier.size(metrics.cardSide).padding(bottom = 14.dp),
+                    )
+                }
+                Spacer(Modifier.width(24.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val round = s.round
+                    if (round != null) {
+                        HintGrid(hints = round.hints, revealed = vm.revealedHints(s), blurred = mode == GameMode.Gauntlet, tileHeight = metrics.tileHeight)
+                        AnswerGrid(
+                            options = round.options,
+                            correctName = round.celebrity.name,
+                            selected = s.selectedOption,
+                            disabled = s.phase != SoloPhase.Playing,
+                            onSelect = vm::answer,
+                            tileHeight = metrics.tileHeight,
+                        )
+                    } else {
+                        Text("Loading round…", style = rounded(16f, FontWeight.Medium), color = Color.White.copy(alpha = 0.5f))
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun Header(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit) {
     val mode = vm.mode
+    val tvOn by OrientationController.isLandscapeLocked.collectAsStateWithLifecycle()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         CircleIconButton(onClick = onQuit)
+        BigScreenButton(isOn = tvOn)
         Spacer(Modifier.size(6.dp))
         if (mode == GameMode.BeatTheClock) {
             val low = s.timeLeft <= 10
@@ -278,10 +351,14 @@ private fun Heart(filled: Boolean) {
 }
 
 @Composable
-private fun SoloGameOver(s: SoloUiState, onPlayAgain: () -> Unit, onHeadToHead: () -> Unit, onHome: () -> Unit) {
+private fun SoloGameOver(s: SoloUiState, isWide: Boolean, onPlayAgain: () -> Unit, onHeadToHead: () -> Unit, onHome: () -> Unit) {
     val highScore by ScoreStore.highScore.collectAsStateWithLifecycle()
     val bounce = rememberBounce()
     val shape = RoundedCornerShape(24.dp)
+    if (isWide) {
+        WideSoloGameOver(s, highScore, bounce, onPlayAgain, onHeadToHead, onHome)
+        return
+    }
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
@@ -346,6 +423,66 @@ private fun SoloGameOver(s: SoloUiState, onPlayAgain: () -> Unit, onHeadToHead: 
                     ArcadeButton("Head to Head", onClick = onHeadToHead, style = ArcadeStyle.Coral, icon = Icons.Filled.SportsKabaddi)
                     HomeLink(onClick = onHome)
                 }
+            }
+        }
+    }
+}
+
+/** Landscape game over: trophy and score on the left, stats and buttons on the right. */
+@Composable
+private fun WideSoloGameOver(
+    s: SoloUiState,
+    highScore: Int,
+    bounce: Float,
+    onPlayAgain: () -> Unit,
+    onHeadToHead: () -> Unit,
+    onHome: () -> Unit,
+) {
+    val shape = RoundedCornerShape(24.dp)
+    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.widthIn(max = 1000.dp).fillMaxSize().padding(horizontal = 32.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(40.dp),
+        ) {
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "🏆",
+                    style = rounded(60f).copy(shadow = glow(Palette.Amber.copy(alpha = 0.7f), 30f)),
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = bounce
+                        scaleY = bounce
+                    },
+                )
+                Text("GAME OVER", style = display(40f).copy(brush = Palette.GoldGradient, shadow = glow(Palette.Amber.copy(alpha = 0.5f), 24f)), maxLines = 1)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .background(Color.White.copy(alpha = 0.05f), shape)
+                        .border(1.dp, Color.White.copy(alpha = 0.1f), shape)
+                        .padding(horizontal = 40.dp, vertical = 12.dp),
+                ) {
+                    Text("FINAL SCORE", style = rounded(11f, FontWeight.Bold, 3f), color = Color.White.copy(alpha = 0.45f))
+                    RollingNumber(value = s.score, style = display(54f), color = Color.White)
+                }
+            }
+            Column(
+                Modifier.widthIn(max = 380.dp).verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatPill("${s.correctCount} correct", icon = Icons.Filled.CheckCircle, tint = Palette.Emerald)
+                    StatPill("Best streak ${s.bestStreak}", icon = Icons.Filled.LocalFireDepartment, tint = Palette.Amber)
+                }
+                if (s.isNewHighScore && s.score > 0) {
+                    Text("🎉 NEW HIGH SCORE!", style = rounded(15f, FontWeight.Black, 1.5f), color = Palette.Amber)
+                } else if (highScore > 0) {
+                    Text("Best: $highScore pts", style = rounded(13f, FontWeight.Bold), color = Color.White.copy(alpha = 0.4f))
+                }
+                ArcadeButton("Play Again", onClick = onPlayAgain, icon = Icons.Filled.Refresh)
+                ArcadeButton("Head to Head", onClick = onHeadToHead, style = ArcadeStyle.Coral, icon = Icons.Filled.SportsKabaddi)
+                HomeLink(onClick = onHome)
             }
         }
     }

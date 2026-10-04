@@ -6,6 +6,7 @@ struct AnswerGrid: View {
     var correctName: String?
     var selected: String?
     var disabled: Bool
+    var tileHeight: CGFloat = 64
     let onSelect: (String) -> Void
 
     private let labels = ["A", "B", "C", "D"]
@@ -20,7 +21,8 @@ struct AnswerGrid: View {
                     AnswerTile(
                         label: labels[index % 4],
                         text: option,
-                        state: state(for: option)
+                        state: state(for: option),
+                        height: tileHeight
                     )
                 }
                 .buttonStyle(PressableStyle())
@@ -42,6 +44,9 @@ private struct AnswerTile: View {
     let label: String
     let text: String
     let state: State
+    let height: CGFloat
+
+    private var textSize: CGFloat { height > 76 ? 19 : 15 }
 
     private var tint: Color {
         switch state {
@@ -59,7 +64,7 @@ private struct AnswerTile: View {
                 .frame(width: 26, height: 26)
                 .background(tint.opacity(state == .idle ? 0.35 : 0.8), in: .rect(cornerRadius: 8))
             Text(text)
-                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .font(.system(size: textSize, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.leading)
                 .lineLimit(2)
@@ -67,7 +72,7 @@ private struct AnswerTile: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 12)
-        .frame(maxWidth: .infinity, minHeight: 64)
+        .frame(maxWidth: .infinity, minHeight: height)
         .background {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(LinearGradient(colors: [tint.opacity(state == .idle ? 0.16 : 0.35), tint.opacity(state == .idle ? 0.08 : 0.2)], startPoint: .topLeading, endPoint: .bottomTrailing))

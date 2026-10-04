@@ -10,6 +10,8 @@ import RevenueCat
 
 @main
 struct ForeheadzApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     init() {
         // Configure RevenueCat once at launch: Test Store while developing, App Store for release.
         #if DEBUG

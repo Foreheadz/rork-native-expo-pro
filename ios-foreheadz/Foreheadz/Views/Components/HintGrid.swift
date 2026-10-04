@@ -5,13 +5,14 @@ struct HintGrid: View {
     let hints: [String]
     let revealed: Int
     var blurred: Bool = false
+    var tileHeight: CGFloat = 66
 
     private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
     var body: some View {
         LazyVGrid(columns: columns, spacing: 10) {
             ForEach(Array(hints.prefix(4).enumerated()), id: \.offset) { index, hint in
-                HintTile(hint: hint, isRevealed: !blurred && index < revealed, isBlurred: blurred)
+                HintTile(hint: hint, isRevealed: !blurred && index < revealed, isBlurred: blurred, height: tileHeight)
             }
         }
     }
@@ -21,6 +22,9 @@ private struct HintTile: View {
     let hint: String
     let isRevealed: Bool
     let isBlurred: Bool
+    let height: CGFloat
+
+    private var textSize: CGFloat { height > 76 ? 17 : 13 }
 
     var body: some View {
         ZStack {
@@ -30,7 +34,7 @@ private struct HintTile: View {
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.amber)
                     Text(hint)
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .font(.system(size: textSize, weight: .bold, design: .rounded))
                         .foregroundStyle(Color(hex: 0xFEF3C7))
                         .multilineTextAlignment(.center)
                         .minimumScaleFactor(0.8)
@@ -56,7 +60,7 @@ private struct HintTile: View {
         }
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity)
-        .frame(height: 66)
+        .frame(height: height)
         .background {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(isRevealed

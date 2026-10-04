@@ -10,8 +10,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -22,8 +24,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -54,10 +58,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rork.foreheadz.model.ForeheadLook
 import com.rork.foreheadz.services.AdsService
+import com.rork.foreheadz.services.OrientationController
 import com.rork.foreheadz.ui.components.AnswerFlashView
 import com.rork.foreheadz.ui.components.AnswerGrid
 import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.ArcadeStyle
+import com.rork.foreheadz.ui.components.BigScreenButton
+import com.rork.foreheadz.ui.components.BigScreenEffect
+import com.rork.foreheadz.ui.components.MirrorTip
+import com.rork.foreheadz.ui.components.WideMetrics
+import com.rork.foreheadz.ui.components.isWideLayout
 import com.rork.foreheadz.ui.components.CircleIconButton
 import com.rork.foreheadz.ui.components.Confetti
 import com.rork.foreheadz.ui.components.ForeheadCard
@@ -83,7 +93,9 @@ fun TeamGameScreen(team1: String, team2: String, rounds: Int, onHome: () -> Unit
     val s by vm.state.collectAsStateWithLifecycle()
     var confirmQuit by remember { mutableStateOf(false) }
     var shakeTick by remember { mutableIntStateOf(0) }
+    val isWide = isWideLayout()
 
+    BigScreenEffect()
     LaunchedEffect(s.timeLeft) { if (s.isUrgent) shakeTick++ }
     DisposableEffect(Unit) { onDispose { vm.stop() } }
     BackHandler(enabled = s.phase != TeamPhase.GameOver) { confirmQuit = true }
@@ -103,12 +115,17 @@ fun TeamGameScreen(team1: String, team2: String, rounds: Int, onHome: () -> Unit
                     TeamPhase.Preparing -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(color = Palette.Purple)
                     }
-                    TeamPhase.Handoff -> Handoff(vm, s, onQuit = { confirmQuit = true })
-                    TeamPhase.Playing -> Playfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, s.isUrgent))
-                    TeamPhase.TurnResult -> TurnResultView(vm, s)
+                    TeamPhase.Handoff -> if (isWide) WideHandoff(vm, s, onQuit = { confirmQuit = true }) else Handoff(vm, s, onQuit = { confirmQuit = true })
+                    TeamPhase.Playing -> if (isWide) {
+                        WidePlayfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, s.isUrgent))
+                    } else {
+                        Playfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, s.isUrgent))
+                    }
+                    TeamPhase.TurnResult -> if (isWide) WideTurnResult(vm, s) else TurnResultView(vm, s)
                     TeamPhase.GameOver -> GameOver(
                         vm,
                         s,
+                        isWide = isWide,
                         onRematch = { AdsService.maybeShowInterstitial { vm.rematch() } },
                         onHome = { AdsService.maybeShowInterstitial(onHome) },
                     )
@@ -123,6 +140,7 @@ fun TeamGameScreen(team1: String, team2: String, rounds: Int, onHome: () -> Unit
             if (flash != null) AnswerFlashView(flash)
         }
         s.milestone?.let { MilestoneBanner(it, onDone = vm::dismissMilestone) }
+        MirrorTip(isWide)
     }
 
     if (confirmQuit) {
@@ -155,7 +173,10 @@ private fun PhaseColumn(content: @Composable ColumnScope.() -> Unit) {
 private fun Handoff(vm: TeamGameViewModel, s: TeamUiState, onQuit: () -> Unit) {
     val tint = TeamColors[s.activeTeam]
     PhaseColumn {
-        Row(Modifier.fillMaxWidth()) { CircleIconButton(onClick = onQuit) }
+        Row(Modifier.fillMaxWidth()) {
+            CircleIconButton(onClick = onQuit)
+            TvButton()
+        }
         Spacer(Modifier.weight(1f))
         Text("ROUND ${s.currentRound} OF ${vm.totalRounds}", style = rounded(13f, FontWeight.Black, 3f), color = Color.White.copy(alpha = 0.5f))
         Text("PASS THE PHONE TO", style = rounded(15f, FontWeight.Bold, 2f), color = Color.White.copy(alpha = 0.7f))
@@ -179,8 +200,157 @@ private fun Handoff(vm: TeamGameViewModel, s: TeamUiState, onQuit: () -> Unit) {
 }
 
 @Composable
-private fun Playfield(vm: TeamGameViewModel, s: TeamUiState, onQuit: () -> Unit, modifier: Modifier = Modifier) {
+private fun TvButton() {
+    val tvOn by OrientationController.isLandscapeLocked.collectAsStateWithLifecycle()
+    BigScreenButton(isOn = tvOn)
+}
+
+@Composable
+private fun WideHandoff(vm: TeamGameViewModel, s: TeamUiState, onQuit: () -> Unit) {
     val tint = TeamColors[s.activeTeam]
+    Column(Modifier.widthIn(max = 1000.dp).fillMaxSize().padding(horizontal = 24.dp).padding(bottom = 12.dp)) {
+        Row(Modifier.fillMaxWidth()) {
+            CircleIconButton(onClick = onQuit)
+            TvButton()
+        }
+        Row(
+            Modifier.fillMaxWidth().weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(40.dp),
+        ) {
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("ROUND ${s.currentRound} OF ${vm.totalRounds}", style = rounded(14f, FontWeight.Black, 3f), color = Color.White.copy(alpha = 0.5f))
+                Text("PASS THE PHONE TO", style = rounded(16f, FontWeight.Bold, 2f), color = Color.White.copy(alpha = 0.7f))
+                Text(
+                    vm.teams[s.activeTeam],
+                    style = display(56f).copy(shadow = glow(tint.copy(alpha = 0.8f), 24f)),
+                    color = tint,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Column(Modifier.widthIn(max = 380.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                Scoreboard(vm.teams, s.scores, TeamColors, s.activeTeam)
+                ArcadeButton(
+                    "Go! 30 seconds",
+                    onClick = vm::startTurn,
+                    style = if (s.activeTeam == 0) ArcadeStyle.Purple else ArcadeStyle.Coral,
+                    icon = Icons.Filled.Bolt,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayHeader(vm: TeamGameViewModel, s: TeamUiState, onQuit: () -> Unit, modifier: Modifier = Modifier) {
+    val tint = TeamColors[s.activeTeam]
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        CircleIconButton(onClick = onQuit)
+        TvButton()
+        Spacer(Modifier.size(6.dp))
+        Column(Modifier.weight(1f)) {
+            Text(vm.teams[s.activeTeam], style = rounded(16f, FontWeight.Black), color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("ROUND ${s.currentRound}/${vm.totalRounds}", style = rounded(10f, FontWeight.Bold, 1f), color = Color.White.copy(alpha = 0.45f))
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            RollingNumber(value = s.scores[s.activeTeam], style = rounded(22f, FontWeight.Black), color = Color.White)
+            Text(
+                if (s.streak >= 2) "🔥 ${s.streak}" else "PTS",
+                style = rounded(10f, FontWeight.ExtraBold),
+                color = if (s.streak >= 2) Palette.Amber else Color.White.copy(alpha = 0.45f),
+            )
+        }
+    }
+}
+
+/** Both team totals, always visible on the big screen. */
+@Composable
+private fun MiniScores(vm: TeamGameViewModel, s: TeamUiState) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        vm.teams.forEachIndexed { index, name ->
+            val active = index == s.activeTeam
+            Row(
+                Modifier
+                    .background(TeamColors[index].copy(alpha = if (active) 0.22f else 0.07f), CircleShape)
+                    .border(1.dp, TeamColors[index].copy(alpha = if (active) 0.7f else 0.2f), CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(8.dp).background(TeamColors[index], CircleShape))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    name,
+                    style = rounded(12f, FontWeight.ExtraBold),
+                    color = Color.White.copy(alpha = 0.75f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 90.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                RollingNumber(value = s.scores[index], style = rounded(15f, FontWeight.Black), color = Color.White)
+            }
+        }
+    }
+}
+
+/** Landscape / TV layout: picture on the left, hints and answers on the right. */
+@Composable
+private fun WidePlayfield(vm: TeamGameViewModel, s: TeamUiState, onQuit: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .widthIn(max = 1100.dp)
+            .fillMaxSize()
+            .padding(horizontal = 20.dp)
+            .padding(top = 4.dp, bottom = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            PlayHeader(vm, s, onQuit, Modifier.weight(1f))
+            Spacer(Modifier.width(16.dp))
+            MiniScores(vm, s)
+        }
+        TimerBar(timeLeft = s.timeLeft, totalTime = TeamGameViewModel.TURN_TIME, modifier = Modifier.padding(horizontal = 4.dp))
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val metrics = WideMetrics(maxWidth, maxHeight)
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                AnimatedContent(
+                    targetState = s.round,
+                    transitionSpec = { (scaleIn(spring(dampingRatio = 0.8f, stiffness = 260f), initialScale = 0.85f) + fadeIn()) togetherWith fadeOut() },
+                    contentKey = { it?.id },
+                    label = "wideTeamCard",
+                ) { round ->
+                    ForeheadCard(
+                        portrait = round?.portrait,
+                        look = round?.look ?: ForeheadLook.Original,
+                        isLoading = round == null || (s.isAdvancing && s.flash == null),
+                        modifier = Modifier.size(metrics.cardSide).padding(bottom = 14.dp),
+                    )
+                }
+                Spacer(Modifier.width(24.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val round = s.round
+                    if (round != null) {
+                        HintGrid(hints = round.hints, revealed = if (s.isAdvancing) 0 else s.revealedHints, tileHeight = metrics.tileHeight)
+                        AnswerGrid(
+                            options = round.options,
+                            correctName = round.celebrity.name,
+                            selected = null,
+                            disabled = s.isAdvancing,
+                            onSelect = vm::answer,
+                            tileHeight = metrics.tileHeight,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Playfield(vm: TeamGameViewModel, s: TeamUiState, onQuit: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier
             .widthIn(max = 480.dp)
@@ -190,22 +360,7 @@ private fun Playfield(vm: TeamGameViewModel, s: TeamUiState, onQuit: () -> Unit,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            CircleIconButton(onClick = onQuit)
-            Spacer(Modifier.size(6.dp))
-            Column(Modifier.weight(1f)) {
-                Text(vm.teams[s.activeTeam], style = rounded(16f, FontWeight.Black), color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("ROUND ${s.currentRound}/${vm.totalRounds}", style = rounded(10f, FontWeight.Bold, 1f), color = Color.White.copy(alpha = 0.45f))
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                RollingNumber(value = s.scores[s.activeTeam], style = rounded(22f, FontWeight.Black), color = Color.White)
-                Text(
-                    if (s.streak >= 2) "🔥 ${s.streak}" else "PTS",
-                    style = rounded(10f, FontWeight.ExtraBold),
-                    color = if (s.streak >= 2) Palette.Amber else Color.White.copy(alpha = 0.45f),
-                )
-            }
-        }
+        PlayHeader(vm, s, onQuit, Modifier.fillMaxWidth())
 
         TimerBar(timeLeft = s.timeLeft, totalTime = TeamGameViewModel.TURN_TIME, modifier = Modifier.padding(horizontal = 4.dp))
 
@@ -263,47 +418,122 @@ private fun TurnResultView(vm: TeamGameViewModel, s: TeamUiState) {
             Text("pts", style = rounded(22f, FontWeight.Bold), color = Color.White.copy(alpha = 0.5f), modifier = Modifier.padding(bottom = 12.dp))
         }
 
-        Column(
-            Modifier
-                .weight(1f, fill = false)
-                .heightIn(max = 260.dp)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (s.turnResults.isEmpty()) {
-                Text("No guesses this turn", style = rounded(14f, FontWeight.Medium), color = Color.White.copy(alpha = 0.4f))
-            }
-            s.turnResults.forEach { result ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        if (result.correct) Icons.Filled.CheckCircle else Icons.Filled.Cancel,
-                        null,
-                        tint = if (result.correct) Palette.Emerald else Palette.Red,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.size(10.dp))
-                    Text(result.name, style = rounded(15f, FontWeight.SemiBold), color = Color.White.copy(alpha = 0.85f))
-                }
-            }
-        }
+        ResultsList(s, Modifier.weight(1f, fill = false).heightIn(max = 260.dp))
 
         Scoreboard(vm.teams, s.scores, TeamColors, s.activeTeam)
         ArcadeButton(nextLabel, onClick = vm::nextTurn)
     }
 }
 
+private fun nextTurnLabel(vm: TeamGameViewModel, s: TeamUiState): String = when {
+    s.activeTeam == 0 -> "${vm.teams[1]}'s Turn"
+    s.currentRound >= vm.totalRounds -> "See Results"
+    else -> "Next Round"
+}
+
 @Composable
-private fun GameOver(vm: TeamGameViewModel, s: TeamUiState, onRematch: () -> Unit, onHome: () -> Unit) {
+private fun ResultsList(s: TeamUiState, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (s.turnResults.isEmpty()) {
+            Text("No guesses this turn", style = rounded(14f, FontWeight.Medium), color = Color.White.copy(alpha = 0.4f))
+        }
+        s.turnResults.forEach { result ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    if (result.correct) Icons.Filled.CheckCircle else Icons.Filled.Cancel,
+                    null,
+                    tint = if (result.correct) Palette.Emerald else Palette.Red,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.size(10.dp))
+                Text(result.name, style = rounded(15f, FontWeight.SemiBold), color = Color.White.copy(alpha = 0.85f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun WideTurnResult(vm: TeamGameViewModel, s: TeamUiState) {
+    val tint = TeamColors[s.activeTeam]
+    Row(
+        Modifier.widthIn(max = 1000.dp).fillMaxSize().padding(horizontal = 28.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(36.dp),
+    ) {
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("TIME'S UP!", style = display(44f).copy(shadow = glow(tint.copy(alpha = 0.8f), 20f)), color = Color.White)
+            Text(vm.teams[s.activeTeam], style = rounded(22f, FontWeight.Black), color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(if (s.turnScore >= 0) "+${s.turnScore}" else "${s.turnScore}", style = display(64f), color = Color.White)
+                Spacer(Modifier.size(6.dp))
+                Text("pts", style = rounded(22f, FontWeight.Bold), color = Color.White.copy(alpha = 0.5f), modifier = Modifier.padding(bottom = 12.dp))
+            }
+            Scoreboard(vm.teams, s.scores, TeamColors, s.activeTeam)
+        }
+        Column(
+            Modifier.widthIn(max = 380.dp).fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+        ) {
+            ResultsList(s, Modifier.weight(1f, fill = false))
+            ArcadeButton(nextTurnLabel(vm, s), onClick = vm::nextTurn)
+        }
+    }
+}
+
+@Composable
+private fun GameOver(vm: TeamGameViewModel, s: TeamUiState, isWide: Boolean, onRematch: () -> Unit, onHome: () -> Unit) {
     val winner = s.winnerIndex
     val bounce = rememberBounce()
+    if (isWide) {
+        Row(
+            Modifier.widthIn(max = 1000.dp).fillMaxSize().padding(horizontal = 28.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(40.dp),
+        ) {
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    if (winner == null) "🤝" else "👑",
+                    style = rounded(64f).copy(shadow = glow(Palette.Amber.copy(alpha = 0.7f), 30f)),
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = bounce
+                        scaleY = bounce
+                    },
+                )
+                if (winner != null) {
+                    Text(
+                        vm.teams[winner],
+                        style = display(48f).copy(shadow = glow(TeamColors[winner].copy(alpha = 0.8f), 24f)),
+                        color = TeamColors[winner],
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text("WINS!", style = display(40f).copy(brush = Palette.GoldGradient))
+                } else {
+                    Text("IT'S A TIE!", style = display(48f), color = Color.White)
+                }
+            }
+            Column(Modifier.widthIn(max = 380.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Scoreboard(vm.teams, s.scores, TeamColors, activeTeam = winner ?: -1)
+                ArcadeButton("Rematch", onClick = onRematch, style = ArcadeStyle.Coral, icon = Icons.Filled.Refresh)
+                HomeLink(onClick = onHome)
+            }
+        }
+        return
+    }
     PhaseColumn {
         Spacer(Modifier.weight(1f))
         Text(
