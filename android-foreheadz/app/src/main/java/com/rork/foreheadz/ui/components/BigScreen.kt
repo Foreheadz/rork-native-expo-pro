@@ -171,7 +171,7 @@ fun MirrorTip(isWide: Boolean) {
 private const val TIP_KEY = "didShowMirrorTip"
 
 /** Opens the system Cast screen; falls back to display settings on devices without it. */
-private fun openCastSettings(context: Context) {
+internal fun openCastSettings(context: Context) {
     val intents = listOf(Intent("android.settings.CAST_SETTINGS"), Intent(Settings.ACTION_DISPLAY_SETTINGS))
     for (intent in intents) {
         val opened = runCatching {

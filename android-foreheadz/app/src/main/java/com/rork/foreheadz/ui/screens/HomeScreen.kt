@@ -55,6 +55,7 @@ import com.rork.foreheadz.ui.components.ArcadeStyle
 import com.rork.foreheadz.ui.components.FloatingLogo
 import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.components.StatPill
+import com.rork.foreheadz.ui.components.TvCastButton
 import com.rork.foreheadz.ui.components.pressable
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.display
@@ -228,6 +229,15 @@ fun HomeScreen(
                     )
                 }
             }
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .padding(top = 4.dp, end = 16.dp),
+            contentAlignment = Alignment.TopEnd,
+        ) {
+            TvCastButton(Modifier.graphicsLayer { alpha = featuresIn.value.coerceIn(0f, 1f) })
         }
     }
 }

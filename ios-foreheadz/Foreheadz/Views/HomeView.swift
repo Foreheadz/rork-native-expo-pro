@@ -56,6 +56,12 @@ struct HomeView: View {
                     .frame(width: geo.size.width, height: geo.size.height)
             }
             .ignoresSafeArea(.keyboard)
+            .overlay(alignment: .topTrailing) {
+                TVCastButton()
+                    .padding(.trailing, 16)
+                    .padding(.top, 4)
+                    .opacity(appeared ? 1 : 0)
+            }
         }
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
