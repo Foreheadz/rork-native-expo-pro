@@ -43,11 +43,13 @@ object PackCatalog {
             "Stephen Curry", "Tiger Woods", "Usain Bolt", "Victor Wembanyama",
         )),
         Pack("pack_toons", "Toon Universe", "🎨", "Cartoons & anime faces", setOf(
-            "Alex the Lion", "Ash Ketchum", "Bugs Bunny", "Dexter", "Eren Yeager", "Garfield",
-            "Goku", "Jimmy Neutron", "Johnny Bravo", "Kim possible", "Kung Fu Panda Master Shifu",
-            "Mater", "Minion", "Monkey D. Luffy", "Naruto Uzumaki", "Pikachu", "Po",
-            "Sasuke Uchiha", "Scrooge McDuck", "Shrek", "SpongeBob SquarePants", "squidward",
-            "Timmy Turner", "Totoro", "Vegeta", "Woody",
+            "Aang", "Alex the Lion", "Ash Ketchum", "Bender", "Bugs Bunny", "Charizard", "Daffy Duck",
+            "Dexter", "Elmo", "Eric Cartman", "Eren Yeager", "Garfield", "Goku", "Gru",
+            "Jimmy Neutron", "Johnny Bravo", "Kakashi Hatake", "Kermit the Frog", "Kim possible",
+            "Kung Fu Panda Master Shifu", "Mater", "Minion", "Monkey D. Luffy", "Mr. Krabs",
+            "Naruto Uzumaki", "Perry the Platypus", "Pikachu", "Po", "Sasuke Uchiha", "Scrooge McDuck",
+            "Shrek", "SpongeBob SquarePants", "Stitch", "Tanjiro Kamado", "Timmy Turner", "Totoro",
+            "Vegeta", "Woody", "squidward",
         )),
         Pack("pack_creators", "Reality & Web", "📺", "Creators & TV faces", setOf(
             "A for Adley", "Addison Rae", "Anderson Cooper", "Bear Grylls", "Charli D'Amelio",

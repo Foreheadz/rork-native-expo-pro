@@ -38,11 +38,13 @@ nonisolated enum PackCatalog {
             "Stephen Curry", "Tiger Woods", "Usain Bolt", "Victor Wembanyama"
         ]),
         Pack(id: "pack_toons", title: "Toon Universe", emoji: "🎨", tagline: "Cartoons & anime faces", names: [
-            "Alex the Lion", "Ash Ketchum", "Bugs Bunny", "Dexter", "Eren Yeager", "Garfield",
-            "Goku", "Jimmy Neutron", "Johnny Bravo", "Kim possible", "Kung Fu Panda Master Shifu",
-            "Mater", "Minion", "Monkey D. Luffy", "Naruto Uzumaki", "Pikachu", "Po",
-            "Sasuke Uchiha", "Scrooge McDuck", "Shrek", "SpongeBob SquarePants", "squidward",
-            "Timmy Turner", "Totoro", "Vegeta", "Woody"
+            "Aang", "Alex the Lion", "Ash Ketchum", "Bender", "Bugs Bunny", "Charizard", "Daffy Duck",
+            "Dexter", "Elmo", "Eric Cartman", "Eren Yeager", "Garfield", "Goku", "Gru",
+            "Jimmy Neutron", "Johnny Bravo", "Kakashi Hatake", "Kermit the Frog", "Kim possible",
+            "Kung Fu Panda Master Shifu", "Mater", "Minion", "Monkey D. Luffy", "Mr. Krabs",
+            "Naruto Uzumaki", "Perry the Platypus", "Pikachu", "Po", "Sasuke Uchiha", "Scrooge McDuck",
+            "Shrek", "SpongeBob SquarePants", "Stitch", "Tanjiro Kamado", "Timmy Turner", "Totoro",
+            "Vegeta", "Woody", "squidward"
         ]),
         Pack(id: "pack_creators", title: "Reality & Web", emoji: "📺", tagline: "Creators & TV faces", names: [
             "A for Adley", "Addison Rae", "Anderson Cooper", "Bear Grylls", "Charli D'Amelio",
