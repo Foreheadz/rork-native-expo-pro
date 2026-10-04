@@ -7,6 +7,7 @@ import { useAdmin } from "@/hooks/useAdmin";
 import { useGenerator } from "@/hooks/useGenerator";
 import { imageSrc, PACKS, PACK_TARGET, parseNames, type Celeb, type Pack } from "@/lib/backend";
 import { cn } from "@/lib/utils";
+import { CelebEditor } from "./CelebEditor";
 import { ForeheadPreview } from "./ForeheadPreview";
 
 /** Live member count: approved foreheads that are actually in the game. */
@@ -84,24 +85,34 @@ function PackCard({ pack, members, onOpen, index }: { pack: Pack; members: Celeb
   );
 }
 
-function MemberTile({ celeb, onRemove, removing }: { celeb: Celeb; onRemove: () => void; removing: boolean }) {
+function MemberTile({ celeb, onOpen, onRemove, removing }: { celeb: Celeb; onOpen: () => void; onRemove: () => void; removing: boolean }) {
   const hidden = celeb.status === "approved" && !celeb.inGame;
   return (
-    <div className={cn("group pop-in relative rounded-[22px] border border-white/5 bg-white/[0.03] p-2 pb-2.5", hidden && "opacity-50")}>
-      <ForeheadPreview src={imageSrc(celeb)} maskHeight={celeb.maskHeight} label={null} />
-      <p className="mt-2 truncate px-1 text-xs font-semibold">{celeb.name}</p>
+    <div className="group pop-in relative">
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`Edit ${celeb.name}`}
+        className={cn(
+          "w-full rounded-[22px] border border-white/5 bg-white/[0.03] p-2 pb-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-white/[0.06] active:scale-[0.98]",
+          hidden && "opacity-50",
+        )}
+      >
+        <ForeheadPreview src={imageSrc(celeb)} maskHeight={celeb.maskHeight} label={null} />
+        <p className="mt-2 truncate px-1 text-xs font-semibold">{celeb.name}</p>
+      </button>
       {celeb.status === "pending" && (
-        <span className="absolute left-3 top-3 rounded-md bg-[hsl(var(--neon-amber))] px-1.5 py-0.5 text-[9px] font-black uppercase text-black">
+        <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-md bg-[hsl(var(--neon-amber))] px-1.5 py-0.5 text-[9px] font-black uppercase text-black">
           Pending
         </span>
       )}
-      {hidden && <EyeOff className="absolute left-3 top-3 h-3.5 w-3.5 rounded-md bg-black/50 p-0.5 text-white/80" />}
+      {hidden && <EyeOff className="pointer-events-none absolute left-3 top-3 z-10 h-3.5 w-3.5 rounded-md bg-black/50 p-0.5 text-white/80" />}
       <button
         type="button"
         onClick={onRemove}
         disabled={removing}
         aria-label={`Remove ${celeb.name} from pack`}
-        className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg bg-black/60 text-white/70 opacity-0 transition hover:bg-[hsl(var(--neon-pink))] hover:text-white group-hover:opacity-100 disabled:opacity-100"
+        className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-lg bg-black/60 text-white/70 opacity-0 transition hover:bg-[hsl(var(--neon-pink))] hover:text-white group-hover:opacity-100 disabled:opacity-100"
       >
         {removing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
       </button>
@@ -115,6 +126,7 @@ function PackDetail({ pack, members, onBack }: { pack: Pack; members: Celeb[]; o
   const queryClient = useQueryClient();
   const [search, setSearch] = useState<string>("");
   const [text, setText] = useState<string>("");
+  const [selected, setSelected] = useState<Celeb | null>(null);
   const names = useMemo(() => parseNames(text), [text]);
   const searching = search.trim().length > 0;
 
@@ -284,12 +296,27 @@ function PackDetail({ pack, members, onBack }: { pack: Pack; members: Celeb[]; o
                 .slice()
                 .sort((a, b) => a.name.localeCompare(b.name))
                 .map((m) => (
-                  <MemberTile key={m.id} celeb={m} onRemove={() => unassign.mutate(m.id)} removing={unassign.isPending && unassign.variables === m.id} />
+                  <MemberTile
+                    key={m.id}
+                    celeb={m}
+                    onOpen={() => setSelected(m)}
+                    onRemove={() => unassign.mutate(m.id)}
+                    removing={unassign.isPending && unassign.variables === m.id}
+                  />
                 ))}
             </div>
           )}
         </section>
       </div>
+
+      <CelebEditor
+        celeb={selected}
+        onClose={() => setSelected(null)}
+        onChanged={(c) => {
+          setSelected(c);
+          refresh();
+        }}
+      />
     </div>
   );
 }
