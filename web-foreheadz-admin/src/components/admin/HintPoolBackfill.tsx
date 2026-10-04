@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useAdmin } from "@/hooks/useAdmin";
 import type { Celeb } from "@/lib/backend";
 
-/** One tap writes a 20-hint pool (hardest → easiest) for every approved star missing one. */
+/** One tap writes a 20-hint pool (hardest → easiest) for every approved star missing one or running short. */
 export function HintPoolBackfill() {
   const { api } = useAdmin();
   const queryClient = useQueryClient();
@@ -23,12 +23,12 @@ export function HintPoolBackfill() {
       let offset = 0;
       for (;;) {
         const page = await api<{ celebs: Celeb[]; total: number }>(`/admin/celebs?status=approved&limit=500&offset=${offset}`);
-        targets.push(...page.celebs.filter((c) => c.hintPool.length === 0));
+        targets.push(...page.celebs.filter((c) => c.hintPool.length < 20));
         offset += page.celebs.length;
         if (page.celebs.length === 0 || offset >= page.total) break;
       }
       if (targets.length === 0) {
-        setSummary("Every approved celebrity already has a hint pool.");
+        setSummary("Every approved celebrity already has a full 20-hint pool.");
         return;
       }
       setProgress({ done: 0, total: targets.length, name: targets[0].name });
