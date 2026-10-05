@@ -3,6 +3,9 @@ package com.rork.foreheadz
 import android.app.Application
 import com.rork.foreheadz.services.AdsService
 import com.rork.foreheadz.services.CelebrityCatalog
+import com.rork.foreheadz.services.DailyReminder
+import com.rork.foreheadz.services.DailyService
+import com.rork.foreheadz.services.DailyStore
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.PortraitService
 import com.rork.foreheadz.services.RotationStore
@@ -23,5 +26,8 @@ class ForeheadzApp : Application() {
         StoreService.start(this)
         AdsService.initialize(this)
         TvDisplayMonitor.init(this)
+        DailyStore.init(this)
+        DailyService.init(this)
+        DailyReminder.init(this)
     }
 }

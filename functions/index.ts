@@ -346,6 +346,15 @@ export default {
         });
       }
 
+      // Public: today's Daily Challenge face — one shared forehead per UTC day,
+      // identical for every player. `name: null` when the roster is empty.
+      if (path === "/daily" && request.method === "GET") {
+        const r = await op<{ date: string; day: number; name: string | null }>(env, { op: "daily" });
+        return new Response(JSON.stringify(r.data), {
+          headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },
+        });
+      }
+
       const img = path.match(/^\/img\/([A-Za-z0-9_]+)$/);
       if (img && request.method === "GET") {
         const res = await env.DO.fetch(catalogRequest(`/image/${img[1]}`, { method: "GET" }));

@@ -9,6 +9,8 @@ struct ContentView: View {
             HomeView()
                 .navigationDestination(for: AppRoute.self) { route in
                     switch route {
+                    case .daily:
+                        DailyChallengeView()
                     case .soloSetup:
                         SoloSetupView()
                     case let .soloGame(mode, playerName):
@@ -29,8 +31,21 @@ struct ContentView: View {
         .tint(.white)
         .preferredColorScheme(.dark)
         .tvModeToast()
-        .onAppear { ExternalDisplayMonitor.shared.refresh() }
+        .onAppear {
+            ExternalDisplayMonitor.shared.refresh()
+            openDailyIfLinked()
+        }
         .task { await AdsService.shared.initialize() }
+        .task { await DailyReminder.sync() }
+        .onReceive(NotificationCenter.default.publisher(for: DeepLink.dailyOpened)) { _ in
+            openDailyIfLinked()
+        }
+    }
+
+    /// Notification taps land here — cold launches via the pending flag, warm taps via the event.
+    private func openDailyIfLinked() {
+        guard DeepLink.consumeDaily() else { return }
+        if router.path.last != .daily { router.push(.daily) }
     }
 }
 

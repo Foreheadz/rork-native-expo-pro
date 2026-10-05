@@ -116,6 +116,7 @@ data class ArcadeStyle(val top: Color, val bottom: Color, val lip: Color, val gl
     companion object {
         val Purple = ArcadeStyle(Palette.Purple, hex(0x4F46E5), hex(0x3730A3), Palette.Purple)
         val Coral = ArcadeStyle(Palette.Coral, Palette.Orange, hex(0x9A3412), Palette.Coral)
+        val Gold = ArcadeStyle(hex(0xFBBF24), hex(0xF97316), hex(0x92400E), Palette.Amber)
         val Disabled = ArcadeStyle(hex(0x6B7280), hex(0x4B5563), hex(0x374151), Color.Transparent)
     }
 }

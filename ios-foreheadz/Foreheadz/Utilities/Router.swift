@@ -1,6 +1,7 @@
 import Observation
 
 nonisolated enum AppRoute: Hashable, Sendable {
+    case daily
     case soloSetup
     case soloGame(mode: GameMode, playerName: String)
     case teamSetup

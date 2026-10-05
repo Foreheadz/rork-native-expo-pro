@@ -66,6 +66,8 @@ import com.rork.foreheadz.services.StoreService
 import com.rork.foreheadz.services.TvDisplayMonitor
 import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.ArcadeStyle
+import com.rork.foreheadz.ui.components.DailyHomeCard
+import com.rork.foreheadz.ui.components.DailyWideChip
 import com.rork.foreheadz.ui.components.FloatingLogo
 import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.components.StatPill
@@ -114,6 +116,7 @@ fun HomeScreen(
     onTeam: () -> Unit,
     onLeaderboard: () -> Unit,
     onStore: () -> Unit,
+    onDaily: () -> Unit,
 ) {
     val highScore by ScoreStore.highScore.collectAsStateWithLifecycle()
     val roster by CelebrityCatalog.celebrities.collectAsStateWithLifecycle()
@@ -159,6 +162,7 @@ fun HomeScreen(
                     onTeam = onTeam,
                     onLeaderboard = onLeaderboard,
                     onStore = onStore,
+                    onDaily = onDaily,
                 )
                 return@BoxWithConstraints
             }
@@ -224,6 +228,11 @@ fun HomeScreen(
                         icon = Icons.Filled.Groups,
                         tint = Palette.Emerald,
                         modifier = Modifier.padding(top = if (highScore > 0) 10.dp else m.sectionGap * 0.6f),
+                    )
+
+                    DailyHomeCard(
+                        onPlay = onDaily,
+                        modifier = Modifier.padding(top = m.sectionGap * 0.6f),
                     )
 
                     Column(
@@ -350,6 +359,7 @@ private fun WideHome(
     onTeam: () -> Unit,
     onLeaderboard: () -> Unit,
     onStore: () -> Unit,
+    onDaily: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
@@ -423,6 +433,7 @@ private fun WideHome(
                             icon = Icons.Filled.Groups,
                             tint = Palette.Emerald,
                         )
+                        DailyWideChip(compact = m.compactPills, onPlay = onDaily)
                     }
                     ArcadeButton(
                         "Head to Head",
