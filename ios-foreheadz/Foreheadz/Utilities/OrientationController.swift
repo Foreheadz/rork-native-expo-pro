@@ -1,5 +1,4 @@
 import UIKit
-import UserNotifications
 
 /// Locks the interface to landscape for big-screen (TV mirroring) play and releases it again.
 enum OrientationController {
@@ -20,38 +19,9 @@ enum OrientationController {
     }
 }
 
-/// Feeds the current orientation lock to UIKit and handles Daily reminder taps.
-final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
-    func application(
-        _ application: UIApplication,
-        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
-    ) -> Bool {
-        UNUserNotificationCenter.current().delegate = self
-        return true
-    }
-
+/// Feeds the current orientation lock to UIKit.
+final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         OrientationController.mask
-    }
-
-    // MARK: Notifications (Daily reminder)
-
-    nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification,
-        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
-    ) {
-        completionHandler([.banner, .sound])
-    }
-
-    nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse,
-        withCompletionHandler completionHandler: @escaping () -> Void
-    ) {
-        if response.notification.request.identifier == DailyReminder.notificationID {
-            Task { @MainActor in DeepLink.openDaily() }
-        }
-        completionHandler()
     }
 }

@@ -98,9 +98,6 @@ struct HomeView: View {
                             .scaleEffect(metrics.scale)
                             .padding(.top, store.highScore > 0 ? 10 : metrics.sectionGap * 0.6)
 
-                        DailyHomeCard()
-                            .padding(.top, metrics.sectionGap * 0.6)
-
                         buttons(metrics)
                             .padding(.top, metrics.sectionGap)
 
@@ -245,7 +242,6 @@ struct HomeView: View {
                 icon: "person.2.fill",
                 tint: Theme.emerald
             )
-            DailyWideChip(compact: compact)
         }
         .fixedSize()
     }

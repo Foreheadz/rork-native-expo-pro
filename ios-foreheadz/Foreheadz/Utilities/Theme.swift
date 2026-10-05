@@ -86,9 +86,6 @@ extension ButtonStyle where Self == ArcadeButtonStyle {
     static var arcadeCoral: ArcadeButtonStyle {
         ArcadeButtonStyle(top: Theme.coral, bottom: Theme.orange, lip: Color(hex: 0x9A3412), glow: Theme.coral)
     }
-    static var arcadeGold: ArcadeButtonStyle {
-        ArcadeButtonStyle(top: Color(hex: 0xFBBF24), bottom: Color(hex: 0xF97316), lip: Color(hex: 0x92400E), glow: Theme.amber)
-    }
     static var arcadeDisabled: ArcadeButtonStyle {
         ArcadeButtonStyle(top: Color(hex: 0x6B7280), bottom: Color(hex: 0x4B5563), lip: Color(hex: 0x374151), glow: .clear)
     }

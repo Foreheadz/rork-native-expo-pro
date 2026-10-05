@@ -10,13 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -25,9 +19,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.rork.foreheadz.model.GameMode
-import com.rork.foreheadz.services.DailyDeepLink
 import com.rork.foreheadz.ui.components.TvModeToast
-import com.rork.foreheadz.ui.screens.DailyChallengeScreen
 import com.rork.foreheadz.ui.screens.HomeScreen
 import com.rork.foreheadz.ui.screens.LeaderboardScreen
 import com.rork.foreheadz.ui.screens.SoloGameScreen
@@ -40,7 +32,6 @@ import com.rork.foreheadz.ui.theme.Palette
 /** Route names shared by the nav graph. */
 object Routes {
     const val HOME = "home"
-    const val DAILY = "daily"
     const val SOLO_SETUP = "soloSetup"
     const val TEAM_SETUP = "teamSetup"
     const val LEADERBOARD = "leaderboard"
@@ -67,15 +58,6 @@ private fun NavHostController.home() {
 @Composable
 fun AppNavigation() {
     val nav = rememberNavController()
-    // Notification taps land here — each new pending value opens today's challenge once.
-    val pendingDaily by DailyDeepLink.pending.collectAsStateWithLifecycle()
-    var handledDaily by remember { mutableIntStateOf(0) }
-    LaunchedEffect(pendingDaily) {
-        if (pendingDaily != handledDaily) {
-            handledDaily = pendingDaily
-            nav.navigate(Routes.DAILY) { launchSingleTop = true }
-        }
-    }
     Box(Modifier.fillMaxSize()) {
     NavHost(
         navController = nav,
@@ -92,11 +74,7 @@ fun AppNavigation() {
                 onTeam = { nav.go(Routes.TEAM_SETUP) },
                 onLeaderboard = { nav.go(Routes.LEADERBOARD) },
                 onStore = { nav.go(Routes.STORE) },
-                onDaily = { nav.go(Routes.DAILY) },
             )
-        }
-        composable(Routes.DAILY) {
-            DailyChallengeScreen(onHome = { nav.home() }, onScores = { nav.go(Routes.LEADERBOARD) })
         }
         composable(Routes.SOLO_SETUP) {
             SoloSetupScreen(onBack = { nav.back() }, onPlay = { mode, name -> nav.go(Routes.solo(mode, name)) })

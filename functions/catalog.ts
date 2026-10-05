@@ -110,32 +110,6 @@ export function nameKey(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-// --- Daily Challenge rule -------------------------------------------------
-// One shared face per UTC day, picked with a pure function of the date so the
-// apps can compute the exact same face offline: FNV-1a 32-bit hash of the day
-// key modulo the alphabetically sorted eligible roster. Day 1 = 2026-01-01 UTC.
-// The iOS/Android apps reimplement these three functions; keep them in sync.
-
-/** Days from 1970-01-01 UTC to 2026-01-01 UTC. */
-const DAILY_EPOCH_DAYS = 20454;
-
-export function dailyDayKey(at: number = Date.now()): string {
-  return new Date(at).toISOString().slice(0, 10);
-}
-
-export function dailyDayNumber(at: number = Date.now()): number {
-  return Math.floor(at / 86_400_000) - DAILY_EPOCH_DAYS + 1;
-}
-
-export function dailyHash(key: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < key.length; i++) {
-    h ^= key.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h >>> 0;
-}
-
 /**
  * Single-instance store ("main") for admin-made celebrities and their images.
  * Images are split into ~900 KB chunks to stay under the 2 MB row limit.
@@ -591,19 +565,6 @@ export class Catalog extends DurableObject {
           )
           .toArray();
         return Response.json({ celebs: rows.map(toDTO), hidden: hiddenRows.map((r) => r.name_key) });
-      }
-      case "daily": {
-        const at = Date.now();
-        const date = dailyDayKey(at);
-        const day = dailyDayNumber(at);
-        const rows = this.ctx.storage.sql
-          .exec<{ name: string }>(
-            "SELECT name FROM celebs WHERE status = 'approved' AND in_game = 1 ORDER BY name_key",
-          )
-          .toArray();
-        if (rows.length === 0) return Response.json({ date, day, name: null });
-        const picked = rows[dailyHash(date) % rows.length];
-        return Response.json({ date, day, name: picked.name });
       }
       case "get": {
         const r = this.row(String(body.id));
