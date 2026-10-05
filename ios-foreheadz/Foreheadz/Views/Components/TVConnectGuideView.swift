@@ -144,3 +144,17 @@ private struct GuideCard<Content: View>: View {
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(tint.opacity(0.3)))
     }
 }
+
+extension View {
+    /// Presents the "Play on your TV" guide with the standard sheet styling.
+    func tvGuideSheet(isPresented: Binding<Bool>) -> some View {
+        sheet(isPresented: isPresented) {
+            TVConnectGuideView()
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .presentationContentInteraction(.scrolls)
+                .presentationBackground(Theme.indigoNight)
+                .preferredColorScheme(.dark)
+        }
+    }
+}

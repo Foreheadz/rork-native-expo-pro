@@ -6,6 +6,10 @@ struct HomeView: View {
     @State private var purchases = StoreService.shared
     @State private var appeared: Bool = false
     @State private var contentHeight: CGFloat = 0
+    @State private var monitor = ExternalDisplayMonitor.shared
+    @State private var showPromo: Bool = false
+    @State private var promoOpenGuide: Bool = false
+    @AppStorage("tvPromoShownAt") private var promoShownAt: Double = 0
 
     private let features: [(emoji: String, title: String, subtitle: String)] = [
         ("🧠", "Name it", "Guess the forehead"),
@@ -26,10 +30,28 @@ struct HomeView: View {
             }
             .ignoresSafeArea(.keyboard)
             .overlay(alignment: .topTrailing) {
-                TVCastButton()
-                    .padding(.trailing, 16)
-                    .padding(.top, 4)
-                    .opacity(appeared ? 1 : 0)
+                if monitor.isConnected {
+                    TVOnTvBadge()
+                        .padding(.trailing, 16)
+                        .padding(.top, 4)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
+            }
+            .animation(.spring(response: 0.45, dampingFraction: 0.8), value: monitor.isConnected)
+            .sensoryFeedback(.impact(weight: .light), trigger: monitor.isConnected) { _, new in new }
+            .overlay {
+                if showPromo {
+                    TVStreamPromoView(
+                        onSetItUp: {
+                            withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { showPromo = false }
+                            promoOpenGuide = true
+                        },
+                        onDismiss: {
+                            withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { showPromo = false }
+                        }
+                    )
+                    .transition(.opacity)
+                }
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -38,6 +60,18 @@ struct HomeView: View {
             RoundProvider.shared.prefetch()
             withAnimation(.spring(response: 0.6, dampingFraction: 0.75).delay(0.15)) { appeared = true }
         }
+        .tvGuideSheet(isPresented: $promoOpenGuide)
+        .task { await maybeShowPromo() }
+    }
+
+    /// Shows the daily TV popup once per calendar day, only while no TV is connected.
+    private func maybeShowPromo() async {
+        guard !monitor.isConnected else { return }
+        try? await Task.sleep(for: .seconds(1.2))
+        guard !Task.isCancelled, !monitor.isConnected else { return }
+        guard !Calendar.current.isDateInToday(Date(timeIntervalSince1970: promoShownAt)) else { return }
+        promoShownAt = Date().timeIntervalSince1970
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.75)) { showPromo = true }
     }
 
     // MARK: Portrait
@@ -148,19 +182,19 @@ struct HomeView: View {
 
             Button {
                 Haptics.tap()
-                router.push(.soloSetup)
-            } label: {
-                Label("Single Player", systemImage: "play.fill")
-            }
-            .buttonStyle(ArcadeButtonStyle.arcadePurple.height(m.buttonHeight))
-
-            Button {
-                Haptics.tap()
                 router.push(.teamSetup)
             } label: {
                 Label("Head to Head", systemImage: "figure.fencing")
             }
             .buttonStyle(ArcadeButtonStyle.arcadeCoral.height(m.buttonHeight))
+
+            Button {
+                Haptics.tap()
+                router.push(.soloSetup)
+            } label: {
+                Label("Single Player", systemImage: "play.fill")
+            }
+            .buttonStyle(ArcadeButtonStyle.arcadePurple.height(m.buttonHeight))
 
             HStack(spacing: m.buttonSpacing * 0.8) {
                 Button {
@@ -298,19 +332,19 @@ struct HomeView: View {
         VStack(spacing: metrics.buttonSpacing) {
             Button {
                 Haptics.tap()
-                router.push(.soloSetup)
-            } label: {
-                Label("Single Player", systemImage: "play.fill")
-            }
-            .buttonStyle(ArcadeButtonStyle.arcadePurple.height(metrics.buttonHeight))
-
-            Button {
-                Haptics.tap()
                 router.push(.teamSetup)
             } label: {
                 Label("Head to Head", systemImage: "figure.fencing")
             }
             .buttonStyle(ArcadeButtonStyle.arcadeCoral.height(metrics.buttonHeight))
+
+            Button {
+                Haptics.tap()
+                router.push(.soloSetup)
+            } label: {
+                Label("Single Player", systemImage: "play.fill")
+            }
+            .buttonStyle(ArcadeButtonStyle.arcadePurple.height(metrics.buttonHeight))
 
             Rectangle()
                 .fill(.white.opacity(0.08))

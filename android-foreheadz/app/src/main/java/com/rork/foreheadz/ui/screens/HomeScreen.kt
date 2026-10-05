@@ -1,7 +1,14 @@
 package com.rork.foreheadz.ui.screens
 
+import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -34,13 +41,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,20 +63,29 @@ import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.RoundProvider
 import com.rork.foreheadz.services.ScoreStore
 import com.rork.foreheadz.services.StoreService
+import com.rork.foreheadz.services.TvDisplayMonitor
 import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.ArcadeStyle
 import com.rork.foreheadz.ui.components.FloatingLogo
 import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.components.StatPill
-import com.rork.foreheadz.ui.components.TvCastButton
+import com.rork.foreheadz.ui.components.TvOnTvBadge
+import com.rork.foreheadz.ui.components.TvStreamPromoCard
+import com.rork.foreheadz.ui.components.rememberTvConnected
 import com.rork.foreheadz.ui.components.pressable
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.display
 import com.rork.foreheadz.ui.theme.glow
 import com.rork.foreheadz.ui.theme.hex
 import com.rork.foreheadz.ui.theme.rounded
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** SharedPreferences key holding the last day the TV promo popup was shown. */
+private const val TV_PROMO_DAY_KEY = "tv_promo_day"
 
 private data class Feature(val emoji: String, val title: String, val subtitle: String)
 
@@ -100,6 +119,9 @@ fun HomeScreen(
     val roster by CelebrityCatalog.celebrities.collectAsStateWithLifecycle()
     val store by StoreService.state.collectAsStateWithLifecycle()
     val unlocked = remember(roster, store.ownedPacks) { roster.count { StoreService.isUnlocked(it, store.ownedPacks) } }
+    val connected = rememberTvConnected()
+    var showPromo by remember { mutableStateOf(false) }
+    val prefs = LocalContext.current.getSharedPreferences("foreheadz", Context.MODE_PRIVATE)
 
     val featuresIn = remember { Animatable(0f) }
     val buttonsIn = remember { Animatable(0f) }
@@ -109,6 +131,17 @@ fun HomeScreen(
         delay(150)
         launch { featuresIn.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = 170f)) }
         buttonsIn.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = 170f))
+    }
+
+    // Daily TV popup: at most once per calendar day and never while a TV is connected.
+    LaunchedEffect(Unit) {
+        delay(1200)
+        if (TvDisplayMonitor.isConnected.value) return@LaunchedEffect
+        val today = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+        if (prefs.getString(TV_PROMO_DAY_KEY, null) == today) return@LaunchedEffect
+        prefs.edit().putString(TV_PROMO_DAY_KEY, today).apply()
+        Haptics.tap()
+        showPromo = true
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -203,16 +236,16 @@ fun HomeScreen(
                             },
                     ) {
                         ArcadeButton(
-                            "Single Player",
-                            onClick = { Haptics.tap(); onSolo() },
-                            icon = Icons.Filled.PlayArrow,
-                            height = m.buttonHeight,
-                        )
-                        ArcadeButton(
                             "Head to Head",
                             onClick = { Haptics.tap(); onTeam() },
                             style = ArcadeStyle.Coral,
                             icon = Icons.Filled.SportsKabaddi,
+                            height = m.buttonHeight,
+                        )
+                        ArcadeButton(
+                            "Single Player",
+                            onClick = { Haptics.tap(); onSolo() },
+                            icon = Icons.Filled.PlayArrow,
                             height = m.buttonHeight,
                         )
                         Box(
@@ -255,7 +288,24 @@ fun HomeScreen(
                 .padding(top = 4.dp, end = 16.dp),
             contentAlignment = Alignment.TopEnd,
         ) {
-            TvCastButton(Modifier.graphicsLayer { alpha = featuresIn.value.coerceIn(0f, 1f) })
+            AnimatedVisibility(
+                visible = connected,
+                enter = slideInHorizontally { it } + fadeIn(),
+                exit = slideOutHorizontally { it } + fadeOut(),
+            ) {
+                TvOnTvBadge()
+            }
+        }
+
+        AnimatedVisibility(
+            visible = showPromo,
+            enter = fadeIn() + scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = 0.75f, stiffness = 220f)),
+            exit = fadeOut(),
+        ) {
+            TvStreamPromoCard(
+                onSetItUp = { showPromo = false },
+                onDismiss = { showPromo = false },
+            )
         }
     }
 }
@@ -375,16 +425,16 @@ private fun WideHome(
                         )
                     }
                     ArcadeButton(
-                        "Single Player",
-                        onClick = { Haptics.tap(); onSolo() },
-                        icon = Icons.Filled.PlayArrow,
-                        height = m.buttonHeight,
-                    )
-                    ArcadeButton(
                         "Head to Head",
                         onClick = { Haptics.tap(); onTeam() },
                         style = ArcadeStyle.Coral,
                         icon = Icons.Filled.SportsKabaddi,
+                        height = m.buttonHeight,
+                    )
+                    ArcadeButton(
+                        "Single Player",
+                        onClick = { Haptics.tap(); onSolo() },
+                        icon = Icons.Filled.PlayArrow,
                         height = m.buttonHeight,
                     )
                     Row(

@@ -87,6 +87,8 @@ struct TeamSetupView: View {
                     .buttonStyle(bothReady ? .arcadeCoral : .arcadeDisabled)
                     .disabled(!bothReady)
                     .opacity(bothReady ? 1 : 0.55)
+
+                    TVStreamRow()
                 }
                 .padding(.horizontal, 22)
                 .padding(.bottom, 30)
