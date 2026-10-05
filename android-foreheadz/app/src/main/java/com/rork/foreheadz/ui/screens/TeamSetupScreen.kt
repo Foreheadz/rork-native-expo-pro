@@ -52,7 +52,6 @@ import com.rork.foreheadz.ui.components.ArcadeStyle
 import com.rork.foreheadz.ui.components.FloatingLogo
 import com.rork.foreheadz.ui.components.homeLogoSize
 import com.rork.foreheadz.ui.components.pressable
-import com.rork.foreheadz.ui.components.StreamToTvRow
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.display
 import com.rork.foreheadz.ui.theme.hex
@@ -162,8 +161,6 @@ fun TeamSetupScreen(onBack: () -> Unit, onPlay: (String, String, Int) -> Unit) {
 
         Spacer(Modifier.height(26.dp))
         ArcadeButton("Play", onClick = { start() }, style = ArcadeStyle.Coral, icon = Icons.Filled.SportsKabaddi, enabled = bothReady)
-        Spacer(Modifier.height(12.dp))
-        StreamToTvRow()
     }
 }
 

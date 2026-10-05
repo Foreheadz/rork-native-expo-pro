@@ -2,11 +2,11 @@ package com.rork.foreheadz.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,13 +15,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.CastConnected
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -54,54 +55,51 @@ fun rememberTvConnected(): Boolean {
     return connected
 }
 
-/** Compact green "ON TV" capsule for Home, shown only while casting. Tapping opens the cast screen. */
+/** Corner cast icon for Home: opens Google Cast / Smart View and shows an ON TV badge while connected. */
 @Composable
-fun TvOnTvBadge(modifier: Modifier = Modifier) {
+fun TvCastButton(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val connected = rememberTvConnected()
-    var buzzed by remember { mutableStateOf(false) }
+    val tint by animateColorAsState(if (connected) Palette.Emerald else Color.White.copy(alpha = 0.8f), label = "castTint")
+    val fill by animateColorAsState(
+        if (connected) Palette.Emerald.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.07f),
+        label = "castFill",
+    )
+    val stroke by animateColorAsState(
+        if (connected) Palette.Emerald.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.12f),
+        label = "castStroke",
+    )
 
-    // Light buzz the first time the badge appears after a connect.
-    LaunchedEffect(connected) {
-        if (connected && !buzzed) {
-            Haptics.tap()
-            buzzed = true
-        } else if (!connected) {
-            buzzed = false
-        }
-    }
-
-    AnimatedVisibility(
-        visible = connected,
-        enter = slideInHorizontally { it } + fadeIn(),
-        exit = slideOutHorizontally { it } + fadeOut(),
-        modifier = modifier,
+    Row(
+        modifier
+            .semantics { contentDescription = if (connected) "Connected to TV. Open cast settings" else "Play on TV" }
+            .shadow(if (connected) 12.dp else 0.dp, CircleShape, ambientColor = Palette.Emerald, spotColor = Palette.Emerald)
+            .background(fill, CircleShape)
+            .border(1.dp, stroke, CircleShape)
+            .pressable {
+                Haptics.tap()
+                openCastSettings(context)
+            },
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier
-                .semantics { contentDescription = "Connected to TV. Open cast settings" }
-                .shadow(12.dp, CircleShape, ambientColor = Palette.Emerald, spotColor = Palette.Emerald)
-                .background(Palette.Emerald.copy(alpha = 0.14f), CircleShape)
-                .border(1.dp, Palette.Emerald.copy(alpha = 0.5f), CircleShape)
-                .heightIn(min = 40.dp)
-                .pressable {
-                    Haptics.tap()
-                    openCastSettings(context)
-                }
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        AnimatedVisibility(
+            visible = connected,
+            enter = expandHorizontally() + fadeIn(),
+            exit = shrinkHorizontally() + fadeOut(),
         ) {
-            Icon(
-                Icons.Filled.Tv,
-                contentDescription = null,
-                tint = Palette.Emerald,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(Modifier.width(6.dp))
             Text(
                 "ON TV",
                 style = rounded(11f, FontWeight.Black, 1.2f),
                 color = Palette.Emerald,
+                modifier = Modifier.padding(start = 14.dp),
+            )
+        }
+        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+            Icon(
+                if (connected) Icons.Filled.CastConnected else Icons.Filled.Cast,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(20.dp),
             )
         }
     }

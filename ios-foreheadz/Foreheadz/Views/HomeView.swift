@@ -26,9 +26,10 @@ struct HomeView: View {
             }
             .ignoresSafeArea(.keyboard)
             .overlay(alignment: .topTrailing) {
-                TVBadge()
+                TVCastButton()
                     .padding(.trailing, 16)
                     .padding(.top, 4)
+                    .opacity(appeared ? 1 : 0)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -94,7 +95,7 @@ struct HomeView: View {
 
                 wideButtons(m)
                     .frame(maxWidth: m.buttonColumnWidth)
-                    // Keep the column clear of the corner ON TV badge.
+                    // Keep the column clear of the corner cast icon (and its ON TV badge).
                     .padding(.top, WideHomeMetrics.castClearance)
                     .frame(maxHeight: .infinity)
                     .offset(x: appeared ? 0 : 40)
