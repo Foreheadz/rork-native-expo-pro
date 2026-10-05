@@ -75,6 +75,8 @@ struct SoloSetupView: View {
                         .disabled(!canPlay)
                         .opacity(canPlay ? 1 : 0.55)
                         .sensoryFeedback(.impact(weight: .heavy), trigger: canPlay)
+
+                    TVStreamRow()
                 }
                 .padding(.horizontal, 22)
                 .padding(.bottom, 30)

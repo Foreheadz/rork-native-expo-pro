@@ -58,7 +58,7 @@ import com.rork.foreheadz.ui.components.ArcadeStyle
 import com.rork.foreheadz.ui.components.FloatingLogo
 import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.components.StatPill
-import com.rork.foreheadz.ui.components.TvCastButton
+import com.rork.foreheadz.ui.components.TvOnTvBadge
 import com.rork.foreheadz.ui.components.pressable
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.display
@@ -255,7 +255,7 @@ fun HomeScreen(
                 .padding(top = 4.dp, end = 16.dp),
             contentAlignment = Alignment.TopEnd,
         ) {
-            TvCastButton(Modifier.graphicsLayer { alpha = featuresIn.value.coerceIn(0f, 1f) })
+            TvOnTvBadge()
         }
     }
 }
@@ -282,7 +282,7 @@ private class WideHomeMetrics(maxWidth: Dp, maxHeight: Dp) {
     val compactPills: Boolean = buttonColumnWidth < 320.dp
 
     companion object {
-        /** Room reserved above the button column for the 44dp corner cast icon. */
+        /** Room reserved above the button column for the corner ON TV badge. */
         val CAST_CLEARANCE: Dp = 44.dp
     }
 }
@@ -351,7 +351,7 @@ private fun WideHome(
                 Column(
                     Modifier
                         .width(m.buttonColumnWidth)
-                        // Keep the column clear of the corner cast icon (and its ON TV badge).
+                        // Keep the column clear of the corner ON TV badge.
                         .padding(top = WideHomeMetrics.CAST_CLEARANCE)
                         .graphicsLayer {
                             alpha = buttonsIn.coerceIn(0f, 1f)

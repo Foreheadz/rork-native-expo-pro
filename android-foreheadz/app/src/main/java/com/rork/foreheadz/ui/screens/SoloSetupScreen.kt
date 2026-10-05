@@ -44,6 +44,7 @@ import com.rork.foreheadz.ui.components.ArcadeStyle
 import com.rork.foreheadz.ui.components.FloatingLogo
 import com.rork.foreheadz.ui.components.homeLogoSize
 import com.rork.foreheadz.ui.components.pressable
+import com.rork.foreheadz.ui.components.StreamToTvRow
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.display
 import com.rork.foreheadz.ui.theme.glow
@@ -106,6 +107,8 @@ fun SoloSetupScreen(onBack: () -> Unit, onPlay: (GameMode, String) -> Unit) {
 
         Spacer(Modifier.height(26.dp))
         ArcadeButton("Play", onClick = { play() }, style = ArcadeStyle.Coral, enabled = canPlay)
+        Spacer(Modifier.height(12.dp))
+        StreamToTvRow()
     }
 }
 
