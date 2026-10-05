@@ -28,6 +28,8 @@ struct ContentView: View {
         .environment(store)
         .tint(.white)
         .preferredColorScheme(.dark)
+        .tvModeToast()
+        .onAppear { ExternalDisplayMonitor.shared.refresh() }
         .task { await AdsService.shared.initialize() }
     }
 }

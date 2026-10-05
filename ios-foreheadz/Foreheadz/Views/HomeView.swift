@@ -17,11 +17,37 @@ struct HomeView: View {
         ZStack {
             GameBackground()
             GeometryReader { geo in
+                if geo.size.width > geo.size.height {
+                    wideLayout(WideHomeMetrics(size: geo.size))
+                        .frame(width: geo.size.width, height: geo.size.height)
+                } else {
+                    portraitLayout(geo)
+                }
+            }
+            .ignoresSafeArea(.keyboard)
+            .overlay(alignment: .topTrailing) {
+                TVCastButton()
+                    .padding(.trailing, 16)
+                    .padding(.top, 4)
+                    .opacity(appeared ? 1 : 0)
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .onAppear {
+            CelebrityCatalog.shared.refresh()
+            RoundProvider.shared.prefetch()
+            withAnimation(.spring(response: 0.6, dampingFraction: 0.75).delay(0.15)) { appeared = true }
+        }
+    }
+
+    // MARK: Portrait
+
+    private func portraitLayout(_ geo: GeometryProxy) -> some View {
                 let metrics = HomeMetrics(size: geo.size)
                 // Fixed, non-scrolling layout: if the content is taller than the screen
                 // (small phones, large text), shrink it uniformly so everything fits.
                 let fit = contentHeight > 0 ? min(1, geo.size.height / contentHeight) : 1
-                VStack(spacing: 0) {
+                return VStack(spacing: 0) {
                         hero(metrics)
                             .padding(.top, metrics.topGap)
 
@@ -54,20 +80,165 @@ struct HomeView: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
                     .scaleEffect(fit, anchor: .center)
                     .frame(width: geo.size.width, height: geo.size.height)
-            }
-            .ignoresSafeArea(.keyboard)
-            .overlay(alignment: .topTrailing) {
-                TVCastButton()
-                    .padding(.trailing, 16)
-                    .padding(.top, 4)
+    }
+
+    // MARK: Landscape (TV)
+
+    /// Sideways Home for TV play: brand on the left, big buttons on the right, chips along the bottom.
+    private func wideLayout(_ m: WideHomeMetrics) -> some View {
+        VStack(spacing: m.gap) {
+            HStack(spacing: m.gap * 1.6) {
+                wideHero(m)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .opacity(appeared ? 1 : 0)
+                    .scaleEffect(appeared ? 1 : 0.94)
+
+                wideButtons(m)
+                    .frame(maxWidth: m.buttonColumnWidth)
+                    // Keep the column clear of the corner cast icon (and its ON TV badge).
+                    .padding(.top, WideHomeMetrics.castClearance)
+                    .frame(maxHeight: .infinity)
+                    .offset(x: appeared ? 0 : 40)
                     .opacity(appeared ? 1 : 0)
             }
+            .frame(maxHeight: .infinity)
+
+            wideFooter(m)
+                .opacity(appeared ? 1 : 0)
         }
-        .toolbar(.hidden, for: .navigationBar)
-        .onAppear {
-            CelebrityCatalog.shared.refresh()
-            RoundProvider.shared.prefetch()
-            withAnimation(.spring(response: 0.6, dampingFraction: 0.75).delay(0.15)) { appeared = true }
+        .padding(.horizontal, m.sidePadding)
+        .padding(.top, m.topPadding)
+        .padding(.bottom, 6)
+        .frame(maxWidth: 1200)
+    }
+
+    private func wideHero(_ m: WideHomeMetrics) -> some View {
+        VStack(spacing: 0) {
+            FloatingLogo(size: m.logoSize)
+                .frame(height: m.logoSize * 1.35)
+
+            Text("FOREHEADZ")
+                .font(Theme.display(m.titleSize))
+                .tracking(m.titleSize * 0.08)
+                .foregroundStyle(Theme.titleGradient)
+                .shadow(color: Color(hex: 0xC084FA).opacity(0.9), radius: 26)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(.top, m.gap * 0.4)
+
+            Text("★ GUESSING GAME ★")
+                .font(.system(size: m.taglineSize, weight: .black, design: .rounded))
+                .tracking(5)
+                .foregroundStyle(Theme.purple.opacity(0.8))
+                .shadow(color: Theme.purple.opacity(0.5), radius: 8)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.top, 4)
+        }
+    }
+
+    private func wideButtons(_ m: WideHomeMetrics) -> some View {
+        VStack(spacing: m.buttonSpacing) {
+            // Narrow columns (iPhone SE sideways) fall back to short pill labels.
+            ViewThatFits(in: .horizontal) {
+                widePills(compact: false)
+                widePills(compact: true)
+            }
+            .lineLimit(1)
+
+            Button {
+                Haptics.tap()
+                router.push(.soloSetup)
+            } label: {
+                Label("Single Player", systemImage: "play.fill")
+            }
+            .buttonStyle(ArcadeButtonStyle.arcadePurple.height(m.buttonHeight))
+
+            Button {
+                Haptics.tap()
+                router.push(.teamSetup)
+            } label: {
+                Label("Head to Head", systemImage: "figure.fencing")
+            }
+            .buttonStyle(ArcadeButtonStyle.arcadeCoral.height(m.buttonHeight))
+
+            HStack(spacing: m.buttonSpacing * 0.8) {
+                Button {
+                    Haptics.tap()
+                    router.push(.leaderboard)
+                } label: {
+                    Label("Leaderboard", systemImage: "list.number")
+                        .font(.system(size: 15, weight: .heavy, design: .rounded))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .foregroundStyle(.white.opacity(0.75))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: m.secondaryHeight)
+                        .background(.white.opacity(0.06), in: .rect(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.12)))
+                }
+                .buttonStyle(PressableStyle())
+
+                Button {
+                    Haptics.tap()
+                    router.push(.store)
+                } label: {
+                    Label("Store", systemImage: "cart.fill")
+                        .font(.system(size: 15, weight: .heavy, design: .rounded))
+                        .lineLimit(1)
+                        .foregroundStyle(Theme.amber)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: m.secondaryHeight)
+                        .background(Theme.amber.opacity(0.1), in: .rect(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.amber.opacity(0.3)))
+                }
+                .buttonStyle(PressableStyle())
+            }
+            .padding(.top, 4)
+        }
+    }
+
+    private func widePills(compact: Bool) -> some View {
+        HStack(spacing: 8) {
+            if store.highScore > 0 {
+                StatPill(text: compact ? "Best \(store.highScore)" : "Best: \(store.highScore) pts", icon: "trophy.fill", tint: Theme.amber)
+            }
+            StatPill(
+                text: compact ? "\(purchases.unlockedCount) / \(purchases.rosterCount)" : "\(purchases.unlockedCount) / \(purchases.rosterCount) Foreheadz",
+                icon: "person.2.fill",
+                tint: Theme.emerald
+            )
+        }
+        .fixedSize()
+    }
+
+    private func wideFooter(_ m: WideHomeMetrics) -> some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 10) {
+                ForEach(features, id: \.title) { feature in
+                    HStack(spacing: 8) {
+                        Text(feature.emoji).font(.system(size: 16))
+                        Text(feature.title)
+                            .font(.system(size: 13, weight: .heavy, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.9))
+                        Text(feature.subtitle)
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.5))
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .padding(.horizontal, 10)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: m.chipHeight)
+                    .background(.white.opacity(0.04), in: .capsule)
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.1)))
+                }
+            }
+            Text("Images are stylized artwork for entertainment. No endorsement or affiliation is implied.")
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(.white.opacity(0.25))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
     }
 
@@ -176,6 +347,49 @@ struct HomeView: View {
         }
         .offset(y: appeared ? 0 : 30)
         .opacity(appeared ? 1 : 0)
+    }
+}
+
+/// Layout values for the sideways (TV) Home, derived from the available landscape height.
+private struct WideHomeMetrics {
+    let logoSize: CGFloat
+    let titleSize: CGFloat
+    let taglineSize: CGFloat
+    let buttonHeight: CGFloat
+    let secondaryHeight: CGFloat
+    let buttonSpacing: CGFloat
+    let buttonColumnWidth: CGFloat
+    let chipHeight: CGFloat
+    let gap: CGFloat
+    let sidePadding: CGFloat
+    let topPadding: CGFloat
+
+    /// Room reserved above the button column for the 44pt corner cast icon.
+    static let castClearance: CGFloat = 44
+
+    init(size: CGSize) {
+        // ~340pt is the usable landscape height of a 6.1" iPhone; SE is ~320, iPad/Max much more.
+        let scale = min(max(size.height / 340, 0.85), 1.6)
+        chipHeight = 34 * min(scale, 1.2)
+        gap = 12 * scale
+        topPadding = 8 * scale
+        // Height left for the hero/buttons row after the footer (chips + disclaimer) and padding.
+        let rowHeight = size.height - chipHeight - 14 - gap - topPadding - 6
+        // Buttons column: pills (~30) + 2 arcade + 1 secondary + 3 gaps + lip must fit rowHeight.
+        buttonSpacing = 10 * scale
+        let available = rowHeight - 30 - buttonSpacing * 3 - 12 - Self.castClearance
+        buttonHeight = min(max(available * 0.36, 42), 76)
+        secondaryHeight = min(max(available * 0.26, 38), 60)
+        // Hero: logo (x1.35) + title + tagline must fit rowHeight.
+        logoSize = min(max(rowHeight * 0.44, 60), 200)
+        taglineSize = min(max(12 * scale, 11), 18)
+        let columnWidth = min(size.width * 0.42, 460)
+        buttonColumnWidth = columnWidth
+        let side: CGFloat = size.width > 900 ? 48 : 28
+        sidePadding = side
+        // "FOREHEADZ" in black rounded caps (with tracking) is ~7.6x its point size wide.
+        let heroWidth = min(size.width, 1200) - side * 2 - columnWidth - gap * 1.6
+        titleSize = max(min(rowHeight * 0.19, heroWidth / 7.6, 84), 26)
     }
 }
 

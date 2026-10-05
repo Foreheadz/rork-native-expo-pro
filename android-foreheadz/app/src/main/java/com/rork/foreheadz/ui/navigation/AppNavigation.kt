@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -18,6 +19,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.rork.foreheadz.model.GameMode
+import com.rork.foreheadz.ui.components.TvModeToast
 import com.rork.foreheadz.ui.screens.HomeScreen
 import com.rork.foreheadz.ui.screens.LeaderboardScreen
 import com.rork.foreheadz.ui.screens.SoloGameScreen
@@ -56,6 +58,7 @@ private fun NavHostController.home() {
 @Composable
 fun AppNavigation() {
     val nav = rememberNavController()
+    Box(Modifier.fillMaxSize()) {
     NavHost(
         navController = nav,
         startDestination = Routes.HOME,
@@ -110,5 +113,7 @@ fun AppNavigation() {
                 onHome = { nav.home() },
             )
         }
+    }
+    TvModeToast()
     }
 }

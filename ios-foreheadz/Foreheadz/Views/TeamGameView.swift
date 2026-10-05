@@ -7,6 +7,7 @@ struct TeamGameView: View {
     @State private var shake: CGFloat = 0
     @State private var isWide: Bool = false
     @State private var isBigScreenLocked: Bool = OrientationController.isLandscapeLocked
+    @State private var tvMonitor = ExternalDisplayMonitor.shared
 
     private let teamColors: [Color] = [Theme.purple, Color(hex: 0xEC4899)]
 
@@ -52,6 +53,7 @@ struct TeamGameView: View {
         .animation(.spring(response: 0.45, dampingFraction: 0.8), value: viewModel.phase)
         .animation(.spring(response: 0.5, dampingFraction: 0.85), value: isWide)
         .bigScreenSupport(isWide: $isWide)
+        .onChange(of: tvMonitor.isConnected) { _, connected in isBigScreenLocked = connected }
         .toolbar(.hidden, for: .navigationBar)
         .task { viewModel.prepare() }
         .onDisappear { viewModel.stop() }

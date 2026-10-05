@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -41,6 +43,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -111,6 +114,21 @@ fun HomeScreen(
     Box(Modifier.fillMaxSize()) {
         GameBackground()
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+            if (maxWidth > maxHeight) {
+                WideHome(
+                    m = WideHomeMetrics(maxWidth, maxHeight),
+                    highScore = highScore,
+                    unlocked = unlocked,
+                    rosterSize = roster.size,
+                    heroIn = featuresIn.value,
+                    buttonsIn = buttonsIn.value,
+                    onSolo = onSolo,
+                    onTeam = onTeam,
+                    onLeaderboard = onLeaderboard,
+                    onStore = onStore,
+                )
+                return@BoxWithConstraints
+            }
             val m = HomeMetrics(maxWidth, maxHeight)
             FitToHeight(Modifier.fillMaxSize()) {
                 Column(
@@ -242,6 +260,203 @@ fun HomeScreen(
     }
 }
 
+/** Layout values for the sideways (TV) Home, derived from the available landscape height. */
+private class WideHomeMetrics(maxWidth: Dp, maxHeight: Dp) {
+    private val scale: Float = (maxHeight.value / 340f).coerceIn(0.85f, 1.6f)
+    val chipHeight: Dp = 34.dp * scale.coerceAtMost(1.2f)
+    val gap: Dp = 12.dp * scale
+    val topPadding: Dp = 8.dp * scale
+    val buttonSpacing: Dp = 10.dp * scale
+    private val rowHeight: Dp = maxHeight - chipHeight - 16.dp - gap - topPadding - 6.dp
+    private val available: Dp = rowHeight - 32.dp - buttonSpacing * 3 - 16.dp - CAST_CLEARANCE
+    val buttonHeight: Dp = (available * 0.36f).coerceIn(42.dp, 76.dp)
+    val secondaryHeight: Dp = (available * 0.26f).coerceIn(38.dp, 60.dp)
+    val logoSize: Dp = (rowHeight * 0.42f).coerceIn(56.dp, 200.dp)
+    val taglineSize: Float = (12f * scale).coerceIn(11f, 18f)
+    val buttonColumnWidth: Dp = minOf(maxWidth * 0.42f, 460.dp)
+    val sidePadding: Dp = if (maxWidth > 900.dp) 48.dp else 28.dp
+    private val heroWidth: Dp = minOf(maxWidth, 1200.dp) - sidePadding * 2 - buttonColumnWidth - gap * 1.6f
+    /** "FOREHEADZ" in black rounded caps (with tracking) is ~7.6x its font size wide. */
+    val titleSize: Float = minOf(rowHeight.value * 0.19f, heroWidth.value / 7.6f, 84f).coerceAtLeast(24f)
+    /** Narrow button column: use short pill labels so both pills fit on one line. */
+    val compactPills: Boolean = buttonColumnWidth < 320.dp
+
+    companion object {
+        /** Room reserved above the button column for the 44dp corner cast icon. */
+        val CAST_CLEARANCE: Dp = 44.dp
+    }
+}
+
+/** Sideways Home for TV play: brand on the left, big buttons on the right, chips along the bottom. */
+@Composable
+private fun WideHome(
+    m: WideHomeMetrics,
+    highScore: Int,
+    unlocked: Int,
+    rosterSize: Int,
+    heroIn: Float,
+    buttonsIn: Float,
+    onSolo: () -> Unit,
+    onTeam: () -> Unit,
+    onLeaderboard: () -> Unit,
+    onStore: () -> Unit,
+) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier
+                .widthIn(max = 1200.dp)
+                .fillMaxSize()
+                .padding(start = m.sidePadding, end = m.sidePadding, top = m.topPadding, bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(m.gap),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(m.gap * 1.6f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .graphicsLayer {
+                            alpha = heroIn.coerceIn(0f, 1f)
+                            val s = 0.94f + 0.06f * heroIn
+                            scaleX = s
+                            scaleY = s
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Box(Modifier.height(m.logoSize * 1.35f), contentAlignment = Alignment.Center) {
+                        FloatingLogo(size = m.logoSize, modifier = Modifier.wrapContentHeight(unbounded = true))
+                    }
+                    Text(
+                        "FOREHEADZ",
+                        style = display(m.titleSize, m.titleSize * 0.08f).copy(
+                            brush = Palette.TitleGradient,
+                            shadow = glow(hex(0xC084FA, 0.9f), 26f),
+                        ),
+                        maxLines = 1,
+                        modifier = Modifier.padding(top = m.gap * 0.4f),
+                    )
+                    Text(
+                        "★ GUESSING GAME ★",
+                        style = rounded(m.taglineSize, FontWeight.Black, 5f).copy(shadow = glow(Palette.Purple.copy(alpha = 0.5f), 8f)),
+                        color = Palette.Purple.copy(alpha = 0.8f),
+                        maxLines = 1,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+
+                Column(
+                    Modifier
+                        .width(m.buttonColumnWidth)
+                        // Keep the column clear of the corner cast icon (and its ON TV badge).
+                        .padding(top = WideHomeMetrics.CAST_CLEARANCE)
+                        .graphicsLayer {
+                            alpha = buttonsIn.coerceIn(0f, 1f)
+                            translationX = (1 - buttonsIn) * 40.dp.toPx()
+                        },
+                    verticalArrangement = Arrangement.spacedBy(m.buttonSpacing),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (highScore > 0) {
+                            StatPill(
+                                if (m.compactPills) "Best $highScore" else "Best: $highScore pts",
+                                icon = Icons.Filled.EmojiEvents,
+                                tint = Palette.Amber,
+                            )
+                        }
+                        StatPill(
+                            if (m.compactPills) "$unlocked / $rosterSize" else "$unlocked / $rosterSize Foreheadz",
+                            icon = Icons.Filled.Groups,
+                            tint = Palette.Emerald,
+                        )
+                    }
+                    ArcadeButton(
+                        "Single Player",
+                        onClick = { Haptics.tap(); onSolo() },
+                        icon = Icons.Filled.PlayArrow,
+                        height = m.buttonHeight,
+                    )
+                    ArcadeButton(
+                        "Head to Head",
+                        onClick = { Haptics.tap(); onTeam() },
+                        style = ArcadeStyle.Coral,
+                        icon = Icons.Filled.SportsKabaddi,
+                        height = m.buttonHeight,
+                    )
+                    Row(
+                        Modifier.padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(m.buttonSpacing * 0.8f),
+                    ) {
+                        SecondaryButton(
+                            text = "Leaderboard",
+                            icon = Icons.Filled.Leaderboard,
+                            tint = Color.White,
+                            height = m.secondaryHeight,
+                            scale = 1f,
+                            modifier = Modifier.weight(1f),
+                        ) { Haptics.tap(); onLeaderboard() }
+                        SecondaryButton(
+                            text = "Store",
+                            icon = Icons.Filled.ShoppingCart,
+                            tint = Palette.Amber,
+                            height = m.secondaryHeight,
+                            scale = 1f,
+                            modifier = Modifier.weight(1f),
+                        ) { Haptics.tap(); onStore() }
+                    }
+                }
+            }
+
+            Column(
+                Modifier.fillMaxWidth().graphicsLayer { alpha = heroIn.coerceIn(0f, 1f) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    homeFeatures.forEach { feature ->
+                        FeatureChip(feature, Modifier.weight(1f).height(m.chipHeight))
+                    }
+                }
+                Text(
+                    "Images are stylized artwork for entertainment. No endorsement or affiliation is implied.",
+                    style = rounded(9f, FontWeight.Medium),
+                    color = Color.White.copy(alpha = 0.25f),
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeatureChip(feature: Feature, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .background(Color.White.copy(alpha = 0.04f), CircleShape)
+            .border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape)
+            .padding(horizontal = 10.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(feature.emoji, style = rounded(15f))
+        Spacer(Modifier.width(8.dp))
+        Text(feature.title, style = rounded(13f, FontWeight.ExtraBold), color = Color.White.copy(alpha = 0.9f), maxLines = 1)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            feature.subtitle,
+            style = rounded(12f, FontWeight.SemiBold),
+            color = Color.White.copy(alpha = 0.5f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 /**
  * Static, non-scrolling container: measures its content at natural height and,
  * if that's taller than the screen, shrinks it uniformly so everything fits.
@@ -289,12 +504,20 @@ private fun FeatureTile(feature: Feature, scale: Float, modifier: Modifier = Mod
 }
 
 @Composable
-private fun SecondaryButton(text: String, icon: ImageVector, tint: Color, height: Dp, scale: Float, onClick: () -> Unit) {
+private fun SecondaryButton(
+    text: String,
+    icon: ImageVector,
+    tint: Color,
+    height: Dp,
+    scale: Float,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val shape = RoundedCornerShape(16.dp)
     val isAmber = tint == Palette.Amber
     val content = if (isAmber) Palette.Amber else Color.White.copy(alpha = 0.75f)
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(height)
             .pressable(onClick = onClick)
@@ -305,6 +528,6 @@ private fun SecondaryButton(text: String, icon: ImageVector, tint: Color, height
     ) {
         Icon(icon, null, tint = content, modifier = Modifier.size(18.dp))
         Spacer(Modifier.size(8.dp))
-        Text(text, style = rounded(15f * scale, FontWeight.ExtraBold), color = content)
+        Text(text, style = rounded(15f * scale, FontWeight.ExtraBold), color = content, maxLines = 1)
     }
 }

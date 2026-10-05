@@ -7,6 +7,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.rork.foreheadz.services.ActivityHolder
+import com.rork.foreheadz.services.OrientationController
+import com.rork.foreheadz.services.TvDisplayMonitor
 import com.rork.foreheadz.ui.navigation.AppNavigation
 import com.rork.foreheadz.ui.theme.AppTheme
 
@@ -18,6 +20,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         ActivityHolder.set(this)
+        OrientationController.reapply()
         setContent {
             AppTheme {
                 AppNavigation()
@@ -28,6 +31,9 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         ActivityHolder.set(this)
+        TvDisplayMonitor.refresh()
+        TvDisplayMonitor.applyKeepAwake(this)
+        OrientationController.reapply()
     }
 
     override fun onDestroy() {

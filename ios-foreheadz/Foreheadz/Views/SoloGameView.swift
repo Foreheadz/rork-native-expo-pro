@@ -8,6 +8,7 @@ struct SoloGameView: View {
     @State private var confirmQuit: Bool = false
     @State private var isWide: Bool = false
     @State private var isBigScreenLocked: Bool = OrientationController.isLandscapeLocked
+    @State private var tvMonitor = ExternalDisplayMonitor.shared
 
     init(mode: GameMode, playerName: String) {
         _viewModel = State(initialValue: SoloGameViewModel(mode: mode, playerName: playerName))
@@ -66,6 +67,7 @@ struct SoloGameView: View {
         .animation(.spring(response: 0.45, dampingFraction: 0.8), value: viewModel.phase)
         .animation(.spring(response: 0.5, dampingFraction: 0.85), value: isWide)
         .bigScreenSupport(isWide: $isWide)
+        .onChange(of: tvMonitor.isConnected) { _, connected in isBigScreenLocked = connected }
         .toolbar(.hidden, for: .navigationBar)
         .task { viewModel.start(store: store) }
         .onDisappear { viewModel.stop() }

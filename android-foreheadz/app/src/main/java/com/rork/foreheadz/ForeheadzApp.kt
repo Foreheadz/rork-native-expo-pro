@@ -9,6 +9,7 @@ import com.rork.foreheadz.services.RotationStore
 import com.rork.foreheadz.services.ScoreStore
 import com.rork.foreheadz.services.SoundEngine
 import com.rork.foreheadz.services.StoreService
+import com.rork.foreheadz.services.TvDisplayMonitor
 
 class ForeheadzApp : Application() {
     override fun onCreate() {
@@ -21,5 +22,6 @@ class ForeheadzApp : Application() {
         SoundEngine.init(this)
         StoreService.start(this)
         AdsService.initialize(this)
+        TvDisplayMonitor.init(this)
     }
 }

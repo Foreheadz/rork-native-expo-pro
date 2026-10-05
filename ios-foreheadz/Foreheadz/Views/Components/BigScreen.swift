@@ -94,8 +94,12 @@ struct BigScreenSupport: ViewModifier {
             }
             .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
             .onDisappear {
-                UIApplication.shared.isIdleTimerDisabled = false
-                if OrientationController.isLandscapeLocked { OrientationController.setLandscape(false) }
+                // While a TV is connected the whole app stays landscape and awake.
+                let tvConnected = ExternalDisplayMonitor.shared.isConnected
+                UIApplication.shared.isIdleTimerDisabled = tvConnected
+                if OrientationController.isLandscapeLocked != tvConnected {
+                    OrientationController.setLandscape(tvConnected)
+                }
             }
     }
 }

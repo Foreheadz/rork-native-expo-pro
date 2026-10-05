@@ -1,29 +1,32 @@
 package com.rork.foreheadz.ui.components
 
-import android.content.Context
-import android.hardware.display.DisplayManager
-import android.media.MediaRouter
-import android.view.Display
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.CastConnected
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,56 +41,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rork.foreheadz.services.Haptics
+import com.rork.foreheadz.services.TvDisplayMonitor
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.rounded
+import kotlinx.coroutines.delay
 
-/**
- * True while the phone is casting or mirroring to a TV: Google Cast screen-cast, Miracast/Smart View,
- * or a wired display all show up as an extra presentation display or a live-video route.
- */
+/** True while the phone is casting or mirroring to a TV (see [TvDisplayMonitor]). */
 @Composable
 fun rememberTvConnected(): Boolean {
-    val context = LocalContext.current
-    var connected by remember { mutableStateOf(isTvConnected(context)) }
-    DisposableEffect(context) {
-        val displays = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
-        @Suppress("DEPRECATION")
-        val router = context.getSystemService(Context.MEDIA_ROUTER_SERVICE) as? MediaRouter
-        val update = { connected = isTvConnected(context) }
-        val displayListener = object : DisplayManager.DisplayListener {
-            override fun onDisplayAdded(displayId: Int) = update()
-            override fun onDisplayRemoved(displayId: Int) = update()
-            override fun onDisplayChanged(displayId: Int) = update()
-        }
-        @Suppress("DEPRECATION")
-        val routeCallback = object : MediaRouter.SimpleCallback() {
-            override fun onRouteSelected(router: MediaRouter?, type: Int, info: MediaRouter.RouteInfo?) = update()
-            override fun onRouteUnselected(router: MediaRouter?, type: Int, info: MediaRouter.RouteInfo?) = update()
-            override fun onRoutePresentationDisplayChanged(router: MediaRouter?, info: MediaRouter.RouteInfo?) = update()
-        }
-        displays?.registerDisplayListener(displayListener, null)
-        router?.addCallback(MediaRouter.ROUTE_TYPE_LIVE_VIDEO, routeCallback)
-        update()
-        onDispose {
-            displays?.unregisterDisplayListener(displayListener)
-            router?.removeCallback(routeCallback)
-        }
-    }
+    val connected by TvDisplayMonitor.isConnected.collectAsStateWithLifecycle()
     return connected
-}
-
-private fun isTvConnected(context: Context): Boolean {
-    val displays = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
-    val hasPresentation = displays
-        ?.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
-        ?.any { it.displayId != Display.DEFAULT_DISPLAY } == true
-    @Suppress("DEPRECATION")
-    val router = context.getSystemService(Context.MEDIA_ROUTER_SERVICE) as? MediaRouter
-    @Suppress("DEPRECATION")
-    val liveRoute = router?.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_VIDEO)
-    val routedToScreen = liveRoute?.presentationDisplay != null
-    return hasPresentation || routedToScreen
 }
 
 /** Corner cast icon for Home: opens Google Cast / Smart View and shows an ON TV badge while connected. */
@@ -104,8 +69,6 @@ fun TvCastButton(modifier: Modifier = Modifier) {
         if (connected) Palette.Emerald.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.12f),
         label = "castStroke",
     )
-
-    LaunchedEffect(connected) { if (connected) Haptics.success() }
 
     Row(
         modifier
@@ -138,6 +101,51 @@ fun TvCastButton(modifier: Modifier = Modifier) {
                 tint = tint,
                 modifier = Modifier.size(20.dp),
             )
+        }
+    }
+}
+
+/** App-wide "Switched to TV mode" pill that slides in from the top each time a TV connects. */
+@Composable
+fun TvModeToast() {
+    val connectCount by TvDisplayMonitor.connectCount.collectAsStateWithLifecycle()
+    val connected by TvDisplayMonitor.isConnected.collectAsStateWithLifecycle()
+    val deviceName by TvDisplayMonitor.deviceName.collectAsStateWithLifecycle()
+    var visible by remember { mutableStateOf(false) }
+
+    LaunchedEffect(connectCount) {
+        if (connectCount == 0) return@LaunchedEffect
+        Haptics.success()
+        delay(500)
+        visible = true
+        delay(3500)
+        visible = false
+    }
+    LaunchedEffect(connected) { if (!connected) visible = false }
+
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
+        AnimatedVisibility(
+            visible,
+            enter = slideInVertically { -it } + fadeIn(),
+            exit = slideOutVertically { -it } + fadeOut(),
+        ) {
+            Row(
+                Modifier
+                    .shadow(16.dp, CircleShape, ambientColor = Palette.Emerald, spotColor = Palette.Emerald)
+                    .background(Palette.IndigoNight.copy(alpha = 0.95f), CircleShape)
+                    .border(1.dp, Palette.Emerald.copy(alpha = 0.5f), CircleShape)
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Tv, null, tint = Palette.Emerald, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text("SWITCHED TO TV MODE", style = rounded(11f, FontWeight.Black, 1.4f), color = Palette.Emerald)
+                    deviceName?.let {
+                        Text(it, style = rounded(13f, FontWeight.Bold), color = Color.White.copy(alpha = 0.85f), maxLines = 1)
+                    }
+                }
+            }
         }
     }
 }
