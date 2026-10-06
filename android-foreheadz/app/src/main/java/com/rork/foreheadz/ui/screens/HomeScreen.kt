@@ -255,20 +255,25 @@ fun HomeScreen(
                                 .height(1.dp)
                                 .background(Color.White.copy(alpha = 0.08f)),
                         )
-                        SecondaryButton(
-                            text = "Leaderboard",
-                            icon = Icons.Filled.Leaderboard,
-                            tint = Color.White,
-                            height = m.buttonHeight * 0.86f,
-                            scale = m.scale,
-                        ) { Haptics.tap(); onLeaderboard() }
-                        SecondaryButton(
-                            text = "Store",
-                            icon = Icons.Filled.ShoppingCart,
-                            tint = Palette.Amber,
-                            height = m.buttonHeight * 0.86f,
-                            scale = m.scale,
-                        ) { Haptics.tap(); onStore() }
+                        // Leaderboard + Store share a row so the column stays compact.
+                        Row(horizontalArrangement = Arrangement.spacedBy(m.buttonSpacing * 0.6f)) {
+                            SecondaryButton(
+                                text = "Leaderboard",
+                                icon = Icons.Filled.Leaderboard,
+                                tint = Color.White,
+                                height = m.buttonHeight * 0.86f,
+                                scale = m.scale,
+                                modifier = Modifier.weight(1f),
+                            ) { Haptics.tap(); onLeaderboard() }
+                            SecondaryButton(
+                                text = "Store",
+                                icon = Icons.Filled.ShoppingCart,
+                                tint = Palette.Amber,
+                                height = m.buttonHeight * 0.86f,
+                                scale = m.scale,
+                                modifier = Modifier.weight(1f),
+                            ) { Haptics.tap(); onStore() }
+                        }
                     }
 
                     Text(

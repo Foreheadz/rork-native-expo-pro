@@ -351,33 +351,40 @@ struct HomeView: View {
                 .frame(height: 1)
                 .padding(.vertical, metrics.buttonSpacing * 0.35)
 
-            Button {
-                Haptics.tap()
-                router.push(.leaderboard)
-            } label: {
-                Label("Leaderboard", systemImage: "list.number")
-                    .font(.system(size: 15 * metrics.scale, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.75))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: metrics.buttonHeight * 0.86)
-                    .background(.white.opacity(0.06), in: .rect(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.12)))
-            }
-            .buttonStyle(PressableStyle())
+            // Leaderboard + Store share a row so the column stays compact.
+            HStack(spacing: metrics.buttonSpacing * 0.6) {
+                Button {
+                    Haptics.tap()
+                    router.push(.leaderboard)
+                } label: {
+                    Label("Leaderboard", systemImage: "list.number")
+                        .font(.system(size: 15 * metrics.scale, weight: .heavy, design: .rounded))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .foregroundStyle(.white.opacity(0.75))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: metrics.buttonHeight * 0.86)
+                        .background(.white.opacity(0.06), in: .rect(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.12)))
+                }
+                .buttonStyle(PressableStyle())
 
-            Button {
-                Haptics.tap()
-                router.push(.store)
-            } label: {
-                Label("Store", systemImage: "cart.fill")
-                    .font(.system(size: 15 * metrics.scale, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Theme.amber)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: metrics.buttonHeight * 0.86)
-                    .background(Theme.amber.opacity(0.1), in: .rect(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.amber.opacity(0.3)))
+                Button {
+                    Haptics.tap()
+                    router.push(.store)
+                } label: {
+                    Label("Store", systemImage: "cart.fill")
+                        .font(.system(size: 15 * metrics.scale, weight: .heavy, design: .rounded))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .foregroundStyle(Theme.amber)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: metrics.buttonHeight * 0.86)
+                        .background(Theme.amber.opacity(0.1), in: .rect(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.amber.opacity(0.3)))
+                }
+                .buttonStyle(PressableStyle())
             }
-            .buttonStyle(PressableStyle())
         }
         .offset(y: appeared ? 0 : 30)
         .opacity(appeared ? 1 : 0)
