@@ -190,11 +190,11 @@ fun HomeScreen(
 
                     DailyChallengeButton(
                         onPlay = onDaily,
-                        height = m.featureHeight * 0.6f,
-                        scale = m.scale,
+                        height = m.featureHeight * 0.3f,
+                        mini = true,
                         modifier = Modifier
                             .padding(top = m.sectionGap)
-                            .fillMaxWidth()
+                            .fillMaxWidth(0.5f)
                             .graphicsLayer {
                                 alpha = featuresIn.value.coerceIn(0f, 1f)
                                 val s = 0.94f + 0.06f * featuresIn.value

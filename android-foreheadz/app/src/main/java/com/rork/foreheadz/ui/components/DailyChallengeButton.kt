@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -60,7 +61,8 @@ private val mutedGoldBrush = Brush.verticalGradient(listOf(hex(0xFBBF24, 0.45f),
 
 /**
  * The one gold element on Home: today's Daily Challenge. [compact] renders the
- * single-line chip used in the sideways (TV) footer.
+ * full-width chip used in the sideways (TV) footer; [mini] renders the small
+ * half-width pill used in portrait.
  */
 @Composable
 fun DailyChallengeButton(
@@ -69,6 +71,7 @@ fun DailyChallengeButton(
     height: Dp = 108.dp,
     scale: Float = 1f,
     compact: Boolean = false,
+    mini: Boolean = false,
 ) {
     val state by DailyChallengeService.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -91,17 +94,21 @@ fun DailyChallengeButton(
         Unit
     }
 
-    val shape = if (compact) RoundedCornerShape(50) else RoundedCornerShape(14.dp)
+    val shape = if (compact || mini) RoundedCornerShape(50) else RoundedCornerShape(14.dp)
     val shine by rememberInfiniteTransition(label = "shine").animateFloat(
         -0.9f, 1.4f, infiniteRepeatable(tween(2800, easing = LinearEasing)), label = "shine",
     )
     val played = state.hasPlayedToday
-    val titleSize = if (compact) 13f else (17f * scale).coerceAtLeast(15f)
+    val titleSize = when {
+        compact -> 13f
+        mini -> 12f
+        else -> (17f * scale).coerceAtLeast(15f)
+    }
 
     Row(
         modifier = modifier
             .height(height)
-            .shadow(if (played) 6.dp else 12.dp, shape, ambientColor = Palette.Amber, spotColor = Palette.Amber)
+            .shadow(if (played) 6.dp else if (mini) 8.dp else 12.dp, shape, ambientColor = Palette.Amber, spotColor = Palette.Amber)
             .clip(shape)
             .drawWithContent {
                 drawContent()
@@ -124,7 +131,7 @@ fun DailyChallengeButton(
                 Haptics.thump()
                 onPlay()
             }
-            .padding(horizontal = if (compact) 14.dp else 14.dp),
+            .padding(horizontal = if (mini) 12.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
@@ -133,12 +140,26 @@ fun DailyChallengeButton(
         ) {
             Text(
                 "DAILY CHALLENGE",
-                style = display(titleSize, 2f),
+                style = display(titleSize, if (compact || mini) 1.5f else 2f),
                 color = Color.White,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
 
-            if (played) {
+            if (mini) {
+                if (played) {
+                    val result = state.todayResult
+                    if (result != null) {
+                        Text(
+                            if (result.correct) "✓ ${result.points} pts" else "✗ Missed",
+                            style = rounded(11f, FontWeight.ExtraBold),
+                            color = Color.White.copy(alpha = 0.95f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            } else if (played) {
                 val result = state.todayResult
                 if (result != null) {
                     Text(
@@ -170,7 +191,7 @@ fun DailyChallengeButton(
             }
         }
 
-        BellIcon(enabled = state.remindersEnabled, compact = compact, onToggle = onToggleReminders)
+        BellIcon(enabled = state.remindersEnabled, compact = compact, mini = mini, onToggle = onToggleReminders)
     }
 }
 
@@ -192,10 +213,10 @@ private fun CountdownText(compact: Boolean) {
 }
 
 @Composable
-private fun BellIcon(enabled: Boolean, compact: Boolean, onToggle: () -> Unit) {
+private fun BellIcon(enabled: Boolean, compact: Boolean, mini: Boolean, onToggle: () -> Unit) {
     Box(
         Modifier
-            .size(if (compact) 32.dp else 38.dp)
+            .size(if (mini) 24.dp else if (compact) 32.dp else 38.dp)
             .background(Color.Black.copy(alpha = 0.18f), CircleShape)
             .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
             .pressable(onClick = onToggle),
@@ -205,7 +226,7 @@ private fun BellIcon(enabled: Boolean, compact: Boolean, onToggle: () -> Unit) {
             if (enabled) Icons.Filled.NotificationsActive else Icons.Filled.NotificationsOff,
             contentDescription = if (enabled) "Daily reminders on" else "Daily reminders off",
             tint = Color.White.copy(alpha = if (enabled) 1f else 0.6f),
-            modifier = Modifier.size(if (compact) 15.dp else 16.dp),
+            modifier = Modifier.size(if (mini) 12.dp else if (compact) 15.dp else 16.dp),
         )
     }
 }

@@ -90,7 +90,8 @@ struct HomeView: View {
                         hero(metrics)
                             .padding(.top, metrics.topGap)
 
-                        DailyChallengeButton(height: metrics.featureHeight * 0.6, scale: metrics.scale)
+                        DailyChallengeButton(height: metrics.featureHeight * 0.3, mini: true)
+                            .frame(maxWidth: (min(geo.size.width, 480) - metrics.horizontalPadding * 2) * 0.5)
                             .padding(.top, metrics.sectionGap)
 
                         if store.highScore > 0 {

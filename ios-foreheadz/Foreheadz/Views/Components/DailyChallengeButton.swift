@@ -1,18 +1,20 @@
 import SwiftUI
 
 /// The one gold element on Home: today's Daily Challenge.
-/// Portrait shows a full card; the compact variant sits in the sideways (TV) footer.
+/// Portrait shows a small half-width pill; [compact] is the full-width chip
+/// in the sideways (TV) footer.
 struct DailyChallengeButton: View {
     @Environment(Router.self) private var router
     @State private var service = DailyChallengeService.shared
     var height: CGFloat
     var scale: CGFloat = 1
     var compact: Bool = false
+    var mini: Bool = false
 
     @State private var shine: Bool = false
 
     var body: some View {
-        if compact {
+        if compact || mini {
             chip
         } else {
             card
@@ -109,25 +111,25 @@ struct DailyChallengeButton: View {
 
     private var chip: some View {
         Button(action: open) {
-            HStack(spacing: 10) {
+            HStack(spacing: mini ? 8 : 10) {
                 Text("⚡")
-                    .font(.system(size: 15))
+                    .font(.system(size: mini ? 12 : 15))
                 Text("DAILY CHALLENGE")
-                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .font(.system(size: mini ? 12 : 13, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(mini ? 0.6 : 0.7)
 
                 if service.hasPlayedToday, let result = service.todayResult {
                     Image(systemName: result.correct ? "checkmark.circle.fill" : "xmark.circle.fill")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: mini ? 11 : 13, weight: .bold))
                         .foregroundStyle(.white.opacity(0.9))
-                    Text(result.correct ? "\(result.points) pts" : "Missed it")
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    Text(result.correct ? "\(result.points) pts" : (mini ? "Missed" : "Missed it"))
+                        .font(.system(size: mini ? 11 : 12, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.85))
                         .lineLimit(1)
-                } else {
+                } else if !mini {
                     Text("Daily #\(service.dailyNumber) · 5s · one try")
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.85))
@@ -138,7 +140,7 @@ struct DailyChallengeButton: View {
                 Spacer(minLength: 4)
                 bell
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, mini ? 12 : 14)
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .background {
@@ -173,9 +175,9 @@ struct DailyChallengeButton: View {
             service.toggleReminders()
         } label: {
             Image(systemName: service.remindersEnabled ? "bell.fill" : "bell.slash.fill")
-                .font(.system(size: compact ? 13 : 14, weight: .bold))
+                .font(.system(size: mini ? 11 : (compact ? 13 : 14), weight: .bold))
                 .foregroundStyle(.white.opacity(service.remindersEnabled ? 1 : 0.6))
-                .frame(width: compact ? 32 : 38, height: compact ? 32 : 38)
+                .frame(width: mini ? 24 : (compact ? 32 : 38), height: mini ? 24 : (compact ? 32 : 38))
                 .background(.black.opacity(0.18), in: .circle)
                 .overlay(Circle().strokeBorder(.white.opacity(0.25)))
         }
