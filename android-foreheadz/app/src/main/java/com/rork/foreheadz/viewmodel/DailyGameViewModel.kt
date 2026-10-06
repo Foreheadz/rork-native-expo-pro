@@ -46,7 +46,6 @@ class DailyGameViewModel : ViewModel() {
 
     private var timerJob: Job? = null
     private var questionStartNanos = 0L
-    private var revealedPortrait: Portrait? = null
 
     val totalTime: Int get() = DailyChallengeService.ROUND_SECONDS
 
@@ -68,7 +67,6 @@ class DailyGameViewModel : ViewModel() {
     fun isUrgent(s: DailyUiState): Boolean = s.phase == DailyPhase.Playing && s.timeLeft <= 2 && s.timeLeft > 0
     fun showVignette(s: DailyUiState): Boolean = s.phase == DailyPhase.Playing && s.timeLeft <= 2
     fun mood(s: DailyUiState): BackgroundMood = BackgroundMood.from(isUrgent(s), 0)
-    fun revealedPortrait(): Portrait? = revealedPortrait
 
     fun stop() {
         timerJob?.cancel()
@@ -122,7 +120,6 @@ class DailyGameViewModel : ViewModel() {
         viewModelScope.launch {
             delay(1100)
             DailyChallengeService.record(puzzle, correct, points, seconds)
-            revealedPortrait = PortraitService.portrait(puzzle.celebrity)?.let { Portrait(it.image, 1.0, it.blurred) }
             _state.update {
                 it.copy(
                     phase = DailyPhase.Result,

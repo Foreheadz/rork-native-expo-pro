@@ -138,11 +138,17 @@ fun DailyGameScreen(onHome: () -> Unit) {
                 val result = s.result
                 val puzzle = s.puzzle
                 if (result != null && puzzle != null) {
-                    DailyResultContent(
-                        result = result,
-                        portrait = vm.revealedPortrait(),
-                        onHome = onHome,
-                    )
+                    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) {
+                            CircleIconButton(onClick = onHome, back = true)
+                        }
+                        DailyResultContent(
+                            result = result,
+                            portrait = s.round?.portrait,
+                            look = puzzle.look,
+                            onHome = onHome,
+                        )
+                    }
                 }
             } else {
                 Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
@@ -184,22 +190,21 @@ fun DailyResultScreen(onHome: () -> Unit) {
     val daily by DailyChallengeService.state.collectAsStateWithLifecycle()
     val result = daily.todayResult
     var portrait by remember { mutableStateOf<Portrait?>(null) }
+    var look by remember { mutableStateOf(ForeheadLook.Blurred) }
 
     LaunchedEffect(result?.dayKey) {
         if (result != null && portrait == null) {
             val celebrity = CelebrityCatalog.celebrities.value.firstOrNull { it.id == result.celebrityId }
-            portrait = celebrity
-                ?.let { PortraitService.portrait(it) }
-                ?.let { Portrait(it.image, 1.0, it.blurred) }
+            portrait = celebrity?.let { PortraitService.portrait(it) }
+            look = DailyChallengeService.makePuzzle()?.look ?: ForeheadLook.Blurred
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        GameBackground()
+    ScreenScaffold(onBack = onHome, maxContentWidth = 480.dp, horizontalPadding = 24.dp) {
         if (result != null) {
-            DailyResultContent(result = result, portrait = portrait, onHome = onHome)
+            DailyResultContent(result = result, portrait = portrait, look = look, onHome = onHome)
         } else {
-            Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
                     "No Daily played yet today.",
                     style = rounded(15f, FontWeight.Bold),
@@ -344,9 +349,9 @@ private fun DailyHeader(vm: DailyGameViewModel, s: DailyUiState, onQuit: () -> U
     }
 }
 
-/** Daily result: verdict, the face revealed, points, Share and the next-noon countdown. */
+/** Daily result: verdict, the face still hidden with its name, points, Share and the next-noon countdown. */
 @Composable
-private fun DailyResultContent(result: DailyResult, portrait: Portrait?, onHome: () -> Unit) {
+private fun DailyResultContent(result: DailyResult, portrait: Portrait?, look: ForeheadLook, onHome: () -> Unit) {
     val context = LocalContext.current
     var countdown by remember { mutableStateOf(DailyChallengeService.countdownText()) }
     LaunchedEffect(Unit) {
@@ -386,6 +391,7 @@ private fun DailyResultContent(result: DailyResult, portrait: Portrait?, onHome:
 
             ForeheadCard(
                 portrait = portrait,
+                look = look,
                 isLoading = portrait == null,
                 label = if (result.correct) result.celebrityName else "IT WAS… ${result.celebrityName}",
                 modifier = Modifier.widthIn(max = 240.dp).fillMaxWidth(0.62f),

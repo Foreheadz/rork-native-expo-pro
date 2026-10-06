@@ -15,7 +15,6 @@ final class DailyGameViewModel {
     private(set) var selectedOption: String?
     private(set) var confettiTrigger: Int = 0
     private(set) var result: DailyResult?
-    private(set) var revealedPortrait: Portrait?
     var flash: AnswerFlash?
 
     private var timerTask: Task<Void, Never>?
@@ -108,17 +107,7 @@ final class DailyGameViewModel {
             self.flash = nil
             DailyChallengeService.shared.record(puzzle: puzzle, correct: correct, points: points, seconds: seconds)
             self.result = DailyChallengeService.shared.todayResult
-            self.loadRevealedPortrait(for: puzzle.celebrity)
             self.phase = .result
-        }
-    }
-
-    /// Full (unmasked) portrait for the result reveal.
-    private func loadRevealedPortrait(for celebrity: Celebrity) {
-        Task { [weak self] in
-            let portrait = await PortraitService.shared.portrait(for: celebrity)
-            guard let self, let portrait else { return }
-            self.revealedPortrait = Portrait(image: portrait.image, visibleFraction: 1.0)
         }
     }
 

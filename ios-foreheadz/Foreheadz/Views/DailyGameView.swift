@@ -17,7 +17,7 @@ struct DailyGameView: View {
 
             if viewModel.phase == .result {
                 if let result = viewModel.result, let puzzle = viewModel.puzzle {
-                    DailyResultView(result: result, celebrity: puzzle.celebrity, portrait: viewModel.revealedPortrait)
+                    DailyResultView(result: result, celebrity: puzzle.celebrity, look: puzzle.look)
                         .transition(.scale(scale: 0.94).combined(with: .opacity))
                 }
             } else if isWide {
@@ -41,7 +41,9 @@ struct DailyGameView: View {
         .animation(.spring(response: 0.5, dampingFraction: 0.85), value: isWide)
         .bigScreenSupport(isWide: $isWide)
         .onChange(of: tvMonitor.isConnected) { _, connected in isBigScreenLocked = connected }
-        .toolbar(.hidden, for: .navigationBar)
+        .toolbar(viewModel.phase == .result ? .visible : .hidden, for: .navigationBar)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .task { viewModel.start() }
         .onDisappear { viewModel.abandon() }
         .onChange(of: viewModel.timeLeft) { _, _ in
@@ -200,6 +202,7 @@ struct DailyGameView: View {
 struct DailyResultRouteView: View {
     @Environment(Router.self) private var router
     @State private var service = DailyChallengeService.shared
+    @State private var look: ForeheadLook = .blurred
 
     var body: some View {
         ZStack {
@@ -207,7 +210,8 @@ struct DailyResultRouteView: View {
             if let result = service.todayResult {
                 DailyResultView(
                     result: result,
-                    celebrity: CelebrityCatalog.shared.celebrities.first { $0.id == result.celebrityID }
+                    celebrity: CelebrityCatalog.shared.celebrities.first { $0.id == result.celebrityID },
+                    look: look
                 )
             } else {
                 Text("No Daily played yet today.")
@@ -215,25 +219,29 @@ struct DailyResultRouteView: View {
                     .foregroundStyle(.white.opacity(0.6))
             }
         }
-        .toolbar(.hidden, for: .navigationBar)
-        .onAppear { service.revalidate() }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .onAppear {
+            service.revalidate()
+            look = DailyChallengeService.shared.makePuzzle()?.look ?? .blurred
+        }
     }
 }
 
-/// Daily result: verdict, the face revealed, points, Share and the next-noon countdown.
+/// Daily result: verdict, the face still hidden with its name, points, Share and the next-noon countdown.
 struct DailyResultView: View {
     @Environment(Router.self) private var router
     let result: DailyResult
     let celebrity: Celebrity?
-    var portrait: Portrait?
+    var look: ForeheadLook = .blurred
 
     @State private var loadedPortrait: Portrait?
     @State private var appeared: Bool = false
 
     private var revealCard: some View {
         ForeheadCard(
-            portrait: portrait ?? loadedPortrait,
-            look: .original,
+            portrait: loadedPortrait,
+            look: look,
             label: result.correct ? result.celebrityName : "IT WAS… \(result.celebrityName)"
         )
         .frame(maxWidth: 240)
@@ -314,9 +322,8 @@ struct DailyResultView: View {
             if !result.correct { Haptics.warning() }
         }
         .task {
-            guard portrait == nil, loadedPortrait == nil, let celebrity else { return }
-            let loaded = await PortraitService.shared.portrait(for: celebrity)
-            loadedPortrait = loaded.map { Portrait(image: $0.image, visibleFraction: 1.0) }
+            guard loadedPortrait == nil, let celebrity else { return }
+            loadedPortrait = await PortraitService.shared.portrait(for: celebrity)
         }
     }
 }
