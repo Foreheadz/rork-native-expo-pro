@@ -190,7 +190,7 @@ fun HomeScreen(
 
                     DailyChallengeButton(
                         onPlay = onDaily,
-                        height = m.featureHeight,
+                        height = m.featureHeight * 0.72f,
                         scale = m.scale,
                         modifier = Modifier
                             .padding(top = m.sectionGap)
@@ -465,7 +465,7 @@ private fun WideHome(
             ) {
                 DailyChallengeButton(
                     onPlay = onDaily,
-                    height = m.chipHeight * 1.35f,
+                    height = m.chipHeight * 1.2f,
                     compact = true,
                     modifier = Modifier.fillMaxWidth(),
                 )

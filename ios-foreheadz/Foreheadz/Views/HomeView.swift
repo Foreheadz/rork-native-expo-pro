@@ -90,7 +90,7 @@ struct HomeView: View {
                         hero(metrics)
                             .padding(.top, metrics.topGap)
 
-                        DailyChallengeButton(height: metrics.featureHeight, scale: metrics.scale)
+                        DailyChallengeButton(height: metrics.featureHeight * 0.72, scale: metrics.scale)
                             .padding(.top, metrics.sectionGap)
 
                         if store.highScore > 0 {
@@ -253,7 +253,7 @@ struct HomeView: View {
 
     private func wideFooter(_ m: WideHomeMetrics) -> some View {
         VStack(spacing: 4) {
-            DailyChallengeButton(height: m.chipHeight * 1.35, compact: true)
+            DailyChallengeButton(height: m.chipHeight * 1.2, compact: true)
             Text("Images are stylized artwork for entertainment. No endorsement or affiliation is implied.")
                 .font(.system(size: 9, weight: .medium))
                 .foregroundStyle(.white.opacity(0.25))
