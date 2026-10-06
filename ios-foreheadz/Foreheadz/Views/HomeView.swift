@@ -160,7 +160,7 @@ struct HomeView: View {
                 .minimumScaleFactor(0.5)
                 .padding(.top, m.gap * 0.4)
 
-            Text("★ GUESSING GAME ★")
+            Text("★ GUESS THE FOREHEAD ★")
                 .font(.system(size: m.taglineSize, weight: .black, design: .rounded))
                 .tracking(5)
                 .foregroundStyle(Theme.purple.opacity(0.8))
@@ -290,7 +290,7 @@ struct HomeView: View {
                 .lineLimit(1)
                 .padding(.top, metrics.sectionGap * 0.35)
 
-            Text("★ GUESSING GAME ★")
+            Text("★ GUESS THE FOREHEAD ★")
                 .font(.system(size: 13 * metrics.scale, weight: .black, design: .rounded))
                 .tracking(5)
                 .foregroundStyle(Theme.purple.opacity(0.8))
