@@ -21,6 +21,10 @@ struct ContentView: View {
                         LeaderboardView()
                     case .store:
                         StoreView()
+                    case .dailyGame:
+                        DailyGameView()
+                    case .dailyResult:
+                        DailyResultRouteView()
                     }
                 }
         }
@@ -31,6 +35,11 @@ struct ContentView: View {
         .tvModeToast()
         .onAppear { ExternalDisplayMonitor.shared.refresh() }
         .task { await AdsService.shared.initialize() }
+        .onReceive(NotificationCenter.default.publisher(for: DailyChallengeService.openNotification)) { _ in
+            DailyChallengeService.shared.revalidate()
+            router.popToRoot()
+            router.push(DailyChallengeService.shared.hasPlayedToday ? .dailyResult : .dailyGame)
+        }
     }
 }
 

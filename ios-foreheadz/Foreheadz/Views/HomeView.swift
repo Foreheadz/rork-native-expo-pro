@@ -11,12 +11,6 @@ struct HomeView: View {
     @State private var promoOpenGuide: Bool = false
     @AppStorage("tvPromoShownAt") private var promoShownAt: Double = 0
 
-    private let features: [(emoji: String, title: String, subtitle: String)] = [
-        ("🧠", "Name it", "Guess the forehead"),
-        ("💡", "Hints", "Clues tick in"),
-        ("⚡", "Speed", "Faster = more pts")
-    ]
-
     var body: some View {
         ZStack {
             GameBackground()
@@ -62,6 +56,7 @@ struct HomeView: View {
         }
         .tvGuideSheet(isPresented: $promoOpenGuide)
         .task { await maybeShowPromo() }
+        .task { await dailyRolloverLoop() }
     }
 
     /// Shows the daily TV popup once per calendar day, only while no TV is connected.
@@ -72,6 +67,16 @@ struct HomeView: View {
         guard !Calendar.current.isDateInToday(Date(timeIntervalSince1970: promoShownAt)) else { return }
         promoShownAt = Date().timeIntervalSince1970
         withAnimation(.spring(response: 0.5, dampingFraction: 0.75)) { showPromo = true }
+    }
+
+    /// Flips the Daily Challenge to a fresh face exactly at the next local noon.
+    private func dailyRolloverLoop() async {
+        DailyChallengeService.shared.revalidate()
+        while !Task.isCancelled {
+            let seconds = DailySchedule.nextNoon().timeIntervalSinceNow + 1
+            try? await Task.sleep(for: .seconds(max(1, seconds)))
+            DailyChallengeService.shared.revalidate()
+        }
     }
 
     // MARK: Portrait
@@ -85,7 +90,7 @@ struct HomeView: View {
                         hero(metrics)
                             .padding(.top, metrics.topGap)
 
-                        featureRow(metrics)
+                        DailyChallengeButton(height: metrics.featureHeight, scale: metrics.scale)
                             .padding(.top, metrics.sectionGap)
 
                         if store.highScore > 0 {
@@ -248,26 +253,7 @@ struct HomeView: View {
 
     private func wideFooter(_ m: WideHomeMetrics) -> some View {
         VStack(spacing: 4) {
-            HStack(spacing: 10) {
-                ForEach(features, id: \.title) { feature in
-                    HStack(spacing: 8) {
-                        Text(feature.emoji).font(.system(size: 16))
-                        Text(feature.title)
-                            .font(.system(size: 13, weight: .heavy, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.9))
-                        Text(feature.subtitle)
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.5))
-                    }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                    .padding(.horizontal, 10)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: m.chipHeight)
-                    .background(.white.opacity(0.04), in: .capsule)
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.1)))
-                }
-            }
+            DailyChallengeButton(height: m.chipHeight * 1.35, compact: true)
             Text("Images are stylized artwork for entertainment. No endorsement or affiliation is implied.")
                 .font(.system(size: 9, weight: .medium))
                 .foregroundStyle(.white.opacity(0.25))
@@ -297,35 +283,6 @@ struct HomeView: View {
                 .shadow(color: Theme.purple.opacity(0.5), radius: 8)
                 .padding(.top, 6)
         }
-    }
-
-    private func featureRow(_ metrics: HomeMetrics) -> some View {
-        HStack(spacing: 10) {
-            ForEach(features, id: \.title) { feature in
-                VStack(spacing: 4 * metrics.scale) {
-                    Text(feature.emoji)
-                        .font(.system(size: 24 * metrics.scale))
-                    Text(feature.title)
-                        .font(.system(size: 13 * metrics.scale, weight: .heavy, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.9))
-                    Text(feature.subtitle)
-                        .font(.system(size: 11 * metrics.scale, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.5))
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.vertical, 14 * metrics.scale)
-                .padding(.horizontal, 6)
-                .background(.white.opacity(0.04), in: .rect(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.1)))
-            }
-        }
-        // Uniform height so all three boxes match regardless of subtitle line wrapping.
-        .frame(height: metrics.featureHeight)
-        .opacity(appeared ? 1 : 0)
-        .scaleEffect(appeared ? 1 : 0.94)
     }
 
     private func buttons(_ metrics: HomeMetrics) -> some View {

@@ -66,6 +66,7 @@ import com.rork.foreheadz.services.StoreService
 import com.rork.foreheadz.services.TvDisplayMonitor
 import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.ArcadeStyle
+import com.rork.foreheadz.ui.components.DailyChallengeButton
 import com.rork.foreheadz.ui.components.FloatingLogo
 import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.components.StatPill
@@ -87,14 +88,6 @@ import kotlinx.coroutines.launch
 /** SharedPreferences key holding the last day the TV promo popup was shown. */
 private const val TV_PROMO_DAY_KEY = "tv_promo_day"
 
-private data class Feature(val emoji: String, val title: String, val subtitle: String)
-
-private val homeFeatures = listOf(
-    Feature("🧠", "Name it", "Guess the forehead"),
-    Feature("💡", "Hints", "Clues tick in"),
-    Feature("⚡", "Speed", "Faster = more pts"),
-)
-
 /** Size-dependent layout values so Home fills small and large phones alike (same math as iOS). */
 private class HomeMetrics(maxWidth: Dp, maxHeight: Dp) {
     val scale: Float = (maxHeight.value / 780f).coerceIn(0.78f, 1.2f)
@@ -114,6 +107,7 @@ fun HomeScreen(
     onTeam: () -> Unit,
     onLeaderboard: () -> Unit,
     onStore: () -> Unit,
+    onDaily: () -> Unit,
 ) {
     val highScore by ScoreStore.highScore.collectAsStateWithLifecycle()
     val roster by CelebrityCatalog.celebrities.collectAsStateWithLifecycle()
@@ -159,6 +153,7 @@ fun HomeScreen(
                     onTeam = onTeam,
                     onLeaderboard = onLeaderboard,
                     onStore = onStore,
+                    onDaily = onDaily,
                 )
                 return@BoxWithConstraints
             }
@@ -193,23 +188,20 @@ fun HomeScreen(
                         modifier = Modifier.padding(top = 6.dp),
                     )
 
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    DailyChallengeButton(
+                        onPlay = onDaily,
+                        height = m.featureHeight,
+                        scale = m.scale,
                         modifier = Modifier
                             .padding(top = m.sectionGap)
                             .fillMaxWidth()
-                            .height(m.featureHeight)
                             .graphicsLayer {
                                 alpha = featuresIn.value.coerceIn(0f, 1f)
                                 val s = 0.94f + 0.06f * featuresIn.value
                                 scaleX = s
                                 scaleY = s
                             },
-                    ) {
-                        homeFeatures.forEach { feature ->
-                            FeatureTile(feature, m.scale, Modifier.weight(1f).fillMaxHeight())
-                        }
-                    }
+                    )
 
                     if (highScore > 0) {
                         StatPill(
@@ -355,6 +347,7 @@ private fun WideHome(
     onTeam: () -> Unit,
     onLeaderboard: () -> Unit,
     onStore: () -> Unit,
+    onDaily: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
@@ -470,11 +463,12 @@ private fun WideHome(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    homeFeatures.forEach { feature ->
-                        FeatureChip(feature, Modifier.weight(1f).height(m.chipHeight))
-                    }
-                }
+                DailyChallengeButton(
+                    onPlay = onDaily,
+                    height = m.chipHeight * 1.35f,
+                    compact = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Text(
                     "Images are stylized artwork for entertainment. No endorsement or affiliation is implied.",
                     style = rounded(9f, FontWeight.Medium),
@@ -484,30 +478,6 @@ private fun WideHome(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun FeatureChip(feature: Feature, modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .background(Color.White.copy(alpha = 0.04f), CircleShape)
-            .border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape)
-            .padding(horizontal = 10.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(feature.emoji, style = rounded(15f))
-        Spacer(Modifier.width(8.dp))
-        Text(feature.title, style = rounded(13f, FontWeight.ExtraBold), color = Color.White.copy(alpha = 0.9f), maxLines = 1)
-        Spacer(Modifier.width(8.dp))
-        Text(
-            feature.subtitle,
-            style = rounded(12f, FontWeight.SemiBold),
-            color = Color.White.copy(alpha = 0.5f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -530,30 +500,6 @@ private fun FitToHeight(modifier: Modifier = Modifier, content: @Composable () -
                 scaleY = fit
             }
         }
-    }
-}
-
-@Composable
-private fun FeatureTile(feature: Feature, scale: Float, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(18.dp)
-    Column(
-        modifier = modifier
-            .background(Color.White.copy(alpha = 0.04f), shape)
-            .border(1.dp, Color.White.copy(alpha = 0.1f), shape)
-            .padding(horizontal = 6.dp, vertical = 10.dp * scale),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(feature.emoji, style = rounded(24f * scale))
-        Spacer(Modifier.height(4.dp * scale))
-        Text(feature.title, style = rounded(13f * scale, FontWeight.ExtraBold), color = Color.White.copy(alpha = 0.9f), maxLines = 1)
-        Text(
-            feature.subtitle,
-            style = rounded(11f * scale, FontWeight.SemiBold),
-            color = Color.White.copy(alpha = 0.5f),
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-        )
     }
 }
 

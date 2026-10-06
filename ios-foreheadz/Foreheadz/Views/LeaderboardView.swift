@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LeaderboardView: View {
     @Environment(ScoreStore.self) private var store
+    @State private var daily = DailyChallengeService.shared
     @State private var filter: GameMode?
 
     var body: some View {
@@ -47,6 +48,20 @@ struct LeaderboardView: View {
                             }
                         }
                     }
+
+                    if !daily.history.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("DAILY HISTORY")
+                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .tracking(3)
+                                .foregroundStyle(.white.opacity(0.5))
+                            ForEach(daily.history.reversed()) { result in
+                                dailyRow(result)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 8)
+                    }
                 }
                 .padding(.horizontal, 18)
                 .padding(.bottom, 30)
@@ -72,6 +87,36 @@ struct LeaderboardView: View {
                 .overlay(Capsule().strokeBorder(selected ? Theme.purple : .clear))
         }
         .buttonStyle(PressableStyle())
+    }
+
+    /// One past Daily attempt in the history section.
+    private func dailyRow(_ result: DailyResult) -> some View {
+        HStack(spacing: 14) {
+            Text(result.correct ? "✅" : "❌")
+                .font(.system(size: 22))
+                .frame(width: 34)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Daily #\(result.number) · \(result.celebrityName)")
+                    .font(.system(size: 16, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                Text(result.correct
+                     ? "Got it in \(String(format: "%.1f", result.seconds))s · \(result.date.formatted(date: .abbreviated, time: .omitted))"
+                     : "Missed · \(result.date.formatted(date: .abbreviated, time: .omitted))")
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.45))
+                    .lineLimit(1)
+            }
+            Spacer()
+            Text("\(result.points)")
+                .font(.system(size: 20, weight: .black, design: .rounded))
+                .foregroundStyle(result.correct ? Theme.amber : .white.opacity(0.4))
+                .monospacedDigit()
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(.white.opacity(0.04), in: .rect(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.06)))
     }
 
     private func row(rank: Int, entry: ScoreEntry) -> some View {

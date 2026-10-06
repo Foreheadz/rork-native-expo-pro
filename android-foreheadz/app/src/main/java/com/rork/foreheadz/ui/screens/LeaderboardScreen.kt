@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rork.foreheadz.model.GameMode
 import com.rork.foreheadz.model.ScoreEntry
+import com.rork.foreheadz.services.DailyChallengeService
+import com.rork.foreheadz.services.DailyResult
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.ScoreStore
 import com.rork.foreheadz.ui.components.pressable
@@ -42,10 +44,14 @@ import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.display
 import com.rork.foreheadz.ui.theme.glow
 import com.rork.foreheadz.ui.theme.rounded
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun LeaderboardScreen(onBack: () -> Unit) {
     val all by ScoreStore.entries.collectAsStateWithLifecycle()
+    val daily by DailyChallengeService.state.collectAsStateWithLifecycle()
     var filter by remember { mutableStateOf<GameMode?>(null) }
     val entries = remember(all, filter) { ScoreStore.top(all, filter) }
 
@@ -88,6 +94,18 @@ fun LeaderboardScreen(onBack: () -> Unit) {
                 entries.forEachIndexed { index, entry -> ScoreRow(index + 1, entry) }
             }
         }
+
+        if (daily.history.isNotEmpty()) {
+            Column(Modifier.padding(top = 24.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "DAILY HISTORY",
+                    style = rounded(12f, FontWeight.Bold, 3f),
+                    color = Color.White.copy(alpha = 0.6f),
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+                daily.history.reversed().forEach { result -> DailyHistoryRow(result) }
+            }
+        }
     }
 }
 
@@ -107,6 +125,49 @@ private fun FilterChip(title: String, selected: Boolean, onClick: () -> Unit) {
             .border(1.dp, if (selected) Palette.Purple else Color.Transparent, CircleShape)
             .padding(horizontal = 14.dp, vertical = 9.dp),
     )
+}
+
+/** One past Daily attempt in the history section. */
+@Composable
+private fun DailyHistoryRow(result: DailyResult) {
+    val shape = RoundedCornerShape(16.dp)
+    val date = SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(result.dateMillis))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White.copy(alpha = 0.04f), shape)
+            .border(1.dp, Color.White.copy(alpha = 0.06f), shape)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Text(if (result.correct) "✅" else "❌", style = rounded(22f))
+        Column(Modifier.weight(1f)) {
+            Text(
+                "Daily #${result.number} · ${result.celebrityName}",
+                style = rounded(16f, FontWeight.ExtraBold),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                if (result.correct) {
+                    "Got it in ${String.format(Locale.US, "%.1f", result.seconds)}s · $date"
+                } else {
+                    "Missed · $date"
+                },
+                style = rounded(11f, FontWeight.Medium),
+                color = Color.White.copy(alpha = 0.45f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            "${result.points}",
+            style = rounded(20f, FontWeight.Black),
+            color = if (result.correct) Palette.Amber else Color.White.copy(alpha = 0.4f),
+        )
+    }
 }
 
 @Composable

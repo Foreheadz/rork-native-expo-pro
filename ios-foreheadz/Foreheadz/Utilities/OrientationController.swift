@@ -1,4 +1,5 @@
 import UIKit
+import UserNotifications
 
 /// Locks the interface to landscape for big-screen (TV mirroring) play and releases it again.
 enum OrientationController {
@@ -19,9 +20,33 @@ enum OrientationController {
     }
 }
 
-/// Feeds the current orientation lock to UIKit.
-final class AppDelegate: NSObject, UIApplicationDelegate {
+/// Feeds the current orientation lock to UIKit and the Daily reminder taps to the router.
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         OrientationController.mask
+    }
+
+    /// Show the noon reminder as a banner even while the app is in the foreground.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
+    }
+
+    /// Tapping the noon reminder opens today's challenge.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard response.notification.request.identifier == DailyChallengeService.reminderID else { return }
+        await MainActor.run {
+            NotificationCenter.default.post(name: DailyChallengeService.openNotification, object: nil)
+        }
     }
 }

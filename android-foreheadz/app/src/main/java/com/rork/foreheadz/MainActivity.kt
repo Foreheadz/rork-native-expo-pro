@@ -7,6 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.rork.foreheadz.services.ActivityHolder
+import com.rork.foreheadz.services.DailyLaunch
 import com.rork.foreheadz.services.OrientationController
 import com.rork.foreheadz.services.TvDisplayMonitor
 import com.rork.foreheadz.ui.navigation.AppNavigation
@@ -20,6 +21,10 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         ActivityHolder.set(this)
+        // Tapping the noon Daily reminder relaunches the app straight into the challenge.
+        if (intent?.getBooleanExtra("open_daily", false) == true) {
+            DailyLaunch.requestOpen()
+        }
         OrientationController.reapply()
         setContent {
             AppTheme {

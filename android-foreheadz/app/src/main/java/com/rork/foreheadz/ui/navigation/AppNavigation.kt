@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavHostController
@@ -19,7 +20,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.rork.foreheadz.model.GameMode
+import com.rork.foreheadz.services.DailyChallengeService
+import com.rork.foreheadz.services.DailyLaunch
 import com.rork.foreheadz.ui.components.TvModeToast
+import com.rork.foreheadz.ui.screens.DailyGameScreen
+import com.rork.foreheadz.ui.screens.DailyResultScreen
 import com.rork.foreheadz.ui.screens.HomeScreen
 import com.rork.foreheadz.ui.screens.LeaderboardScreen
 import com.rork.foreheadz.ui.screens.SoloGameScreen
@@ -36,6 +41,8 @@ object Routes {
     const val TEAM_SETUP = "teamSetup"
     const val LEADERBOARD = "leaderboard"
     const val STORE = "store"
+    const val DAILY_GAME = "dailyGame"
+    const val DAILY_RESULT = "dailyResult"
 
     fun solo(mode: GameMode, name: String) = "solo/${mode.raw}/${Uri.encode(name)}"
     fun team(team1: String, team2: String, rounds: Int) = "team/${Uri.encode(team1)}/${Uri.encode(team2)}/$rounds"
@@ -58,6 +65,16 @@ private fun NavHostController.home() {
 @Composable
 fun AppNavigation() {
     val nav = rememberNavController()
+    // Tapping the noon reminder opens today's challenge.
+    LaunchedEffect(Unit) {
+        DailyLaunch.requests.collect { count ->
+            if (count == 0) return@collect
+            DailyChallengeService.refresh()
+            nav.navigate(if (DailyChallengeService.state.value.hasPlayedToday) Routes.DAILY_RESULT else Routes.DAILY_GAME) {
+                popUpTo(Routes.HOME) { inclusive = false }
+            }
+        }
+    }
     Box(Modifier.fillMaxSize()) {
     NavHost(
         navController = nav,
@@ -74,6 +91,7 @@ fun AppNavigation() {
                 onTeam = { nav.go(Routes.TEAM_SETUP) },
                 onLeaderboard = { nav.go(Routes.LEADERBOARD) },
                 onStore = { nav.go(Routes.STORE) },
+                onDaily = { nav.go(if (DailyChallengeService.state.value.hasPlayedToday) Routes.DAILY_RESULT else Routes.DAILY_GAME) },
             )
         }
         composable(Routes.SOLO_SETUP) {
@@ -84,6 +102,8 @@ fun AppNavigation() {
         }
         composable(Routes.LEADERBOARD) { LeaderboardScreen(onBack = { nav.back() }) }
         composable(Routes.STORE) { StoreScreen(onBack = { nav.back() }) }
+        composable(Routes.DAILY_GAME) { DailyGameScreen(onHome = { nav.home() }) }
+        composable(Routes.DAILY_RESULT) { DailyResultScreen(onHome = { nav.home() }) }
         composable(
             "solo/{mode}/{name}",
             arguments = listOf(

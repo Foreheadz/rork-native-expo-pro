@@ -1,8 +1,12 @@
 package com.rork.foreheadz
 
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
 import com.rork.foreheadz.services.AdsService
 import com.rork.foreheadz.services.CelebrityCatalog
+import com.rork.foreheadz.services.DailyChallengeService
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.PortraitService
 import com.rork.foreheadz.services.RotationStore
@@ -23,5 +27,14 @@ class ForeheadzApp : Application() {
         StoreService.start(this)
         AdsService.initialize(this)
         TvDisplayMonitor.init(this)
+        DailyChallengeService.init(this)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                DailyChallengeService.CHANNEL_ID,
+                "Daily Challenge",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            )
+            getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
+        }
     }
 }
