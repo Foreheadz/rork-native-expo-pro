@@ -33,9 +33,9 @@ struct DailyChallengeButton: View {
     private var card: some View {
         Button(action: open) {
             HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 5 * scale) {
+                VStack(alignment: .leading, spacing: 3 * scale) {
                     Text("DAILY CHALLENGE")
-                        .font(Theme.display(20 * scale))
+                        .font(Theme.display(17 * scale))
                         .tracking(2)
                         .foregroundStyle(.white)
                         .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
@@ -49,34 +49,28 @@ struct DailyChallengeButton: View {
                                  ? "\(result.points) pts · Daily #\(result.number)"
                                  : "Missed it · Daily #\(result.number)")
                         }
-                        .font(.system(size: 14 * scale, weight: .heavy, design: .rounded))
+                        .font(.system(size: 13 * scale, weight: .heavy, design: .rounded))
                         .foregroundStyle(.white.opacity(0.95))
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
 
                         TimelineView(.everyMinute) { _ in
                             Text("Next face in \(DailySchedule.countdownText())")
-                                .font(.system(size: 12 * scale, weight: .semibold, design: .rounded))
+                                .font(.system(size: 11 * scale, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.white.opacity(0.6))
                         }
                     } else if service.hasPlayedToday {
                         TimelineView(.everyMinute) { _ in
                             Text("Today's try is used · next face in \(DailySchedule.countdownText())")
-                                .font(.system(size: 13 * scale, weight: .semibold, design: .rounded))
+                                .font(.system(size: 12 * scale, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.white.opacity(0.8))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.75)
                         }
                     } else {
-                        Text("Daily #\(service.dailyNumber) · 5 seconds · one try")
-                            .font(.system(size: 14 * scale, weight: .heavy, design: .rounded))
+                        Text("Daily #\(service.dailyNumber) · 5 seconds · one try · same for everyone")
+                            .font(.system(size: 13 * scale, weight: .heavy, design: .rounded))
                             .foregroundStyle(.white.opacity(0.95))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-
-                        Text("Same face for everyone, everywhere")
-                            .font(.system(size: 12 * scale, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.65))
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                     }
@@ -84,7 +78,7 @@ struct DailyChallengeButton: View {
                 Spacer(minLength: 8)
                 bell
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
                 ZStack(alignment: .leading) {
@@ -99,12 +93,12 @@ struct DailyChallengeButton: View {
                     }
                 }
             }
-            .clipShape(.rect(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.25)))
+            .clipShape(.rect(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.25)))
         }
         .buttonStyle(PressableStyle())
         .frame(height: height)
-        .shadow(color: service.hasPlayedToday ? Color.black.opacity(0.3) : Theme.amber.opacity(0.55), radius: service.hasPlayedToday ? 10 : 22)
+        .shadow(color: service.hasPlayedToday ? Color.black.opacity(0.3) : Theme.amber.opacity(0.55), radius: service.hasPlayedToday ? 6 : 12)
         .onAppear {
             guard !service.hasPlayedToday else { return }
             withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: false)) { shine = true }
@@ -179,9 +173,9 @@ struct DailyChallengeButton: View {
             service.toggleReminders()
         } label: {
             Image(systemName: service.remindersEnabled ? "bell.fill" : "bell.slash.fill")
-                .font(.system(size: compact ? 14 : 16, weight: .bold))
+                .font(.system(size: compact ? 13 : 14, weight: .bold))
                 .foregroundStyle(.white.opacity(service.remindersEnabled ? 1 : 0.6))
-                .frame(width: compact ? 36 : 44, height: compact ? 36 : 44)
+                .frame(width: compact ? 32 : 38, height: compact ? 32 : 38)
                 .background(.black.opacity(0.18), in: .circle)
                 .overlay(Circle().strokeBorder(.white.opacity(0.25)))
         }

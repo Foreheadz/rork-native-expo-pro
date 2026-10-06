@@ -91,17 +91,17 @@ fun DailyChallengeButton(
         Unit
     }
 
-    val shape = if (compact) RoundedCornerShape(50) else RoundedCornerShape(20.dp)
+    val shape = if (compact) RoundedCornerShape(50) else RoundedCornerShape(14.dp)
     val shine by rememberInfiniteTransition(label = "shine").animateFloat(
         -0.9f, 1.4f, infiniteRepeatable(tween(2800, easing = LinearEasing)), label = "shine",
     )
     val played = state.hasPlayedToday
-    val titleSize = if (compact) 13f else (20f * scale).coerceAtLeast(16f)
+    val titleSize = if (compact) 13f else (17f * scale).coerceAtLeast(15f)
 
     Row(
         modifier = modifier
             .height(height)
-            .shadow(if (played) 8.dp else 18.dp, shape, ambientColor = Palette.Amber, spotColor = Palette.Amber)
+            .shadow(if (played) 6.dp else 12.dp, shape, ambientColor = Palette.Amber, spotColor = Palette.Amber)
             .clip(shape)
             .drawWithContent {
                 drawContent()
@@ -124,12 +124,12 @@ fun DailyChallengeButton(
                 Haptics.thump()
                 onPlay()
             }
-            .padding(horizontal = if (compact) 14.dp else 18.dp),
+            .padding(horizontal = if (compact) 14.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
             Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else (4 * scale).dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else (3 * scale).dp),
         ) {
             Text(
                 "DAILY CHALLENGE",
@@ -147,14 +147,14 @@ fun DailyChallengeButton(
                         } else {
                             "❌ Missed it · Daily #${result.number}"
                         },
-                        style = rounded(if (compact) 12f else 14f * scale, FontWeight.ExtraBold),
+                        style = rounded(if (compact) 12f else 13f * scale, FontWeight.ExtraBold),
                         color = Color.White.copy(alpha = 0.95f),
                         maxLines = 1,
                     )
                 } else {
                     Text(
                         "Today's try is used",
-                        style = rounded(if (compact) 12f else 14f * scale, FontWeight.ExtraBold),
+                        style = rounded(if (compact) 12f else 13f * scale, FontWeight.ExtraBold),
                         color = Color.White.copy(alpha = 0.95f),
                         maxLines = 1,
                     )
@@ -162,19 +162,11 @@ fun DailyChallengeButton(
                 CountdownText(compact)
             } else {
                 Text(
-                    "Daily #${state.number} · 5 seconds · one try",
-                    style = rounded(if (compact) 12f else 14f * scale, FontWeight.ExtraBold),
+                    "Daily #${state.number} · 5 seconds · one try · same for everyone",
+                    style = rounded(if (compact) 12f else 13f * scale, FontWeight.ExtraBold),
                     color = Color.White.copy(alpha = 0.95f),
                     maxLines = 1,
                 )
-                if (!compact) {
-                    Text(
-                        "Same face for everyone, everywhere",
-                        style = rounded(12f * scale, FontWeight.SemiBold),
-                        color = Color.White.copy(alpha = 0.65f),
-                        maxLines = 1,
-                    )
-                }
             }
         }
 
@@ -193,7 +185,7 @@ private fun CountdownText(compact: Boolean) {
     }
     Text(
         "Next face in $text",
-        style = rounded(if (compact) 11f else 12f, FontWeight.SemiBold),
+        style = rounded(if (compact) 11f else 11f, FontWeight.SemiBold),
         color = Color.White.copy(alpha = 0.6f),
         maxLines = 1,
     )
@@ -203,7 +195,7 @@ private fun CountdownText(compact: Boolean) {
 private fun BellIcon(enabled: Boolean, compact: Boolean, onToggle: () -> Unit) {
     Box(
         Modifier
-            .size(if (compact) 34.dp else 44.dp)
+            .size(if (compact) 32.dp else 38.dp)
             .background(Color.Black.copy(alpha = 0.18f), CircleShape)
             .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
             .pressable(onClick = onToggle),
@@ -213,7 +205,7 @@ private fun BellIcon(enabled: Boolean, compact: Boolean, onToggle: () -> Unit) {
             if (enabled) Icons.Filled.NotificationsActive else Icons.Filled.NotificationsOff,
             contentDescription = if (enabled) "Daily reminders on" else "Daily reminders off",
             tint = Color.White.copy(alpha = if (enabled) 1f else 0.6f),
-            modifier = Modifier.size(if (compact) 16.dp else 20.dp),
+            modifier = Modifier.size(if (compact) 15.dp else 16.dp),
         )
     }
 }
