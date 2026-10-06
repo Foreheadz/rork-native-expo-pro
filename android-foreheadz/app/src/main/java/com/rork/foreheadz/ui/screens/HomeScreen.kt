@@ -190,11 +190,11 @@ fun HomeScreen(
 
                     DailyChallengeButton(
                         onPlay = onDaily,
-                        height = m.featureHeight * 0.3f,
+                        height = m.featureHeight * 0.42f,
                         mini = true,
                         modifier = Modifier
                             .padding(top = m.sectionGap)
-                            .fillMaxWidth(0.5f)
+                            .fillMaxWidth(0.7f)
                             .graphicsLayer {
                                 alpha = featuresIn.value.coerceIn(0f, 1f)
                                 val s = 0.94f + 0.06f * featuresIn.value
@@ -203,20 +203,23 @@ fun HomeScreen(
                             },
                     )
 
-                    if (highScore > 0) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(top = m.sectionGap * 0.6f),
+                    ) {
+                        if (highScore > 0) {
+                            StatPill(
+                                "Best: $highScore pts",
+                                icon = Icons.Filled.EmojiEvents,
+                                tint = Palette.Amber,
+                            )
+                        }
                         StatPill(
-                            "Best: $highScore pts",
-                            icon = Icons.Filled.EmojiEvents,
-                            tint = Palette.Amber,
-                            modifier = Modifier.padding(top = m.sectionGap * 0.6f),
+                            "$unlocked / ${roster.size} Foreheadz",
+                            icon = Icons.Filled.Groups,
+                            tint = Palette.Emerald,
                         )
                     }
-                    StatPill(
-                        "$unlocked / ${roster.size} Foreheadz",
-                        icon = Icons.Filled.Groups,
-                        tint = Palette.Emerald,
-                        modifier = Modifier.padding(top = if (highScore > 0) 10.dp else m.sectionGap * 0.6f),
-                    )
 
                     Column(
                         verticalArrangement = Arrangement.spacedBy(m.buttonSpacing),

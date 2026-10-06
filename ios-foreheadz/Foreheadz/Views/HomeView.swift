@@ -90,19 +90,19 @@ struct HomeView: View {
                         hero(metrics)
                             .padding(.top, metrics.topGap)
 
-                        DailyChallengeButton(height: metrics.featureHeight * 0.3, mini: true)
-                            .frame(maxWidth: (min(geo.size.width, 480) - metrics.horizontalPadding * 2) * 0.5)
+                        DailyChallengeButton(height: metrics.featureHeight * 0.42, mini: true)
+                            .frame(maxWidth: (min(geo.size.width, 480) - metrics.horizontalPadding * 2) * 0.7)
                             .padding(.top, metrics.sectionGap)
 
-                        if store.highScore > 0 {
-                            StatPill(text: "Best: \(store.highScore) pts", icon: "trophy.fill", tint: Theme.amber)
+                        HStack(spacing: 10) {
+                            if store.highScore > 0 {
+                                StatPill(text: "Best: \(store.highScore) pts", icon: "trophy.fill", tint: Theme.amber)
+                                    .scaleEffect(metrics.scale)
+                            }
+                            StatPill(text: "\(purchases.unlockedCount) / \(purchases.rosterCount) Foreheadz", icon: "person.2.fill", tint: Theme.emerald)
                                 .scaleEffect(metrics.scale)
-                                .padding(.top, metrics.sectionGap * 0.6)
                         }
-
-                        StatPill(text: "\(purchases.unlockedCount) / \(purchases.rosterCount) Foreheadz", icon: "person.2.fill", tint: Theme.emerald)
-                            .scaleEffect(metrics.scale)
-                            .padding(.top, store.highScore > 0 ? 10 : metrics.sectionGap * 0.6)
+                        .padding(.top, metrics.sectionGap * 0.6)
 
                         buttons(metrics)
                             .padding(.top, metrics.sectionGap)
