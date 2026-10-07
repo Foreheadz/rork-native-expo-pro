@@ -75,8 +75,6 @@ struct SoloSetupView: View {
                         .disabled(!canPlay)
                         .opacity(canPlay ? 1 : 0.55)
                         .sensoryFeedback(.impact(weight: .heavy), trigger: canPlay)
-
-                    TVStreamRow()
                 }
                 .padding(.horizontal, 22)
                 .padding(.bottom, 30)
@@ -87,6 +85,9 @@ struct SoloSetupView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { TVCornerButton(style: .toolbar) }
+        }
         .onAppear { name = store.playerName }
     }
 

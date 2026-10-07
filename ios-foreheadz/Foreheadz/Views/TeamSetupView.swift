@@ -87,8 +87,6 @@ struct TeamSetupView: View {
                     .buttonStyle(bothReady ? .arcadeCoral : .arcadeDisabled)
                     .disabled(!bothReady)
                     .opacity(bothReady ? 1 : 0.55)
-
-                    TVStreamRow()
                 }
                 .padding(.horizontal, 22)
                 .padding(.bottom, 30)
@@ -99,6 +97,9 @@ struct TeamSetupView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { TVCornerButton(style: .toolbar) }
+        }
         .onAppear {
             team1 = store.team1
             team2 = store.team2

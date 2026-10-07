@@ -51,7 +51,7 @@ import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.ArcadeStyle
 import com.rork.foreheadz.ui.components.FloatingLogo
 import com.rork.foreheadz.ui.components.homeLogoSize
-import com.rork.foreheadz.ui.components.TvStreamRow
+import com.rork.foreheadz.ui.components.TvCastButton
 import com.rork.foreheadz.ui.components.pressable
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.display
@@ -92,7 +92,7 @@ fun TeamSetupScreen(onBack: () -> Unit, onPlay: (String, String, Int) -> Unit) {
         onPlay(t1, t2, rounds)
     }
 
-    ScreenScaffold(onBack) {
+    ScreenScaffold(onBack, trailing = { TvCastButton() }) {
         FloatingLogo(size = homeLogoSize(), glow = Palette.Coral, modifier = Modifier.padding(bottom = 2.dp))
         Text(
             "HEAD TO HEAD",
@@ -162,7 +162,6 @@ fun TeamSetupScreen(onBack: () -> Unit, onPlay: (String, String, Int) -> Unit) {
 
         Spacer(Modifier.height(26.dp))
         ArcadeButton("Play", onClick = { start() }, style = ArcadeStyle.Coral, icon = Icons.Filled.SportsKabaddi, enabled = bothReady)
-        TvStreamRow(modifier = Modifier.padding(top = 16.dp))
     }
 }
 

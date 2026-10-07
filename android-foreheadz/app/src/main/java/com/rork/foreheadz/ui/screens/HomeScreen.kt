@@ -7,8 +7,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -70,9 +68,8 @@ import com.rork.foreheadz.ui.components.DailyChallengeButton
 import com.rork.foreheadz.ui.components.FloatingLogo
 import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.components.StatPill
-import com.rork.foreheadz.ui.components.TvOnTvBadge
+import com.rork.foreheadz.ui.components.TvCastButton
 import com.rork.foreheadz.ui.components.TvStreamPromoCard
-import com.rork.foreheadz.ui.components.rememberTvConnected
 import com.rork.foreheadz.ui.components.pressable
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.display
@@ -113,7 +110,6 @@ fun HomeScreen(
     val roster by CelebrityCatalog.celebrities.collectAsStateWithLifecycle()
     val store by StoreService.state.collectAsStateWithLifecycle()
     val unlocked = remember(roster, store.ownedPacks) { roster.count { StoreService.isUnlocked(it, store.ownedPacks) } }
-    val connected = rememberTvConnected()
     var showPromo by remember { mutableStateOf(false) }
     val prefs = LocalContext.current.getSharedPreferences("foreheadz", Context.MODE_PRIVATE)
 
@@ -244,16 +240,11 @@ fun HomeScreen(
             Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .padding(top = 4.dp, end = 16.dp),
+                .padding(top = 4.dp, end = 14.dp),
             contentAlignment = Alignment.TopEnd,
         ) {
-            AnimatedVisibility(
-                visible = connected,
-                enter = slideInHorizontally { it } + fadeIn(),
-                exit = slideOutHorizontally { it } + fadeOut(),
-            ) {
-                TvOnTvBadge()
-            }
+            // Stream to TV: cast icon normally, green ON TV badge while connected.
+            TvCastButton(Modifier.graphicsLayer { alpha = buttonsIn.value.coerceIn(0f, 1f) })
         }
 
         AnimatedVisibility(

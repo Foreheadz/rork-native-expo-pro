@@ -43,7 +43,7 @@ import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.ArcadeStyle
 import com.rork.foreheadz.ui.components.FloatingLogo
 import com.rork.foreheadz.ui.components.homeLogoSize
-import com.rork.foreheadz.ui.components.TvStreamRow
+import com.rork.foreheadz.ui.components.TvCastButton
 import com.rork.foreheadz.ui.components.pressable
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.display
@@ -69,7 +69,7 @@ fun SoloSetupScreen(onBack: () -> Unit, onPlay: (GameMode, String) -> Unit) {
         onPlay(mode, trimmed)
     }
 
-    ScreenScaffold(onBack) {
+    ScreenScaffold(onBack, trailing = { TvCastButton() }) {
         FloatingLogo(size = homeLogoSize())
         Text(
             "SINGLE PLAYER",
@@ -107,7 +107,6 @@ fun SoloSetupScreen(onBack: () -> Unit, onPlay: (GameMode, String) -> Unit) {
 
         Spacer(Modifier.height(26.dp))
         ArcadeButton("Play", onClick = { play() }, style = ArcadeStyle.Coral, enabled = canPlay)
-        TvStreamRow(modifier = Modifier.padding(top = 16.dp))
     }
 }
 

@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,19 +44,30 @@ import com.rork.foreheadz.ui.components.CircleIconButton
 import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.theme.rounded
 
-/** Shared frame for non-game screens: animated backdrop, optional back button and a centered scrolling column. */
+/**
+ * Shared frame for non-game screens: animated backdrop, optional back button (top left),
+ * optional [trailing] control (top right) and a centered scrolling column.
+ */
 @Composable
 fun ScreenScaffold(
     onBack: (() -> Unit)? = null,
     maxContentWidth: Dp = 460.dp,
     horizontalPadding: Dp = 22.dp,
+    trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
         GameBackground()
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            if (onBack != null) {
-                Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) { CircleIconButton(onClick = onBack, back = true) }
+            if (onBack != null || trailing != null) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (onBack != null) CircleIconButton(onClick = onBack, back = true) else Spacer(Modifier.size(44.dp))
+                    trailing?.invoke()
+                }
             }
             Column(
                 Modifier

@@ -25,15 +25,11 @@ struct HomeView: View {
             }
             .ignoresSafeArea(.keyboard)
             .overlay(alignment: .topTrailing) {
-                if monitor.isConnected {
-                    TVOnTvBadge()
-                        .padding(.trailing, 16)
-                        .padding(.top, 4)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
-                }
+                TVCornerButton(style: .floating)
+                    .padding(.trailing, 14)
+                    .padding(.top, 4)
+                    .opacity(appeared ? 1 : 0)
             }
-            .animation(.spring(response: 0.45, dampingFraction: 0.8), value: monitor.isConnected)
-            .sensoryFeedback(.impact(weight: .light), trigger: monitor.isConnected) { _, new in new }
             .overlay {
                 if showPromo {
                     TVStreamPromoView(
