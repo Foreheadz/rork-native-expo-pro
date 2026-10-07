@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The one gold element on Home: today's Daily Challenge.
-/// Portrait shows a small half-width pill; [compact] is the full-width chip
-/// in the sideways (TV) footer.
+/// [compact] is the chip under the sideways (TV) Home buttons; [mini] is its
+/// shorter form for narrow columns.
 struct DailyChallengeButton: View {
     @Environment(Router.self) private var router
     @State private var service = DailyChallengeService.shared
@@ -57,13 +57,13 @@ struct DailyChallengeButton: View {
                         .minimumScaleFactor(0.75)
 
                         TimelineView(.everyMinute) { _ in
-                            Text("Next face in \(DailySchedule.countdownText())")
+                            Text("Next forehead in \(DailySchedule.countdownText())")
                                 .font(.system(size: 11 * scale, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.white.opacity(0.6))
                         }
                     } else if service.hasPlayedToday {
                         TimelineView(.everyMinute) { _ in
-                            Text("Today's try is used · next face in \(DailySchedule.countdownText())")
+                            Text("Today's try is used · next forehead in \(DailySchedule.countdownText())")
                                 .font(.system(size: 12 * scale, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.white.opacity(0.8))
                                 .lineLimit(1)

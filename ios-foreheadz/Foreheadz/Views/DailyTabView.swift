@@ -27,7 +27,7 @@ struct DailyTabView: View {
 
                         TimelineView(.everyMinute) { _ in
                             Text(service.hasPlayedToday
-                                 ? "Next face in \(DailySchedule.countdownText())"
+                                 ? "Next forehead in \(DailySchedule.countdownText())"
                                  : "A new forehead every day at 12:00 PM")
                                 .font(.system(size: 13, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.white.opacity(0.5))

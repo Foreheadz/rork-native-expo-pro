@@ -61,8 +61,8 @@ private val mutedGoldBrush = Brush.verticalGradient(listOf(hex(0xFBBF24, 0.45f),
 
 /**
  * The one gold element on Home: today's Daily Challenge. [compact] renders the
- * full-width chip used in the sideways (TV) footer; [mini] renders the small
- * half-width pill used in portrait.
+ * chip under the sideways (TV) Home buttons; [mini] is its shorter form for
+ * narrow columns.
  */
 @Composable
 fun DailyChallengeButton(
@@ -205,7 +205,7 @@ private fun CountdownText(compact: Boolean) {
         }
     }
     Text(
-        "Next face in $text",
+        "Next forehead in $text",
         style = rounded(if (compact) 11f else 11f, FontWeight.SemiBold),
         color = Color.White.copy(alpha = 0.6f),
         maxLines = 1,

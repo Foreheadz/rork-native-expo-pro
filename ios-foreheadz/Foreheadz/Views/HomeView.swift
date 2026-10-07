@@ -230,6 +230,9 @@ struct HomeView: View {
                 .buttonStyle(PressableStyle())
             }
             .padding(.top, 4)
+
+            // Sits under the other buttons instead of stretching across the footer.
+            DailyChallengeButton(height: m.chipHeight * 1.05, compact: true, mini: m.buttonColumnWidth < 320)
         }
     }
 
@@ -249,7 +252,6 @@ struct HomeView: View {
 
     private func wideFooter(_ m: WideHomeMetrics) -> some View {
         VStack(spacing: 4) {
-            DailyChallengeButton(height: m.chipHeight * 1.05, compact: true)
             Text("Images are stylized artwork for entertainment. No endorsement or affiliation is implied.")
                 .font(.system(size: 9, weight: .medium))
                 .foregroundStyle(.white.opacity(0.25))
@@ -327,11 +329,11 @@ private struct WideHomeMetrics {
         chipHeight = 34 * min(scale, 1.2)
         gap = 12 * scale
         topPadding = 8 * scale
-        // Height left for the hero/buttons row after the footer (chips + disclaimer) and padding.
-        let rowHeight = size.height - chipHeight - 14 - gap - topPadding - 6
-        // Buttons column: pills (~30) + 2 arcade + 1 secondary + 3 gaps + lip must fit rowHeight.
+        // Height left for the hero/buttons row after the footer (disclaimer) and padding.
+        let rowHeight = size.height - 14 - gap - topPadding - 6
+        // Buttons column: pills (~30) + 2 arcade + 1 secondary + Daily chip + 4 gaps + lip must fit rowHeight.
         buttonSpacing = 10 * scale
-        let available = rowHeight - 30 - buttonSpacing * 3 - 12 - Self.castClearance
+        let available = rowHeight - 30 - chipHeight * 1.05 - buttonSpacing * 4 - 12 - Self.castClearance
         buttonHeight = min(max(available * 0.36, 42), 76)
         secondaryHeight = min(max(available * 0.26, 38), 60)
         // Hero: logo (x1.35) + title + tagline must fit rowHeight.

@@ -266,8 +266,9 @@ private class WideHomeMetrics(maxWidth: Dp, maxHeight: Dp) {
     val gap: Dp = 12.dp * scale
     val topPadding: Dp = 8.dp * scale
     val buttonSpacing: Dp = 10.dp * scale
-    private val rowHeight: Dp = maxHeight - chipHeight - 16.dp - gap - topPadding - 6.dp
-    private val available: Dp = rowHeight - 32.dp - buttonSpacing * 3 - 16.dp - CAST_CLEARANCE
+    // Footer now holds only the disclaimer; the Daily chip lives in the button column.
+    private val rowHeight: Dp = maxHeight - 16.dp - gap - topPadding - 6.dp
+    private val available: Dp = rowHeight - 32.dp - chipHeight * 1.05f - buttonSpacing * 4 - 16.dp - CAST_CLEARANCE
     val buttonHeight: Dp = (available * 0.36f).coerceIn(42.dp, 76.dp)
     val secondaryHeight: Dp = (available * 0.26f).coerceIn(38.dp, 60.dp)
     val logoSize: Dp = (rowHeight * 0.42f).coerceIn(56.dp, 200.dp)
@@ -407,20 +408,21 @@ private fun WideHome(
                             modifier = Modifier.weight(1f),
                         ) { Haptics.tap(); onStore() }
                     }
+                    // Sits under the other buttons instead of stretching across the footer.
+                    DailyChallengeButton(
+                        onPlay = onDaily,
+                        height = m.chipHeight * 1.05f,
+                        compact = !m.compactPills,
+                        mini = m.compactPills,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
 
             Column(
                 Modifier.fillMaxWidth().graphicsLayer { alpha = heroIn.coerceIn(0f, 1f) },
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                DailyChallengeButton(
-                    onPlay = onDaily,
-                    height = m.chipHeight * 1.05f,
-                    compact = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
                 Text(
                     "Images are stylized artwork for entertainment. No endorsement or affiliation is implied.",
                     style = rounded(9f, FontWeight.Medium),

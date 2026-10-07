@@ -82,7 +82,7 @@ struct DailyGameView: View {
                 )
             } else {
                 Spacer()
-                Text("Loading today's face…")
+                Text("Loading today's forehead…")
                     .font(.system(size: 14, weight: .medium, design: .rounded))
                     .foregroundStyle(.white.opacity(0.5))
             }
@@ -119,7 +119,7 @@ struct DailyGameView: View {
                                 onSelect: { viewModel.answer($0) }
                             )
                         } else {
-                            Text("Loading today's face…")
+                            Text("Loading today's forehead…")
                                 .font(.system(size: 16, weight: .medium, design: .rounded))
                                 .foregroundStyle(.white.opacity(0.5))
                         }
@@ -286,7 +286,7 @@ struct DailyResultView: View {
                 }
 
                 TimelineView(.everyMinute) { _ in
-                    Text("Next face in \(DailySchedule.countdownText())")
+                    Text("Next forehead in \(DailySchedule.countdownText())")
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
                         .tracking(1)
                         .foregroundStyle(.white.opacity(0.5))

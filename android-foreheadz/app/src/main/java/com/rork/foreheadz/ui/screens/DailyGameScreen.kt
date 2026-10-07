@@ -264,7 +264,7 @@ private fun DailyPlayfield(vm: DailyGameViewModel, s: DailyUiState, onQuit: () -
             )
         } else {
             Spacer(Modifier.weight(1f))
-            Text("Loading today's face…", style = rounded(14f, FontWeight.Medium), color = Color.White.copy(alpha = 0.5f))
+            Text("Loading today's forehead…", style = rounded(14f, FontWeight.Medium), color = Color.White.copy(alpha = 0.5f))
             Spacer(Modifier.weight(1f))
         }
     }
@@ -314,7 +314,7 @@ private fun DailyWidePlayfield(vm: DailyGameViewModel, s: DailyUiState, onQuit: 
                             tileHeight = metrics.tileHeight,
                         )
                     } else {
-                        Text("Loading today's face…", style = rounded(16f, FontWeight.Medium), color = Color.White.copy(alpha = 0.5f))
+                        Text("Loading today's forehead…", style = rounded(16f, FontWeight.Medium), color = Color.White.copy(alpha = 0.5f))
                     }
                 }
             }
@@ -430,7 +430,7 @@ private fun DailyResultContent(result: DailyResult, portrait: Portrait?, look: F
             }
 
             Text(
-                "Next face in $countdown",
+                "Next forehead in $countdown",
                 style = rounded(13f, FontWeight.ExtraBold, 1f),
                 color = Color.White.copy(alpha = 0.5f),
             )

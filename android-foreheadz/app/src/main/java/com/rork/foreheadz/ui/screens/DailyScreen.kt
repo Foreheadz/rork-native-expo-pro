@@ -90,7 +90,7 @@ fun DailyScreen(onPlay: () -> Unit) {
                             .fillMaxWidth(),
                     )
                     Text(
-                        if (daily.hasPlayedToday) "Next face in $countdown" else "A new forehead every day at 12:00 PM",
+                        if (daily.hasPlayedToday) "Next forehead in $countdown" else "A new forehead every day at 12:00 PM",
                         style = rounded(13f, FontWeight.SemiBold),
                         color = Color.White.copy(alpha = 0.5f),
                         textAlign = TextAlign.Center,
