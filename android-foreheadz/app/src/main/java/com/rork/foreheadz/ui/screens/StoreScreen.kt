@@ -68,7 +68,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun StoreScreen(onBack: () -> Unit) {
+fun StoreScreen(onBack: (() -> Unit)? = null) {
     val store by StoreService.state.collectAsStateWithLifecycle()
     val roster by CelebrityCatalog.celebrities.collectAsStateWithLifecycle()
     val unlocked = remember(roster, store.ownedPacks) { roster.count { StoreService.isUnlocked(it, store.ownedPacks) } }

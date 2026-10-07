@@ -188,21 +188,6 @@ fun HomeScreen(
                         modifier = Modifier.padding(top = 6.dp),
                     )
 
-                    DailyChallengeButton(
-                        onPlay = onDaily,
-                        height = m.featureHeight * 0.42f,
-                        mini = true,
-                        modifier = Modifier
-                            .padding(top = m.sectionGap)
-                            .fillMaxWidth(0.7f)
-                            .graphicsLayer {
-                                alpha = featuresIn.value.coerceIn(0f, 1f)
-                                val s = 0.94f + 0.06f * featuresIn.value
-                                scaleX = s
-                                scaleY = s
-                            },
-                    )
-
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.padding(top = m.sectionGap * 0.6f),
@@ -243,32 +228,6 @@ fun HomeScreen(
                             icon = Icons.Filled.PlayArrow,
                             height = m.buttonHeight,
                         )
-                        Box(
-                            Modifier
-                                .padding(vertical = m.buttonSpacing * 0.35f)
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(Color.White.copy(alpha = 0.08f)),
-                        )
-                        // Leaderboard + Store share a row so the column stays compact.
-                        Row(horizontalArrangement = Arrangement.spacedBy(m.buttonSpacing * 0.6f)) {
-                            SecondaryButton(
-                                text = "Leaderboard",
-                                icon = Icons.Filled.Leaderboard,
-                                tint = Color.White,
-                                height = m.buttonHeight * 0.86f,
-                                scale = m.scale,
-                                modifier = Modifier.weight(1f),
-                            ) { Haptics.tap(); onLeaderboard() }
-                            SecondaryButton(
-                                text = "Store",
-                                icon = Icons.Filled.ShoppingCart,
-                                tint = Palette.Amber,
-                                height = m.buttonHeight * 0.86f,
-                                scale = m.scale,
-                                modifier = Modifier.weight(1f),
-                            ) { Haptics.tap(); onStore() }
-                        }
                     }
 
                     Text(

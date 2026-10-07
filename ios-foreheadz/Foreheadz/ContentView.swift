@@ -1,44 +1,84 @@
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
     @State private var router = Router()
     @State private var store = ScoreStore()
+    @State private var daily = DailyChallengeService.shared
+
+    init() {
+        UITabBarItem.appearance().badgeColor = UIColor(Theme.amber)
+    }
 
     var body: some View {
-        NavigationStack(path: $router.path) {
-            HomeView()
-                .navigationDestination(for: AppRoute.self) { route in
-                    switch route {
-                    case .soloSetup:
-                        SoloSetupView()
-                    case let .soloGame(mode, playerName):
-                        SoloGameView(mode: mode, playerName: playerName)
-                    case .teamSetup:
-                        TeamSetupView()
-                    case let .teamGame(team1, team2, rounds):
-                        TeamGameView(team1: team1, team2: team2, rounds: rounds)
-                    case .leaderboard:
-                        LeaderboardView()
-                    case .store:
-                        StoreView()
-                    case .dailyGame:
-                        DailyGameView()
-                    case .dailyResult:
-                        DailyResultRouteView()
-                    }
-                }
+        @Bindable var router = router
+        TabView(selection: $router.tab) {
+            NavigationStack(path: $router.homePath) {
+                HomeView()
+                    .navigationDestination(for: AppRoute.self) { destination($0) }
+            }
+            .tint(.white)
+            .tabItem { Label("Home", systemImage: "house.fill") }
+            .tag(Router.Tab.home)
+
+            NavigationStack(path: $router.dailyPath) {
+                DailyTabView()
+                    .navigationDestination(for: AppRoute.self) { destination($0) }
+            }
+            .tint(.white)
+            .tabItem { Label("Daily", systemImage: "bolt.fill") }
+            .tag(Router.Tab.daily)
+            .badge(daily.hasPlayedToday ? nil : Text("●"))
+
+            NavigationStack {
+                StoreView()
+            }
+            .tint(.white)
+            .tabItem { Label("Store", systemImage: "cart.fill") }
+            .tag(Router.Tab.store)
+
+            NavigationStack {
+                LeaderboardView()
+            }
+            .tint(.white)
+            .tabItem { Label("Leaderboard", systemImage: "trophy.fill") }
+            .tag(Router.Tab.leaderboard)
         }
+        .tint(Theme.amber)
         .environment(router)
         .environment(store)
-        .tint(.white)
         .preferredColorScheme(.dark)
         .tvModeToast()
         .onAppear { ExternalDisplayMonitor.shared.refresh() }
         .task { await AdsService.shared.initialize() }
         .onReceive(NotificationCenter.default.publisher(for: DailyChallengeService.openNotification)) { _ in
             DailyChallengeService.shared.revalidate()
-            router.popToRoot()
-            router.push(DailyChallengeService.shared.hasPlayedToday ? .dailyResult : .dailyGame)
+            router.openDaily(hasPlayedToday: DailyChallengeService.shared.hasPlayedToday)
+        }
+    }
+
+    /// Pushed screens are always full-screen: the tab bar hides for games, setups and TV pushes.
+    @ViewBuilder
+    private func destination(_ route: AppRoute) -> some View {
+        switch route {
+        case .soloSetup:
+            SoloSetupView().toolbar(.hidden, for: .tabBar)
+        case let .soloGame(mode, playerName):
+            SoloGameView(mode: mode, playerName: playerName)
+                .toolbar(.hidden, for: .tabBar)
+        case .teamSetup:
+            TeamSetupView().toolbar(.hidden, for: .tabBar)
+        case let .teamGame(team1, team2, rounds):
+            TeamGameView(team1: team1, team2: team2, rounds: rounds)
+                .toolbar(.hidden, for: .tabBar)
+        case .leaderboard:
+            LeaderboardView().toolbar(.hidden, for: .tabBar)
+        case .store:
+            StoreView().toolbar(.hidden, for: .tabBar)
+        case .dailyGame:
+            DailyGameView().toolbar(.hidden, for: .tabBar)
+        case .dailyResult:
+            DailyResultRouteView().toolbar(.hidden, for: .tabBar)
         }
     }
 }

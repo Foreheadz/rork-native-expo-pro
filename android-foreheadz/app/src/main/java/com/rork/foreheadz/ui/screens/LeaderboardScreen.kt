@@ -49,7 +49,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun LeaderboardScreen(onBack: () -> Unit) {
+fun LeaderboardScreen(onBack: (() -> Unit)? = null) {
     val all by ScoreStore.entries.collectAsStateWithLifecycle()
     val daily by DailyChallengeService.state.collectAsStateWithLifecycle()
     var filter by remember { mutableStateOf<GameMode?>(null) }

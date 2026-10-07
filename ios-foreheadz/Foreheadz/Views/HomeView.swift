@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(Router.self) private var router
     @Environment(ScoreStore.self) private var store
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var purchases = StoreService.shared
     @State private var appeared: Bool = false
     @State private var contentHeight: CGFloat = 0
@@ -49,6 +50,8 @@ struct HomeView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        // The immersive TV layout covers the whole screen; the tab bar returns in portrait.
+        .toolbar(verticalSizeClass == .compact ? .hidden : .visible, for: .tabBar)
         .onAppear {
             CelebrityCatalog.shared.refresh()
             RoundProvider.shared.prefetch()
@@ -89,10 +92,6 @@ struct HomeView: View {
                 return VStack(spacing: 0) {
                         hero(metrics)
                             .padding(.top, metrics.topGap)
-
-                        DailyChallengeButton(height: metrics.featureHeight * 0.42, mini: true)
-                            .frame(maxWidth: (min(geo.size.width, 480) - metrics.horizontalPadding * 2) * 0.7)
-                            .padding(.top, metrics.sectionGap)
 
                         HStack(spacing: 10) {
                             if store.highScore > 0 {
@@ -303,46 +302,6 @@ struct HomeView: View {
                 Label("Single Player", systemImage: "play.fill")
             }
             .buttonStyle(ArcadeButtonStyle.arcadePurple.height(metrics.buttonHeight))
-
-            Rectangle()
-                .fill(.white.opacity(0.08))
-                .frame(height: 1)
-                .padding(.vertical, metrics.buttonSpacing * 0.35)
-
-            // Leaderboard + Store share a row so the column stays compact.
-            HStack(spacing: metrics.buttonSpacing * 0.6) {
-                Button {
-                    Haptics.tap()
-                    router.push(.leaderboard)
-                } label: {
-                    Label("Leaderboard", systemImage: "list.number")
-                        .font(.system(size: 15 * metrics.scale, weight: .heavy, design: .rounded))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .foregroundStyle(.white.opacity(0.75))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: metrics.buttonHeight * 0.86)
-                        .background(.white.opacity(0.06), in: .rect(cornerRadius: 16))
-                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.12)))
-                }
-                .buttonStyle(PressableStyle())
-
-                Button {
-                    Haptics.tap()
-                    router.push(.store)
-                } label: {
-                    Label("Store", systemImage: "cart.fill")
-                        .font(.system(size: 15 * metrics.scale, weight: .heavy, design: .rounded))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .foregroundStyle(Theme.amber)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: metrics.buttonHeight * 0.86)
-                        .background(Theme.amber.opacity(0.1), in: .rect(cornerRadius: 16))
-                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.amber.opacity(0.3)))
-                }
-                .buttonStyle(PressableStyle())
-            }
         }
         .offset(y: appeared ? 0 : 30)
         .opacity(appeared ? 1 : 0)

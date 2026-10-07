@@ -41,10 +41,10 @@ import com.rork.foreheadz.ui.components.CircleIconButton
 import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.theme.rounded
 
-/** Shared frame for non-game screens: animated backdrop, back button and a centered scrolling column. */
+/** Shared frame for non-game screens: animated backdrop, optional back button and a centered scrolling column. */
 @Composable
 fun ScreenScaffold(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     maxContentWidth: Dp = 460.dp,
     horizontalPadding: Dp = 22.dp,
     content: @Composable () -> Unit,
@@ -52,7 +52,9 @@ fun ScreenScaffold(
     Box(Modifier.fillMaxSize()) {
         GameBackground()
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) { CircleIconButton(onClick = onBack, back = true) }
+            if (onBack != null) {
+                Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) { CircleIconButton(onClick = onBack, back = true) }
+            }
             Column(
                 Modifier
                     .fillMaxSize()
