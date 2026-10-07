@@ -187,14 +187,18 @@ fun ArcadeButton(
     }
 }
 
-/** Logo size matching the home screen's HomeMetrics scale so every screen shows the same logo. */
+/** Height scale (0.78–1.2) shared by logo sizing and section spacing so screens fill small and large phones alike. */
 @Composable
-fun homeLogoSize(): Dp {
+fun screenHeightScale(): Float {
     val density = LocalDensity.current
     val bars = WindowInsets.systemBars.getTop(density) + WindowInsets.systemBars.getBottom(density)
     val height = LocalConfiguration.current.screenHeightDp - with(density) { bars.toDp().value }
-    return 128.dp * (height / 780f).coerceIn(0.78f, 1.2f)
+    return (height / 780f).coerceIn(0.78f, 1.2f)
 }
+
+/** Logo size matching the home screen's HomeMetrics scale so every screen shows the same logo. */
+@Composable
+fun homeLogoSize(): Dp = 128.dp * screenHeightScale()
 
 /** Floating logo with pulsing halo. */
 @Composable

@@ -47,12 +47,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,6 +63,7 @@ import com.rork.foreheadz.services.TvDisplayMonitor
 import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.ArcadeStyle
 import com.rork.foreheadz.ui.components.DailyChallengeButton
+import com.rork.foreheadz.ui.components.FitToHeight
 import com.rork.foreheadz.ui.components.FloatingLogo
 import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.components.StatPill
@@ -429,28 +428,6 @@ private fun WideHome(
                     maxLines = 1,
                     textAlign = TextAlign.Center,
                 )
-            }
-        }
-    }
-}
-
-/**
- * Static, non-scrolling container: measures its content at natural height and,
- * if that's taller than the screen, shrinks it uniformly so everything fits.
- */
-@Composable
-private fun FitToHeight(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Layout(content = content, modifier = modifier) { measurables, constraints ->
-        val placeable = measurables.first().measure(
-            constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity),
-        )
-        val width = constraints.maxWidth
-        val height = constraints.maxHeight
-        val fit = if (placeable.height > height && placeable.height > 0) height.toFloat() / placeable.height else 1f
-        layout(width, height) {
-            placeable.placeWithLayer((width - placeable.width) / 2, (height - placeable.height) / 2) {
-                scaleX = fit
-                scaleY = fit
             }
         }
     }
