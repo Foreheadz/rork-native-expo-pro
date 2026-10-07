@@ -122,8 +122,8 @@ fun AppNavigation() {
 
     // Tapping the noon reminder lands on the Daily tab, straight into today's challenge.
     LaunchedEffect(Unit) {
-        DailyLaunch.requests.collect { count ->
-            if (count == 0) return@collect
+        DailyLaunch.requests.collect {
+            if (!DailyLaunch.consume()) return@collect
             DailyChallengeService.refresh()
             nav.navigate(Routes.DAILY) {
                 popUpTo(Routes.HOME) { saveState = true }

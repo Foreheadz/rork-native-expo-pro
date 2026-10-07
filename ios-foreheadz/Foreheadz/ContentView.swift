@@ -5,6 +5,7 @@ struct ContentView: View {
     @State private var router = Router()
     @State private var store = ScoreStore()
     @State private var daily = DailyChallengeService.shared
+    @State private var launch = DailyLaunch.shared
 
     init() {
         UITabBarItem.appearance().badgeColor = UIColor(Theme.amber)
@@ -51,10 +52,20 @@ struct ContentView: View {
         .tvModeToast()
         .onAppear { ExternalDisplayMonitor.shared.refresh() }
         .task { await AdsService.shared.initialize() }
-        .onReceive(NotificationCenter.default.publisher(for: DailyChallengeService.openNotification)) { _ in
-            DailyChallengeService.shared.revalidate()
-            router.openDaily(hasPlayedToday: DailyChallengeService.shared.hasPlayedToday)
+        .task { await openDailyIfRequested() }
+        .onChange(of: launch.requestCount) { _, _ in
+            Task { await openDailyIfRequested() }
         }
+    }
+
+    /// Acts on a remembered reminder tap once the tabs are on screen.
+    private func openDailyIfRequested() async {
+        guard launch.consume() else { return }
+        daily.revalidate()
+        router.tab = .daily
+        // Let the Daily tab's stack attach before pushing into it.
+        try? await Task.sleep(for: .milliseconds(150))
+        router.openDaily(hasPlayedToday: daily.hasPlayedToday)
     }
 
     /// Pushed screens are always full-screen: the tab bar hides for games, setups and TV pushes.

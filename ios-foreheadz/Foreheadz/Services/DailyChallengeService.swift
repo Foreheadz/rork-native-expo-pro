@@ -158,8 +158,6 @@ nonisolated enum DailyFacePicker {
 @Observable
 final class DailyChallengeService {
     static let shared = DailyChallengeService()
-    /// Posted when the noon reminder is tapped — observers open the challenge.
-    nonisolated static let openNotification = Notification.Name("foreheadz.openDailyChallenge")
     nonisolated static let reminderID = "foreheadz.daily.reminder"
     static let roundSeconds = 5
 

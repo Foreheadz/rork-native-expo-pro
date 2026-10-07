@@ -37,16 +37,25 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     /// Show the noon reminder as a banner even while the app is in the foreground.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        [.banner, .sound]
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .sound])
     }
 
-    /// Tapping the noon reminder opens today's challenge.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard response.notification.request.identifier == DailyChallengeService.reminderID else { return }
-        await MainActor.run {
-            NotificationCenter.default.post(name: DailyChallengeService.openNotification, object: nil)
+    /// Tapping the noon reminder opens today's challenge. The completion-handler
+    /// variant is answered synchronously: the async variant hops actors during a
+    /// cold launch and iOS kills the app for responding on the wrong thread.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let isDailyReminder = response.notification.request.identifier == DailyChallengeService.reminderID
+        completionHandler()
+        guard isDailyReminder else { return }
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated { DailyLaunch.shared.requestOpen() }
         }
     }
 }
