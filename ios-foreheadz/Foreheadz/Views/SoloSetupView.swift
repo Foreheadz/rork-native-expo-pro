@@ -1,5 +1,7 @@
 import SwiftUI
 
+/// Single Player setup: fixed, non-scrolling page that shrinks evenly to fit every phone;
+/// the name box and Play slide above the keyboard while typing.
 struct SoloSetupView: View {
     @Environment(Router.self) private var router
     @Environment(ScoreStore.self) private var store
@@ -11,15 +13,21 @@ struct SoloSetupView: View {
 
     var body: some View {
         GeometryReader { geo in
-            content(logoSize: LogoScale.size(forHeight: geo.size.height))
+            content(
+                logoSize: LogoScale.size(forHeight: geo.size.height),
+                gapScale: min(max(geo.size.height / 780, 0.78), 1.2)
+            )
         }
+        .ignoresSafeArea(.keyboard)
     }
 
-    private func content(logoSize: CGFloat) -> some View {
+    private func content(logoSize: CGFloat, gapScale: CGFloat) -> some View {
         ZStack {
             GameBackground()
-            ScrollView {
-                VStack(spacing: 24) {
+                .contentShape(Rectangle())
+                .onTapGesture { nameFocused = false }
+            FitToScreen(topAligned: true, keyboardActive: nameFocused) {
+                VStack(spacing: 24 * gapScale) {
                     VStack(spacing: 12) {
                         FloatingLogo(size: logoSize)
                         Text("SINGLE PLAYER")
@@ -33,7 +41,7 @@ struct SoloSetupView: View {
                     }
                     .padding(.top, 8)
 
-                    VStack(spacing: 12) {
+                    VStack(spacing: 12 * gapScale) {
                         Text("SELECT MODE")
                             .font(.system(size: 12, weight: .bold, design: .rounded))
                             .tracking(3)
@@ -48,40 +56,41 @@ struct SoloSetupView: View {
                         }
                     }
 
-                    VStack(spacing: 12) {
-                        Text("What's Your Name?")
-                            .font(Theme.display(24))
-                            .foregroundStyle(LinearGradient(colors: [Color(hex: 0xD8B4FE), .white, Color(hex: 0xA5B4FC)], startPoint: .leading, endPoint: .trailing))
-                        TextField("", text: $name, prompt: Text("Enter your name...").foregroundStyle(.white.opacity(0.3)))
-                            .font(.system(size: 18, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white)
-                            .multilineTextAlignment(.center)
-                            .textInputAutocapitalization(.words)
-                            .autocorrectionDisabled()
-                            .submitLabel(.go)
-                            .focused($nameFocused)
-                            .onSubmit(play)
-                            .padding(.vertical, 16)
-                            .background(Theme.purple.opacity(0.12), in: .rect(cornerRadius: 16))
-                            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.purple.opacity(nameFocused ? 0.9 : 0.4), lineWidth: 2))
-                            .shadow(color: Theme.purple.opacity(nameFocused ? 0.45 : 0), radius: 18)
-                            .onChange(of: name) { _, newValue in
-                                if newValue.count > 20 { name = String(newValue.prefix(20)) }
-                            }
-                    }
+                    VStack(spacing: 24 * gapScale) {
+                        VStack(spacing: 12 * gapScale) {
+                            Text("What's Your Name?")
+                                .font(Theme.display(24))
+                                .foregroundStyle(LinearGradient(colors: [Color(hex: 0xD8B4FE), .white, Color(hex: 0xA5B4FC)], startPoint: .leading, endPoint: .trailing))
+                            TextField("", text: $name, prompt: Text("Enter your name...").foregroundStyle(.white.opacity(0.3)))
+                                .font(.system(size: 18, weight: .semibold, design: .rounded))
+                                .foregroundStyle(.white)
+                                .multilineTextAlignment(.center)
+                                .textInputAutocapitalization(.words)
+                                .autocorrectionDisabled()
+                                .submitLabel(.go)
+                                .focused($nameFocused)
+                                .onSubmit(play)
+                                .padding(.vertical, 16)
+                                .background(Theme.purple.opacity(0.12), in: .rect(cornerRadius: 16))
+                                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.purple.opacity(nameFocused ? 0.9 : 0.4), lineWidth: 2))
+                                .shadow(color: Theme.purple.opacity(nameFocused ? 0.45 : 0), radius: 18)
+                                .onChange(of: name) { _, newValue in
+                                    if newValue.count > 20 { name = String(newValue.prefix(20)) }
+                                }
+                        }
 
-                    Button("Play", action: play)
-                        .buttonStyle(canPlay ? .arcadeCoral : .arcadeDisabled)
-                        .disabled(!canPlay)
-                        .opacity(canPlay ? 1 : 0.55)
-                        .sensoryFeedback(.impact(weight: .heavy), trigger: canPlay)
+                        Button("Play", action: play)
+                            .buttonStyle(canPlay ? .arcadeCoral : .arcadeDisabled)
+                            .disabled(!canPlay)
+                            .opacity(canPlay ? 1 : 0.55)
+                            .sensoryFeedback(.impact(weight: .heavy), trigger: canPlay)
+                    }
+                    .fitKeyboardAnchor()
                 }
                 .padding(.horizontal, 22)
-                .padding(.bottom, 30)
+                .padding(.bottom, 16)
                 .frame(maxWidth: 460)
-                .frame(maxWidth: .infinity)
             }
-            .scrollDismissesKeyboard(.interactively)
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)

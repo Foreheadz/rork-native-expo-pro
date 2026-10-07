@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -73,6 +72,7 @@ import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.components.TvCastButton
 import com.rork.foreheadz.ui.components.homeLogoSize
 import com.rork.foreheadz.ui.components.pressable
+import com.rork.foreheadz.ui.components.safeBarsPadding
 import com.rork.foreheadz.ui.components.screenHeightScale
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.display
@@ -140,8 +140,8 @@ fun TeamSetupScreen(onBack: () -> Unit, onPlay: (String, String, Int) -> Unit) {
     // Uniform-fit factor matching FitToHeight's internal shrink; used to convert the
     // unscaled field positions into on-screen pixels for the keyboard slide.
     val fit = if (naturalPx > 0 && availPx > 0) (availPx.toFloat() / naturalPx).coerceIn(MIN_TEAM_FIT, 1f) else 1f
-    // FitToHeight centers the scaled content, so its visual top is plain arithmetic.
-    val contentTopPx = fitTopPx + (availPx - naturalPx * fit) / 2f
+    // Content is pinned to the top (lined up with Single Player), so its visual top is the container top.
+    val contentTopPx = fitTopPx
     val marginPx = with(density) { 12.dp.toPx() }
     val topPadPx = with(density) { 8.dp.toPx() }
     val slideTarget = if (useScroll) {
@@ -266,7 +266,8 @@ fun TeamSetupScreen(onBack: () -> Unit, onPlay: (String, String, Int) -> Unit) {
             .pointerInput(Unit) { detectTapGestures { focus.clearFocus() } },
     ) {
         GameBackground()
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        // Bars + cutout only: the keyboard slides the page instead of shrinking it.
+        Column(Modifier.fillMaxSize().safeBarsPadding()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -296,7 +297,7 @@ fun TeamSetupScreen(onBack: () -> Unit, onPlay: (String, String, Int) -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) { content() }
                 } else {
-                    FitToHeight(Modifier.fillMaxSize(), minScale = MIN_TEAM_FIT) {
+                    FitToHeight(Modifier.fillMaxSize(), minScale = MIN_TEAM_FIT, topAligned = true) {
                         Column(
                             Modifier
                                 .widthIn(max = 460.dp)

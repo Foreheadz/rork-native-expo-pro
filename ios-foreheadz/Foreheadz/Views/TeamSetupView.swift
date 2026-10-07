@@ -80,16 +80,16 @@ struct TeamSetupView: View {
             .fixedSize(horizontal: false, vertical: true)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             .coordinateSpace(name: TeamFitSpace.name)
-            .scaleEffect(fit, anchor: .center)
+            .scaleEffect(fit, anchor: .top)
             .offset(y: -slide)
-            .frame(width: geo.size.width, height: geo.size.height)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
     }
 
     /// Just-enough upward slide so the focused field (and Play, for team 2) clears the keyboard.
     private func keyboardSlide(for geo: GeometryProxy, fit: CGFloat) -> CGFloat {
         guard keyboardTopY.isFinite, let index = focused, let frame = elementFrames[index] else { return 0 }
         let container = geo.frame(in: .global)
-        let originY = container.minY + (container.height - contentHeight * fit) / 2
+        let originY = container.minY
         var targetY = originY + frame.maxY * fit
         if index == 2, let play = elementFrames[0] {
             targetY = max(targetY, originY + play.maxY * fit)

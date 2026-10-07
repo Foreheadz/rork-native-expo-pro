@@ -77,6 +77,7 @@ import com.rork.foreheadz.ui.components.ArcadeStyle
 import com.rork.foreheadz.ui.components.CircleIconButton
 import com.rork.foreheadz.ui.components.Confetti
 import com.rork.foreheadz.ui.components.ExtraLifeOffer
+import com.rork.foreheadz.ui.components.FitScreen
 import com.rork.foreheadz.ui.components.ForeheadCard
 import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.components.HighScoreBanner
@@ -131,7 +132,9 @@ fun SoloGameScreen(mode: GameMode, playerName: String, onHome: () -> Unit, onHea
                     if (isWide) {
                         WidePlayfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, urgent))
                     } else {
-                        Playfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, urgent))
+                        FitScreen(Modifier.fillMaxSize(), minScale = 0.6f, topAligned = true) {
+                            Playfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, urgent))
+                        }
                     }
                 }
             }
@@ -360,23 +363,20 @@ private fun SoloGameOver(s: SoloUiState, isWide: Boolean, onPlayAgain: () -> Uni
         return
     }
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 30.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        FitScreen(Modifier.fillMaxSize()) {
             Column(
-                Modifier.widthIn(max = 440.dp).fillMaxWidth(),
+                Modifier
+                    .widthIn(max = 440.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Text(
                     "🏆",
                     style = rounded(76f).copy(shadow = glow(Palette.Amber.copy(alpha = 0.7f), 30f)),
-                    modifier = Modifier.padding(top = 40.dp).graphicsLayer {
+                    modifier = Modifier.padding(top = 12.dp).graphicsLayer {
                         scaleX = bounce
                         scaleY = bounce
                     },

@@ -9,7 +9,7 @@ struct DailyTabView: View {
         GeometryReader { geo in
             ZStack {
                 GameBackground()
-                ScrollView {
+                FitToScreen(topAligned: true) {
                     VStack(spacing: 24) {
                         VStack(spacing: 12) {
                             FloatingLogo(size: LogoScale.size(forHeight: geo.size.height))
@@ -34,9 +34,8 @@ struct DailyTabView: View {
                         }
                     }
                     .padding(.horizontal, 22)
-                    .padding(.bottom, 30)
+                    .padding(.bottom, 16)
                     .frame(maxWidth: 460)
-                    .frame(maxWidth: .infinity)
                     .opacity(appeared ? 1 : 0)
                     .scaleEffect(appeared ? 1 : 0.96)
                 }

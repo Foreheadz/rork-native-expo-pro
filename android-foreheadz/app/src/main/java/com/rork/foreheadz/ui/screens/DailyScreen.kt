@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rork.foreheadz.services.DailyChallengeService
 import com.rork.foreheadz.ui.components.DailyChallengeButton
+import com.rork.foreheadz.ui.components.FitScreen
 import com.rork.foreheadz.ui.components.FloatingLogo
 import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.components.homeLogoSize
@@ -65,16 +66,13 @@ fun DailyScreen(onPlay: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         GameBackground()
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 22.dp)
-                    .padding(bottom = 30.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            FitScreen(Modifier.fillMaxSize(), topAligned = true) {
                 Column(
-                    Modifier.widthIn(max = 460.dp).fillMaxWidth(),
+                    Modifier
+                        .widthIn(max = 460.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 22.dp)
+                        .padding(bottom = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     FloatingLogo(size = homeLogoSize())

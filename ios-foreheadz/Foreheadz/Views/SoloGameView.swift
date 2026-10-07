@@ -24,7 +24,7 @@ struct SoloGameView: View {
             } else if isWide {
                 widePlayfield
             } else {
-                playfield
+                FitToScreen(minScale: 0.6, topAligned: true) { playfield }
             }
 
             if viewModel.showVignette { UrgencyVignette() }
@@ -282,18 +282,17 @@ private struct SoloGameOverView: View {
                 .padding(.vertical, 12)
                 .frame(maxWidth: 1000)
             } else {
-                ScrollView {
+                FitToScreen {
                     VStack(spacing: 20) {
-                        trophy.padding(.top, 40)
+                        trophy.padding(.top, 12)
                         title
                         scoreCard
                         stats
                         buttons.padding(.top, 10)
                     }
                     .padding(.horizontal, 24)
-                    .padding(.bottom, 30)
+                    .padding(.bottom, 16)
                     .frame(maxWidth: 440)
-                    .frame(maxWidth: .infinity)
                 }
             }
         }

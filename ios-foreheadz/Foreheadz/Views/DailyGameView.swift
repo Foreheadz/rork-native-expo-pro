@@ -23,7 +23,7 @@ struct DailyGameView: View {
             } else if isWide {
                 widePlayfield
             } else {
-                playfield
+                FitToScreen(minScale: 0.6, topAligned: true) { playfield }
             }
 
             if viewModel.showVignette { UrgencyVignette() }
@@ -255,7 +255,7 @@ struct DailyResultView: View {
     }
 
     var body: some View {
-        ScrollView {
+        FitToScreen {
             VStack(spacing: 18) {
                 Text(result.correct ? "GOT IT!" : "MISSED IT!")
                     .font(Theme.display(46))
@@ -264,7 +264,7 @@ struct DailyResultView: View {
                         ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFCD34D), .white, Color(hex: 0xFDE047)], startPoint: .leading, endPoint: .trailing))
                         : AnyShapeStyle(Color.white.opacity(0.85)))
                     .shadow(color: result.correct ? Theme.amber.opacity(0.5) : .black.opacity(0.4), radius: 24)
-                    .padding(.top, 24)
+                    .padding(.top, 8)
 
                 revealCard
 
@@ -309,11 +309,10 @@ struct DailyResultView: View {
                     .frame(maxWidth: 150)
                 }
                 .padding(.top, 6)
-                .padding(.bottom, 30)
+                .padding(.bottom, 16)
             }
             .padding(.horizontal, 24)
             .frame(maxWidth: 440)
-            .frame(maxWidth: .infinity)
         }
         .opacity(appeared ? 1 : 0)
         .scaleEffect(appeared ? 1 : 0.96)

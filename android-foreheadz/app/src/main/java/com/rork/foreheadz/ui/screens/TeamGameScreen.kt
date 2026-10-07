@@ -70,6 +70,7 @@ import com.rork.foreheadz.ui.components.WideMetrics
 import com.rork.foreheadz.ui.components.isWideLayout
 import com.rork.foreheadz.ui.components.CircleIconButton
 import com.rork.foreheadz.ui.components.Confetti
+import com.rork.foreheadz.ui.components.FitScreen
 import com.rork.foreheadz.ui.components.ForeheadCard
 import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.components.HintGrid
@@ -119,7 +120,9 @@ fun TeamGameScreen(team1: String, team2: String, rounds: Int, onHome: () -> Unit
                     TeamPhase.Playing -> if (isWide) {
                         WidePlayfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, s.isUrgent))
                     } else {
-                        Playfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, s.isUrgent))
+                        FitScreen(Modifier.fillMaxSize(), minScale = 0.6f, topAligned = true) {
+                            Playfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, s.isUrgent))
+                        }
                     }
                     TeamPhase.TurnResult -> if (isWide) WideTurnResult(vm, s) else TurnResultView(vm, s)
                     TeamPhase.GameOver -> GameOver(

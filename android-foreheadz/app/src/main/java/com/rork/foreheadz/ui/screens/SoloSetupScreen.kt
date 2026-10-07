@@ -6,6 +6,18 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.input.pointer.pointerInput
+import com.rork.foreheadz.ui.components.CircleIconButton
+import com.rork.foreheadz.ui.components.FitScreen
+import com.rork.foreheadz.ui.components.GameBackground
+import com.rork.foreheadz.ui.components.fitKeyboardAnchor
+import com.rork.foreheadz.ui.components.rememberFitScreenState
+import com.rork.foreheadz.ui.components.safeBarsPadding
+import com.rork.foreheadz.ui.components.screenHeightScale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,44 +81,77 @@ fun SoloSetupScreen(onBack: () -> Unit, onPlay: (GameMode, String) -> Unit) {
         onPlay(mode, trimmed)
     }
 
-    ScreenScaffold(onBack, trailing = { TvCastButton() }) {
-        FloatingLogo(size = homeLogoSize())
-        Text(
-            "SINGLE PLAYER",
-            style = display(36f, 3f).copy(brush = Palette.Neon, shadow = glow(Palette.Pink.copy(alpha = 0.35f), 18f)),
-            maxLines = 1,
-        )
-        Box(Modifier.padding(top = 12.dp).width(148.dp).height(4.dp).background(Palette.Neon, CircleShape))
+    val fitState = rememberFitScreenState()
+    val scale = screenHeightScale()
+    val sectionGap = 26.dp * scale
+    val itemGap = 12.dp * scale
 
-        SectionLabel("SELECT MODE", Modifier.padding(top = 26.dp, bottom = 12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            GameMode.entries.forEach { item ->
-                ModeTile(item, item == mode, Modifier.weight(1f)) {
-                    Haptics.tap()
-                    mode = item
+    // Fixed page that shrinks evenly to fit every phone; the name box and Play slide above the keyboard.
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { focus.clearFocus() } }) {
+        GameBackground()
+        Column(Modifier.fillMaxSize().safeBarsPadding()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircleIconButton(onClick = onBack, back = true)
+                TvCastButton()
+            }
+            FitScreen(Modifier.fillMaxSize(), topAligned = true, keyboardActive = focused, state = fitState) {
+                Column(
+                    Modifier
+                        .widthIn(max = 460.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 22.dp)
+                        .padding(bottom = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    FloatingLogo(size = homeLogoSize())
+                    Text(
+                        "SINGLE PLAYER",
+                        style = display(36f, 3f).copy(brush = Palette.Neon, shadow = glow(Palette.Pink.copy(alpha = 0.35f), 18f)),
+                        maxLines = 1,
+                    )
+                    Box(Modifier.padding(top = 12.dp).width(148.dp).height(4.dp).background(Palette.Neon, CircleShape))
+
+                    SectionLabel("SELECT MODE", Modifier.padding(top = sectionGap, bottom = itemGap))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        GameMode.entries.forEach { item ->
+                            ModeTile(item, item == mode, Modifier.weight(1f)) {
+                                Haptics.tap()
+                                mode = item
+                            }
+                        }
+                    }
+
+                    Column(
+                        Modifier.fitKeyboardAnchor(fitState),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            "What's Your Name?",
+                            style = display(24f).copy(brush = Brush.horizontalGradient(listOf(hex(0xD8B4FE), Color.White, hex(0xA5B4FC)))),
+                            modifier = Modifier.padding(top = sectionGap, bottom = itemGap),
+                        )
+                        GlowField(
+                            value = name,
+                            onValueChange = { name = it.take(20) },
+                            placeholder = "Enter your name...",
+                            tint = Palette.Purple,
+                            isFocused = focused,
+                            onFocusChange = { focused = it },
+                            centered = true,
+                            imeAction = ImeAction.Go,
+                            onAction = { play() },
+                        )
+
+                        Spacer(Modifier.height(sectionGap))
+                        ArcadeButton("Play", onClick = { play() }, style = ArcadeStyle.Coral, enabled = canPlay)
+                    }
                 }
             }
         }
-
-        Text(
-            "What's Your Name?",
-            style = display(24f).copy(brush = Brush.horizontalGradient(listOf(hex(0xD8B4FE), Color.White, hex(0xA5B4FC)))),
-            modifier = Modifier.padding(top = 26.dp, bottom = 12.dp),
-        )
-        GlowField(
-            value = name,
-            onValueChange = { name = it.take(20) },
-            placeholder = "Enter your name...",
-            tint = Palette.Purple,
-            isFocused = focused,
-            onFocusChange = { focused = it },
-            centered = true,
-            imeAction = ImeAction.Go,
-            onAction = { play() },
-        )
-
-        Spacer(Modifier.height(26.dp))
-        ArcadeButton("Play", onClick = { play() }, style = ArcadeStyle.Coral, enabled = canPlay)
     }
 }
 

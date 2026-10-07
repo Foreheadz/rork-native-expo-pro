@@ -28,7 +28,13 @@ struct TeamGameView: View {
                 Group { if isWide { wideHandoff } else { handoff } }
                     .transition(.scale(scale: 0.9).combined(with: .opacity))
             case .playing:
-                Group { if isWide { widePlayfield } else { playfield } }
+                Group {
+                    if isWide {
+                        widePlayfield
+                    } else {
+                        FitToScreen(minScale: 0.6, topAligned: true) { playfield }
+                    }
+                }
                     .transition(.opacity)
             case .turnResult:
                 Group { if isWide { wideTurnResult } else { turnResult } }

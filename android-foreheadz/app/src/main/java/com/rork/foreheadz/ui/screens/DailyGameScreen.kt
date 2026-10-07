@@ -75,6 +75,7 @@ import com.rork.foreheadz.ui.components.BigScreenButton
 import com.rork.foreheadz.ui.components.BigScreenEffect
 import com.rork.foreheadz.ui.components.CircleIconButton
 import com.rork.foreheadz.ui.components.Confetti
+import com.rork.foreheadz.ui.components.FitScreen
 import com.rork.foreheadz.ui.components.ForeheadCard
 import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.components.HintGrid
@@ -155,7 +156,9 @@ fun DailyGameScreen(onHome: () -> Unit) {
                     if (isWide) {
                         DailyWidePlayfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, urgent))
                     } else {
-                        DailyPlayfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, urgent))
+                        FitScreen(Modifier.fillMaxSize(), minScale = 0.6f, topAligned = true) {
+                            DailyPlayfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, urgent))
+                        }
                     }
                 }
             }
@@ -200,16 +203,22 @@ fun DailyResultScreen(onHome: () -> Unit) {
         }
     }
 
-    ScreenScaffold(onBack = onHome, maxContentWidth = 480.dp, horizontalPadding = 24.dp) {
-        if (result != null) {
-            DailyResultContent(result = result, portrait = portrait, look = look, onHome = onHome)
-        } else {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    "No Daily played yet today.",
-                    style = rounded(15f, FontWeight.Bold),
-                    color = Color.White.copy(alpha = 0.6f),
-                )
+    Box(Modifier.fillMaxSize()) {
+        GameBackground()
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) {
+                CircleIconButton(onClick = onHome, back = true)
+            }
+            if (result != null) {
+                DailyResultContent(result = result, portrait = portrait, look = look, onHome = onHome)
+            } else {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        "No Daily played yet today.",
+                        style = rounded(15f, FontWeight.Bold),
+                        color = Color.White.copy(alpha = 0.6f),
+                    )
+                }
             }
         }
     }
@@ -369,16 +378,17 @@ private fun DailyResultContent(result: DailyResult, portrait: Portrait?, look: F
     }
 
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+        FitScreen(Modifier.fillMaxSize()) {
         Column(
             Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .widthIn(max = 440.dp)
+                .fillMaxWidth()
                 .padding(horizontal = 24.dp)
-                .padding(bottom = 30.dp),
+                .padding(bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 if (result.correct) "GOT IT!" else "MISSED IT!",
                 style = display(46f, 2f).copy(
@@ -452,6 +462,7 @@ private fun DailyResultContent(result: DailyResult, portrait: Portrait?, look: F
                     modifier = Modifier.weight(1f),
                 )
             }
+        }
         }
     }
 }
