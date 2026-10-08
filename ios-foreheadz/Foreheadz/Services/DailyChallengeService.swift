@@ -182,17 +182,23 @@ final class DailyChallengeService {
         dailyNumber = DailySchedule.dailyNumber(for: key)
         hasPlayedToday = false
         todayResult = nil
+        resolveAbandonedAttempt()
         revalidate()
         refreshScheduledReminders()
     }
 
-    /// Recomputes the active period; resolves a quit-mid-round attempt as a miss.
+    /// Recomputes the active period and today's stored result.
     func revalidate() {
         let key = DailySchedule.dayKey()
         dayKey = key
         dailyNumber = DailySchedule.dailyNumber(for: key)
         hasPlayedToday = defaults.string(forKey: "daily.playedDayKey") == key
         todayResult = history.first { $0.dayKey == key }
+    }
+
+    /// Launch only: a still-pending attempt means the app was closed mid-round,
+    /// so that burned try counts as a miss. Never runs during a live round.
+    private func resolveAbandonedAttempt() {
         if let pending {
             if history.first(where: { $0.dayKey == pending.dayKey }) == nil {
                 append(DailyResult(

@@ -102,13 +102,16 @@ object DailyChallengeService {
     fun init(context: Context) {
         appContext = context.applicationContext
         prefs = context.getSharedPreferences("foreheadz", Context.MODE_PRIVATE)
+        resolveAbandonedAttempt()
         refresh()
         scheduleReminder()
     }
 
-    /** Recomputes the active period; resolves a quit-mid-round attempt as a miss. */
-    fun refresh() {
-        val key = dayKey()
+    /**
+     * Launch only: a still-pending attempt means the app was closed mid-round,
+     * so that burned try counts as a miss. Never runs during a live round.
+     */
+    private fun resolveAbandonedAttempt() {
         var history = currentHistory()
         val pending = readPending()
         if (pending != null) {
@@ -127,6 +130,12 @@ object DailyChallengeService {
             }
             prefs?.edit()?.remove(KEY_PENDING)?.apply()
         }
+    }
+
+    /** Recomputes the active period and today's stored result. */
+    fun refresh() {
+        val key = dayKey()
+        val history = currentHistory()
         _state.value = DailyState(
             dayKey = key,
             number = dailyNumber(key),
