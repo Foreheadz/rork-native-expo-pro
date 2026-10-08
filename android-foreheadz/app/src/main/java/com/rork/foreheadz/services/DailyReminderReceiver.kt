@@ -16,6 +16,14 @@ class DailyReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (!DailyChallengeService.state.value.remindersEnabled) return
 
+        // Only ever post around noon. A stale alarm from an older build (or one the
+        // system fired at an odd hour) just re-arms for the next noon silently.
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        if (hour !in 12..13) {
+            DailyChallengeService.scheduleReminder(context)
+            return
+        }
+
         val manager = context.getSystemService(NotificationManager::class.java)
         if (manager == null) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&

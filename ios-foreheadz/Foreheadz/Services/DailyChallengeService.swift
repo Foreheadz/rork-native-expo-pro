@@ -183,8 +183,7 @@ final class DailyChallengeService {
         hasPlayedToday = false
         todayResult = nil
         revalidate()
-        // Re-register so a reminder scheduled by an older build picks up the current wording.
-        if remindersEnabled { scheduleReminder() }
+        refreshScheduledReminders()
     }
 
     /// Recomputes the active period; resolves a quit-mid-round attempt as a miss.
@@ -279,6 +278,13 @@ final class DailyChallengeService {
             self?.defaults.set(granted, forKey: "daily.reminders")
             if granted { self?.scheduleReminder() }
         }
+    }
+
+    /// Wipes every pending reminder (including the old 9 AM one from earlier builds,
+    /// which used a different identifier) and re-registers only the noon reminder.
+    private func refreshScheduledReminders() {
+        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+        if remindersEnabled { scheduleReminder() }
     }
 
     private func scheduleReminder() {
