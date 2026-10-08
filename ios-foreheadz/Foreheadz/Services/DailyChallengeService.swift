@@ -183,6 +183,8 @@ final class DailyChallengeService {
         hasPlayedToday = false
         todayResult = nil
         revalidate()
+        // Re-register so a reminder scheduled by an older build picks up the current wording.
+        if remindersEnabled { scheduleReminder() }
     }
 
     /// Recomputes the active period; resolves a quit-mid-round attempt as a miss.
@@ -284,8 +286,8 @@ final class DailyChallengeService {
         components.hour = 12
         components.minute = 0
         let content = UNMutableNotificationContent()
-        content.title = "Foreheadz Daily Challenge"
-        content.body = "Today's forehead is live — 5 seconds, one shot 🧠"
+        content.title = "Today's Forehead is live"
+        content.body = "Foreheadz Daily Challenge — 5 seconds, one shot 🧠"
         content.sound = .default
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
         let request = UNNotificationRequest(identifier: Self.reminderID, content: content, trigger: trigger)
