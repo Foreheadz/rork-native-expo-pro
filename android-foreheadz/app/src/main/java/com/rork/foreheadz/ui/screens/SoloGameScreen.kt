@@ -64,7 +64,6 @@ import com.rork.foreheadz.services.AdsService
 import com.rork.foreheadz.services.CoinEconomy
 import com.rork.foreheadz.services.CoinService
 import com.rork.foreheadz.services.Haptics
-import com.rork.foreheadz.services.OrientationController
 import com.rork.foreheadz.services.ScoreStore
 import com.rork.foreheadz.services.StoreService
 import com.rork.foreheadz.ui.components.CoinCounter
@@ -72,7 +71,6 @@ import com.rork.foreheadz.ui.components.CoinsEarnedRow
 import com.rork.foreheadz.ui.components.AnswerFlashView
 import com.rork.foreheadz.ui.components.AnswerGrid
 import com.rork.foreheadz.ui.components.ArcadeButton
-import com.rork.foreheadz.ui.components.BigScreenButton
 import com.rork.foreheadz.ui.components.BigScreenEffect
 import com.rork.foreheadz.ui.components.MirrorTip
 import com.rork.foreheadz.ui.components.WideMetrics
@@ -303,11 +301,8 @@ private fun WidePlayfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> U
 @Composable
 private fun Header(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit) {
     val mode = vm.mode
-    val tvOn by OrientationController.isLandscapeLocked.collectAsStateWithLifecycle()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         CircleIconButton(onClick = onQuit)
-        BigScreenButton(isOn = tvOn)
-        Spacer(Modifier.size(6.dp))
         if (mode == GameMode.BeatTheClock) {
             val low = s.timeLeft <= 10
             val color = if (low) hex(0xF87171) else Color.White

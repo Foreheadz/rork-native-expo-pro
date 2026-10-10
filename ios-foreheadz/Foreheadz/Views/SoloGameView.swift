@@ -180,11 +180,6 @@ struct SoloGameView: View {
             .transition(.asymmetric(insertion: .scale(scale: 0.85).combined(with: .opacity), removal: .opacity))
     }
 
-    private func toggleBigScreen() {
-        isBigScreenLocked.toggle()
-        OrientationController.setLandscape(isBigScreenLocked)
-    }
-
     private var header: some View {
         HStack(spacing: 10) {
             Button { confirmQuit = true } label: {
@@ -195,8 +190,6 @@ struct SoloGameView: View {
                     .background(.white.opacity(0.08), in: .circle)
             }
             .frame(minWidth: 44, minHeight: 44)
-
-            BigScreenButton(isOn: isBigScreenLocked) { toggleBigScreen() }
 
             Group {
                 if viewModel.mode == .beatTheClock {
