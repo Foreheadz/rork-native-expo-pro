@@ -150,6 +150,11 @@ final class StoreService {
             let result = try await Purchases.shared.purchase(package: package)
             if !result.userCancelled {
                 apply(result.customerInfo)
+                // Coin bundles are consumables: RevenueCat delivers the transaction
+                // once, so the coins are granted exactly once too.
+                if let coins = CoinBundles.coins(for: package.identifier) {
+                    CoinService.shared.grantBundle(coins)
+                }
                 Haptics.success()
             }
         } catch ErrorCode.purchaseCancelledError {

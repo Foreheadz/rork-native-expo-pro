@@ -57,7 +57,9 @@ struct SoloGameView: View {
                     totalSeconds: SoloGameViewModel.offerDuration,
                     livesLeftToday: AdsService.shared.extraLivesLeftToday,
                     isWatching: viewModel.isWatchingAd,
+                    coinsBalance: CoinService.shared.balance,
                     onWatch: { Haptics.thump(); viewModel.acceptExtraLife() },
+                    onUseCoins: { viewModel.acceptExtraLifeWithCoins() },
                     onDecline: { viewModel.declineExtraLife() }
                 )
                 .transition(.opacity)
@@ -87,8 +89,12 @@ struct SoloGameView: View {
             header
 
             if viewModel.mode != .beatTheClock {
-                TimerBar(timeLeft: viewModel.timeLeft, totalTime: viewModel.totalTime)
-                    .padding(.horizontal, 4)
+                HStack(spacing: 8) {
+                    TimerBar(timeLeft: viewModel.timeLeft, totalTime: viewModel.totalTime)
+                    TimeBoostPill(viewModel: viewModel)
+                        .frame(width: 86)
+                }
+                .padding(.horizontal, 4)
             }
 
             card
@@ -125,8 +131,12 @@ struct SoloGameView: View {
         VStack(spacing: 8) {
             header
             if viewModel.mode != .beatTheClock {
-                TimerBar(timeLeft: viewModel.timeLeft, totalTime: viewModel.totalTime)
-                    .padding(.horizontal, 4)
+                HStack(spacing: 8) {
+                    TimerBar(timeLeft: viewModel.timeLeft, totalTime: viewModel.totalTime)
+                    TimeBoostPill(viewModel: viewModel)
+                        .frame(width: 86)
+                }
+                .padding(.horizontal, 4)
             }
             GeometryReader { geo in
                 let metrics = WideMetrics(size: geo.size)
@@ -212,6 +222,10 @@ struct SoloGameView: View {
                     .font(.system(size: 17, weight: .bold))
                 }
             }
+
+            Spacer()
+
+            CoinPill(compact: true)
 
             Spacer()
 
@@ -338,6 +352,10 @@ private struct SoloGameOverView: View {
                 HStack(spacing: 10) {
                     StatPill(text: "\(viewModel.correctCount) correct", icon: "checkmark.circle.fill", tint: Theme.emerald)
                     StatPill(text: "Best streak \(viewModel.bestStreak)", icon: "flame.fill", tint: Theme.amber)
+                }
+
+                if viewModel.coinsEarned > 0 {
+                    CoinsEarnedRow(earned: viewModel.coinsEarned)
                 }
 
                 if viewModel.isNewHighScore && viewModel.score > 0 {

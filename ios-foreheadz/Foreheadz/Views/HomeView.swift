@@ -10,6 +10,7 @@ struct HomeView: View {
     @State private var monitor = ExternalDisplayMonitor.shared
     @State private var showPromo: Bool = false
     @State private var promoOpenGuide: Bool = false
+    @State private var showDailyBonus: Bool = false
     @AppStorage("tvPromoShownAt") private var promoShownAt: Double = 0
 
     var body: some View {
@@ -43,6 +44,10 @@ struct HomeView: View {
                     )
                     .transition(.opacity)
                 }
+                if showDailyBonus {
+                    DailyBonusPopup { showDailyBonus = false }
+                        .transition(.opacity)
+                }
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -56,6 +61,13 @@ struct HomeView: View {
         .tvGuideSheet(isPresented: $promoOpenGuide)
         .task { await maybeShowPromo() }
         .task { await dailyRolloverLoop() }
+        .task {
+            // Once-a-day login bonus: granted on the first Home visit of the day.
+            try? await Task.sleep(for: .seconds(0.6))
+            if CoinService.shared.claimDailyBonus() {
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { showDailyBonus = true }
+            }
+        }
     }
 
     /// Shows the daily TV popup once per calendar day, only while no TV is connected.
@@ -98,6 +110,14 @@ struct HomeView: View {
                                 .scaleEffect(metrics.scale)
                         }
                         .padding(.top, metrics.sectionGap * 0.6)
+
+                        HStack(spacing: 10) {
+                            CoinPill(compact: true)
+                                .scaleEffect(metrics.scale)
+                            FreeCoinsButton()
+                                .scaleEffect(metrics.scale)
+                        }
+                        .padding(.top, metrics.sectionGap * 0.35)
 
                         buttons(metrics)
                             .padding(.top, metrics.sectionGap)
@@ -246,6 +266,7 @@ struct HomeView: View {
                 icon: "person.2.fill",
                 tint: Theme.emerald
             )
+            CoinPill(compact: compact)
         }
         .fixedSize()
     }

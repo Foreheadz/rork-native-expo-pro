@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -52,12 +53,19 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rork.foreheadz.model.Pack
 import com.rork.foreheadz.model.PackCatalog
+import com.rork.foreheadz.services.AdsService
 import com.rork.foreheadz.services.CelebrityCatalog
+import com.rork.foreheadz.services.CoinBundles
+import com.rork.foreheadz.services.CoinBundle
+import com.rork.foreheadz.services.CoinEconomy
+import com.rork.foreheadz.services.CoinService
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.StoreService
 import com.rork.foreheadz.services.StoreState
 import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.ArcadeStyle
+import com.rork.foreheadz.ui.components.CoinCounter
+import com.rork.foreheadz.ui.components.FreeCoinsButton
 import com.rork.foreheadz.ui.components.pressable
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.display
@@ -94,6 +102,7 @@ fun StoreScreen(onBack: (() -> Unit)? = null) {
 
         Column(Modifier.padding(top = 20.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             RosterBanner(unlocked, roster.size)
+            CoinsSection(store)
             if (store.isTestStore) TestModeBanner()
             when {
                 hasOffering -> {
@@ -120,6 +129,104 @@ fun StoreScreen(onBack: (() -> Unit)? = null) {
                 TextButton(onClick = StoreService::clearError) { Text("OK", style = rounded(15f, FontWeight.ExtraBold), color = Palette.Amber) }
             },
         )
+    }
+}
+
+@Composable
+private fun CoinsSection(store: StoreState) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("COINS", style = display(17f, 2f), color = Color.White.copy(alpha = 0.85f))
+            CoinCounter()
+        }
+        Text(
+            "Earn coins by playing — spend them on extra seconds and extra lives.",
+            style = rounded(12f, FontWeight.SemiBold),
+            color = Color.White.copy(alpha = 0.4f),
+        )
+
+        // Free coins card: rewarded video, up to 3 a day.
+        val shape = RoundedCornerShape(20.dp)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(Palette.Amber.copy(alpha = 0.07f), shape)
+                .border(1.dp, Palette.Amber.copy(alpha = 0.3f), shape)
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            IconBadge(Icons.Filled.SmartDisplay, Palette.Amber)
+            Column(Modifier.weight(1f)) {
+                Text("FREE COINS", style = display(15f), color = Color.White)
+                Text(
+                    "Watch a short video for +${CoinEconomy.COINS_PER_VIDEO} coins",
+                    style = rounded(12f, FontWeight.Bold),
+                    color = Color.White.copy(alpha = 0.55f),
+                )
+            }
+            FreeCoinsButton(onWatch = {
+                Haptics.tap()
+                AdsService.showRewardedForCoins { earned -> if (earned) Haptics.success() }
+            })
+        }
+
+        // Coin bundles: "Coming soon" until the products exist in Play Console / App Store Connect.
+        CoinBundles.all.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { bundle -> CoinBundleCard(bundle, store, Modifier.weight(1f)) }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun CoinBundleCard(bundle: CoinBundle, store: StoreState, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(20.dp)
+    // Available once the matching package shows up in the current offering.
+    val available = store.offerings?.current?.availablePackages?.any { it.identifier == bundle.id } ?: false
+    Column(
+        modifier
+            .pressable(enabled = available && !store.isPurchasing) {
+                Haptics.tap()
+                StoreService.purchase(bundle.id)
+            }
+            .background(Color.White.copy(alpha = 0.05f), shape)
+            .border(1.dp, Color.White.copy(alpha = 0.1f), shape)
+            .padding(vertical = 16.dp, horizontal = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Text("🪙", style = rounded(34f))
+        Text("${bundle.coins}", style = display(22f), color = Color.White)
+        Text("COINS", style = rounded(10f, FontWeight.Black, 1.5f), color = Palette.Amber.copy(alpha = 0.8f))
+        bundle.tag?.let { tag ->
+            Text(
+                tag,
+                style = rounded(9f, FontWeight.Black, 0.8f),
+                color = Color.Black,
+                modifier = Modifier.background(Palette.Amber, CircleShape).padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
+        if (available) {
+            Text(
+                StoreService.priceText(bundle.id, store.offerings, bundle.fallbackPrice),
+                style = rounded(15f, FontWeight.Black),
+                color = Color.White,
+                modifier = Modifier
+                    .padding(top = 3.dp)
+                    .background(Color.White.copy(alpha = 0.1f), CircleShape)
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+            )
+        } else {
+            Text(
+                "Coming soon",
+                style = rounded(12f, FontWeight.Bold),
+                color = Color.White.copy(alpha = 0.4f),
+                modifier = Modifier.padding(top = 3.dp),
+            )
+        }
     }
 }
 

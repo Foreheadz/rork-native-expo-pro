@@ -61,10 +61,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rork.foreheadz.model.ForeheadLook
 import com.rork.foreheadz.model.GameMode
 import com.rork.foreheadz.services.AdsService
+import com.rork.foreheadz.services.CoinEconomy
+import com.rork.foreheadz.services.CoinService
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.OrientationController
 import com.rork.foreheadz.services.ScoreStore
 import com.rork.foreheadz.services.StoreService
+import com.rork.foreheadz.ui.components.CoinCounter
+import com.rork.foreheadz.ui.components.CoinsEarnedRow
 import com.rork.foreheadz.ui.components.AnswerFlashView
 import com.rork.foreheadz.ui.components.AnswerGrid
 import com.rork.foreheadz.ui.components.ArcadeButton
@@ -85,6 +89,7 @@ import com.rork.foreheadz.ui.components.HintGrid
 import com.rork.foreheadz.ui.components.MilestoneBanner
 import com.rork.foreheadz.ui.components.RollingNumber
 import com.rork.foreheadz.ui.components.StatPill
+import com.rork.foreheadz.ui.components.TimeBoostPill
 import com.rork.foreheadz.ui.components.TimerBar
 import com.rork.foreheadz.ui.components.UrgencyVignette
 import com.rork.foreheadz.ui.theme.Palette
@@ -153,6 +158,7 @@ fun SoloGameScreen(mode: GameMode, playerName: String, onHome: () -> Unit, onHea
         }
 
         AnimatedVisibility(s.phase == SoloPhase.ContinueOffer, enter = fadeIn(), exit = fadeOut()) {
+            val balance by CoinService.balance.collectAsStateWithLifecycle()
             ExtraLifeOffer(
                 isBeatTheClock = mode == GameMode.BeatTheClock,
                 secondsLeft = s.offerSecondsLeft,
@@ -161,7 +167,10 @@ fun SoloGameScreen(mode: GameMode, playerName: String, onHome: () -> Unit, onHea
                 isWatching = s.isWatchingAd,
                 adsRemoved = store.hasRemoveAds,
                 bonusSeconds = SoloGameViewModel.BONUS_SECONDS,
+                coinsBalance = balance,
+                extraLifeCost = CoinEconomy.EXTRA_LIFE_COST,
                 onWatch = vm::acceptExtraLife,
+                onUseCoins = vm::acceptExtraLifeWithCoins,
                 onDecline = vm::declineExtraLife,
             )
         }
@@ -195,7 +204,10 @@ private fun Playfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit,
     ) {
         Header(vm, s, onQuit)
         if (mode != GameMode.BeatTheClock) {
-            TimerBar(timeLeft = s.timeLeft, totalTime = vm.totalTime, modifier = Modifier.padding(horizontal = 4.dp))
+            Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TimerBar(timeLeft = s.timeLeft, totalTime = vm.totalTime, modifier = Modifier.weight(1f))
+                TimeBoostPill(canBuy = vm.canBuyTime(s), onBuy = { Haptics.tap(); vm.buyTime() })
+            }
         }
 
         AnimatedContent(
@@ -245,7 +257,10 @@ private fun WidePlayfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> U
     ) {
         Header(vm, s, onQuit)
         if (mode != GameMode.BeatTheClock) {
-            TimerBar(timeLeft = s.timeLeft, totalTime = vm.totalTime, modifier = Modifier.padding(horizontal = 4.dp))
+            Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TimerBar(timeLeft = s.timeLeft, totalTime = vm.totalTime, modifier = Modifier.weight(1f))
+                TimeBoostPill(canBuy = vm.canBuyTime(s), onBuy = { Haptics.tap(); vm.buyTime() })
+            }
         }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val metrics = WideMetrics(maxWidth, maxHeight)
@@ -313,6 +328,7 @@ private fun Header(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit) {
         }
 
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            CoinCounter(compact = true)
             Text(
                 vm.playerName,
                 style = rounded(15f, FontWeight.Black).copy(shadow = glow(Palette.Purple.copy(alpha = 0.6f), 10f)),
@@ -401,6 +417,7 @@ private fun SoloGameOver(s: SoloUiState, isWide: Boolean, onPlayAgain: () -> Uni
                     StatPill("${s.correctCount} correct", icon = Icons.Filled.CheckCircle, tint = Palette.Emerald)
                     StatPill("Best streak ${s.bestStreak}", icon = Icons.Filled.LocalFireDepartment, tint = Palette.Amber)
                 }
+                if (s.coinsEarned > 0) CoinsEarnedRow(earned = s.coinsEarned)
                 if (s.isNewHighScore && s.score > 0) {
                     Text("🎉 NEW HIGH SCORE!", style = rounded(15f, FontWeight.Black, 1.5f), color = Palette.Amber)
                 } else if (highScore > 0) {
@@ -475,6 +492,7 @@ private fun WideSoloGameOver(
                     StatPill("${s.correctCount} correct", icon = Icons.Filled.CheckCircle, tint = Palette.Emerald)
                     StatPill("Best streak ${s.bestStreak}", icon = Icons.Filled.LocalFireDepartment, tint = Palette.Amber)
                 }
+                if (s.coinsEarned > 0) CoinsEarnedRow(earned = s.coinsEarned)
                 if (s.isNewHighScore && s.score > 0) {
                     Text("🎉 NEW HIGH SCORE!", style = rounded(15f, FontWeight.Black, 1.5f), color = Palette.Amber)
                 } else if (highScore > 0) {

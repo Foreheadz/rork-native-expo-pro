@@ -10,6 +10,8 @@ import com.rork.foreheadz.model.Round
 import com.rork.foreheadz.model.ScoreEntry
 import com.rork.foreheadz.model.StreakMilestone
 import com.rork.foreheadz.services.AdsService
+import com.rork.foreheadz.services.CoinEconomy
+import com.rork.foreheadz.services.CoinService
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.RoundProvider
 import com.rork.foreheadz.services.ScoreStore
@@ -47,6 +49,10 @@ data class SoloUiState(
     val selectedOption: String? = null,
     val offerSecondsLeft: Int = 0,
     val isWatchingAd: Boolean = false,
+    /** Coins earned this game, shown with a count-up on the game-over screen. */
+    val coinsEarned: Int = 0,
+    /** Round number the +3s boost was used in — once per round. */
+    val timeBoostRound: Int = 0,
 )
 
 /** Single-player rules, a straight port of the iOS game. */
@@ -100,6 +106,10 @@ class SoloGameViewModel(val mode: GameMode, val playerName: String) : ViewModel(
         pending.forEach { it.cancel() }
         pending.clear()
     }
+
+    fun canBuyTime(s: SoloUiState): Boolean =
+        s.phase == SoloPhase.Playing && s.timeBoostRound != s.roundNumber
+            && CoinService.canAfford(CoinEconomy.TIME_BOOST_COST)
 
     fun dismissMilestone() = _state.update { it.copy(milestone = null) }
     fun dismissHighScoreBanner() = _state.update { it.copy(showHighScoreBanner = false) }
@@ -178,6 +188,10 @@ class SoloGameViewModel(val mode: GameMode, val playerName: String) : ViewModel(
             val milestoneBonus = StreakMilestone.BONUSES[newStreak] ?: 0
             val points = timeBonus + streakBonus + milestoneBonus
             val score = s.score + points
+            val coinGain = CoinEconomy.PER_CORRECT + (CoinEconomy.MILESTONE_COINS[newStreak] ?: 0)
+            if (coinGain > 0) {
+                CoinService.earn(coinGain)
+            }
             _state.update {
                 it.copy(
                     phase = SoloPhase.Resolving,
@@ -186,6 +200,7 @@ class SoloGameViewModel(val mode: GameMode, val playerName: String) : ViewModel(
                     streak = newStreak,
                     bestStreak = max(it.bestStreak, newStreak),
                     correctCount = it.correctCount + 1,
+                    coinsEarned = it.coinsEarned + coinGain,
                     timeLeft = if (mode == GameMode.BeatTheClock) min(it.timeLeft + 3, 99) else it.timeLeft,
                     confettiTrigger = it.confettiTrigger + 1,
                     flash = AnswerFlash(FlashKind.Correct, target, points),
@@ -253,12 +268,14 @@ class SoloGameViewModel(val mode: GameMode, val playerName: String) : ViewModel(
         if (max != null && _state.value.roundNumber >= max) finish() else loadNext()
     }
 
-    /** Out of lives (or time): offer a rewarded video for one more life when available, else end. */
+    /** Out of lives (or time): offer a rewarded video — or coins — for one more life, else end. */
     private fun outOfLivesAfter(ms: Long) = schedule(ms) {
         _state.update { it.copy(flash = null) }
         AdsService.refreshDailyCount()
         val isLastRound = mode.maxRounds?.let { _state.value.roundNumber >= it } ?: false
-        if (AdsService.canOfferExtraLife && !isLastRound) presentOffer() else finish()
+        // Coins buy a life even after the free video lives are used up.
+        val canContinue = AdsService.canOfferExtraLife || CoinService.canAfford(CoinEconomy.EXTRA_LIFE_COST)
+        if (canContinue && !isLastRound) presentOffer() else finish()
     }
 
     private fun presentOffer() {
@@ -308,6 +325,32 @@ class SoloGameViewModel(val mode: GameMode, val playerName: String) : ViewModel(
                 else -> finish()
             }
         }
+    }
+
+    /** Buys +3 seconds with coins. Once per round, playable phases only. */
+    fun buyTime() {
+        val s = _state.value
+        if (!canBuyTime(s)) return
+        if (!CoinService.spend(CoinEconomy.TIME_BOOST_COST)) return
+        _state.update {
+            it.copy(timeBoostRound = it.roundNumber, timeLeft = it.timeLeft + CoinEconomy.TIME_BOOST_SECONDS)
+        }
+        SoundEngine.milestone()
+        Haptics.success()
+    }
+
+    /** Buys the extra life with coins — works even when the free video lives are gone. */
+    fun acceptExtraLifeWithCoins() {
+        val s = _state.value
+        if (s.phase != SoloPhase.ContinueOffer || s.isWatchingAd) return
+        offerJob?.cancel()
+        if (!CoinService.spend(CoinEconomy.EXTRA_LIFE_COST)) return
+        _state.update {
+            if (mode == GameMode.BeatTheClock) it.copy(timeLeft = BONUS_SECONDS) else it.copy(lives = 1)
+        }
+        SoundEngine.milestone()
+        Haptics.success()
+        loadNext()
     }
 
     fun declineExtraLife() {

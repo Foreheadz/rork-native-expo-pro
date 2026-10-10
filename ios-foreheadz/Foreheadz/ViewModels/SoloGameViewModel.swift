@@ -25,6 +25,10 @@ final class SoloGameViewModel {
     private(set) var elapsed: Int = 0
     private(set) var correctCount: Int = 0
     private(set) var isNewHighScore: Bool = false
+    /// Coins earned this game, shown with a count-up on the game-over screen.
+    private(set) var coinsEarned: Int = 0
+    /// Round number the +3s boost was used in — once per round.
+    private(set) var timeBoostRound: Int = 0
 
     var flash: AnswerFlash?
     var milestone: StreakMilestone?
@@ -56,6 +60,12 @@ final class SoloGameViewModel {
         }
     }
 
+    /// True while a +3s coin boost is available for the current round.
+    var canBuyTime: Bool {
+        phase == .playing && timeBoostRound != roundNumber
+            && CoinService.shared.canAfford(CoinEconomy.timeBoostCost)
+    }
+
     var isUrgent: Bool { phase == .playing && timeLeft <= mode.urgentThreshold && timeLeft > 0 }
     var showVignette: Bool { phase == .playing && timeLeft <= (mode == .beatTheClock ? 10 : 5) }
 
@@ -79,6 +89,7 @@ final class SoloGameViewModel {
     func restart() {
         stop()
         score = 0; streak = 0; bestStreak = 0; lives = 3; roundNumber = 0; correctCount = 0
+        coinsEarned = 0; timeBoostRound = 0
         isNewHighScore = false
         timeLeft = mode.roundTime
         isWatchingAd = false
@@ -171,6 +182,11 @@ final class SoloGameViewModel {
             streak = newStreak
             bestStreak = max(bestStreak, newStreak)
             correctCount += 1
+            let coinGain = CoinEconomy.perCorrect + (CoinEconomy.milestoneCoins[newStreak] ?? 0)
+            if coinGain > 0 {
+                CoinService.shared.earn(coinGain)
+                coinsEarned += coinGain
+            }
             if mode == .beatTheClock { timeLeft = min(timeLeft + 3, 99) }
             SoundEngine.shared.correct()
             Haptics.success()
@@ -237,7 +253,9 @@ final class SoloGameViewModel {
             let ads = AdsService.shared
             ads.refreshDailyCount()
             let isLastRound = self.mode.maxRounds.map { self.roundNumber >= $0 } ?? false
-            if ads.canOfferExtraLife && !isLastRound {
+            // Coins buy a life even after the free video lives are used up.
+            let canContinue = ads.canOfferExtraLife || CoinService.shared.canAfford(CoinEconomy.extraLifeCost)
+            if canContinue && !isLastRound {
                 self.presentOffer()
             } else {
                 self.finish()
@@ -292,6 +310,31 @@ final class SoloGameViewModel {
                 self.finish()
             }
         }
+    }
+
+    /// Buys +3 seconds with coins. Once per round, playable phases only.
+    func buyTime() {
+        guard canBuyTime else { return }
+        guard CoinService.shared.spend(CoinEconomy.timeBoostCost) else { return }
+        timeBoostRound = roundNumber
+        timeLeft += CoinEconomy.timeBoostSeconds
+        SoundEngine.shared.milestone()
+        Haptics.success()
+    }
+
+    /// Buys the extra life with coins — works even when the free video lives are gone.
+    func acceptExtraLifeWithCoins() {
+        guard phase == .continueOffer, !isWatchingAd else { return }
+        offerTask?.cancel()
+        guard CoinService.shared.spend(CoinEconomy.extraLifeCost) else { return }
+        if mode == .beatTheClock {
+            timeLeft = Self.bonusSeconds
+        } else {
+            lives = 1
+        }
+        SoundEngine.shared.milestone()
+        Haptics.success()
+        loadNext()
     }
 
     func declineExtraLife() {

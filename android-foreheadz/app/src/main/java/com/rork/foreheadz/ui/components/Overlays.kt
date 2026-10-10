@@ -64,6 +64,7 @@ import com.rork.foreheadz.model.AnswerFlash
 import com.rork.foreheadz.model.FlashKind
 import com.rork.foreheadz.model.StreakMilestone
 import com.rork.foreheadz.services.AdsService
+import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.display
 import com.rork.foreheadz.ui.theme.glow
@@ -293,7 +294,7 @@ fun Confetti(trigger: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** "Out of lives" card offering a rewarded video for one more life, with a countdown ring. */
+/** "Out of lives" card offering a rewarded video — or coins — for one more life. */
 @Composable
 fun ExtraLifeOffer(
     isBeatTheClock: Boolean,
@@ -303,7 +304,10 @@ fun ExtraLifeOffer(
     isWatching: Boolean,
     adsRemoved: Boolean,
     bonusSeconds: Int,
+    coinsBalance: Int,
+    extraLifeCost: Int,
     onWatch: () -> Unit,
+    onUseCoins: () -> Unit,
     onDecline: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -398,6 +402,42 @@ fun ExtraLifeOffer(
                 style = rounded(12f, FontWeight.ExtraBold, 1f),
                 color = Palette.Amber.copy(alpha = 0.85f),
             )
+            // Coins work even after the free video lives are used up.
+            val canAffordCoins = coinsBalance >= extraLifeCost
+            val coinShape = RoundedCornerShape(14.dp)
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .clip(coinShape)
+                        .background(Palette.Amber.copy(alpha = if (canAffordCoins) 0.14f else 0.05f), coinShape)
+                        .border(1.dp, Palette.Amber.copy(alpha = if (canAffordCoins) 0.45f else 0.12f), coinShape)
+                        .pressable(enabled = !isWatching && canAffordCoins, pressedScale = 0.97f, onClick = { Haptics.thump(); onUseCoins() }),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("🪙", style = rounded(15f))
+                    Spacer(Modifier.size(7.dp))
+                    Text(
+                        "Use $extraLifeCost Coins",
+                        style = rounded(15f, FontWeight.ExtraBold),
+                        color = if (canAffordCoins) Palette.Amber else Color.White.copy(alpha = 0.35f),
+                    )
+                }
+                if (!canAffordCoins) {
+                    Text(
+                        "Need ${extraLifeCost - coinsBalance} more coins — watch coin videos or visit the Store",
+                        style = rounded(11f, FontWeight.SemiBold),
+                        color = Color.White.copy(alpha = 0.45f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
             Box(
                 Modifier
                     .heightIn(min = 44.dp)

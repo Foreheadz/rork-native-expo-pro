@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.os.Build
 import com.rork.foreheadz.services.AdsService
 import com.rork.foreheadz.services.CelebrityCatalog
+import com.rork.foreheadz.services.CoinService
 import com.rork.foreheadz.services.DailyChallengeService
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.PortraitService
@@ -19,6 +20,7 @@ class ForeheadzApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Haptics.init(this)
+        CoinService.init(this)
         ScoreStore.init(this)
         RotationStore.init(this)
         CelebrityCatalog.init(this)

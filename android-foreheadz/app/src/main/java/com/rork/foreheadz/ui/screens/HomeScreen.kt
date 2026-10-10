@@ -54,16 +54,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rork.foreheadz.services.AdsService
 import com.rork.foreheadz.services.CelebrityCatalog
+import com.rork.foreheadz.services.CoinService
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.RoundProvider
 import com.rork.foreheadz.services.ScoreStore
+import com.rork.foreheadz.services.SoundEngine
 import com.rork.foreheadz.services.StoreService
 import com.rork.foreheadz.services.TvDisplayMonitor
 import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.ArcadeStyle
+import com.rork.foreheadz.ui.components.CoinCounter
+import com.rork.foreheadz.ui.components.DailyBonusPopup
 import com.rork.foreheadz.ui.components.DailyChallengeButton
 import com.rork.foreheadz.ui.components.FitToHeight
+import com.rork.foreheadz.ui.components.FreeCoinsButton
 import com.rork.foreheadz.ui.components.FloatingLogo
 import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.components.StatPill
@@ -110,6 +116,7 @@ fun HomeScreen(
     val store by StoreService.state.collectAsStateWithLifecycle()
     val unlocked = remember(roster, store.ownedPacks) { roster.count { StoreService.isUnlocked(it, store.ownedPacks) } }
     var showPromo by remember { mutableStateOf(false) }
+    var showDailyBonus by remember { mutableStateOf(false) }
     val prefs = LocalContext.current.getSharedPreferences("foreheadz", Context.MODE_PRIVATE)
 
     val featuresIn = remember { Animatable(0f) }
@@ -120,6 +127,12 @@ fun HomeScreen(
         delay(150)
         launch { featuresIn.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = 170f)) }
         buttonsIn.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = 170f))
+    }
+
+    // Once-a-day login bonus: granted on the first Home visit of the day.
+    LaunchedEffect(Unit) {
+        delay(600)
+        if (CoinService.claimDailyBonus()) showDailyBonus = true
     }
 
     // Daily TV popup: at most once per calendar day and never while a TV is connected.
@@ -201,6 +214,18 @@ fun HomeScreen(
                         )
                     }
 
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = m.sectionGap * 0.35f),
+                    ) {
+                        CoinCounter(compact = true)
+                        FreeCoinsButton(onWatch = {
+                            Haptics.tap()
+                            AdsService.showRewardedForCoins { earned -> if (earned) SoundEngine.milestone() }
+                        })
+                    }
+
                     Column(
                         verticalArrangement = Arrangement.spacedBy(m.buttonSpacing),
                         modifier = Modifier
@@ -255,6 +280,14 @@ fun HomeScreen(
                 onSetItUp = { showPromo = false },
                 onDismiss = { showPromo = false },
             )
+        }
+
+        AnimatedVisibility(
+            visible = showDailyBonus,
+            enter = fadeIn(),
+            exit = fadeOut(),
+        ) {
+            DailyBonusPopup(onDone = { showDailyBonus = false })
         }
     }
 }
@@ -373,6 +406,7 @@ private fun WideHome(
                             icon = Icons.Filled.Groups,
                             tint = Palette.Emerald,
                         )
+                        CoinCounter(compact = m.compactPills)
                     }
                     ArcadeButton(
                         "Head to Head",

@@ -29,6 +29,8 @@ struct StoreView: View {
 
                     rosterBanner
 
+                    coinsSection
+
                     if let current = store.offerings?.current {
                         bundleCard(in: current)
                         removeAdsCard(in: current)
@@ -67,6 +69,56 @@ struct StoreView: View {
         } message: {
             Text(store.errorMessage ?? "")
         }
+    }
+
+    // MARK: - Coins
+
+    private var coinsSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Text("COINS")
+                    .font(Theme.display(17))
+                    .tracking(2)
+                    .foregroundStyle(.white.opacity(0.85))
+                CoinPill()
+            }
+            Text("Earn coins by playing — spend them on extra seconds and extra lives.")
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.4))
+
+            freeCoinsCard
+
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                ForEach(CoinBundles.all, id: \.id) { bundle in
+                    CoinBundleCard(bundle: bundle)
+                }
+            }
+        }
+    }
+
+    private var freeCoinsCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "play.rectangle.fill")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(Theme.amber)
+                .frame(width: 44, height: 44)
+                .background(Theme.amber.opacity(0.15), in: .rect(cornerRadius: 12))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("FREE COINS")
+                    .font(Theme.display(15))
+                    .foregroundStyle(.white)
+                Text("Watch a short video for +\(CoinEconomy.coinsPerVideo) coins")
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.55))
+            }
+            Spacer()
+            FreeCoinsButton()
+                .frame(width: 130)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.amber.opacity(0.07), in: .rect(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.amber.opacity(0.3)))
     }
 
     // MARK: - Roster Banner
