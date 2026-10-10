@@ -216,23 +216,14 @@ struct SoloGameView: View {
                 }
             }
 
-            Spacer()
-
             CoinPill(glow: true)
 
             Spacer()
 
-            VStack(spacing: 0) {
-                Text(viewModel.playerName)
-                    .font(.system(size: 15, weight: .black, design: .rounded))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                Text(roundLabel)
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .tracking(1)
-                    .foregroundStyle(.white.opacity(0.45))
-            }
-            .shadow(color: Theme.purple.opacity(0.6), radius: 10)
+            Text(roundLabel)
+                .font(.system(size: 10, weight: .bold, design: .rounded))
+                .tracking(1)
+                .foregroundStyle(.white.opacity(0.45))
 
             Spacer()
 
@@ -317,10 +308,17 @@ private struct SoloGameOverView: View {
     }
 
     private var title: some View {
-        Text("GAME OVER")
-            .font(Theme.display(isWide ? 40 : 48))
-            .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFCD34D), .white, Color(hex: 0xFDE047)], startPoint: .leading, endPoint: .trailing))
-            .shadow(color: Theme.amber.opacity(0.5), radius: 24)
+        VStack(spacing: 4) {
+            Text("GAME OVER")
+                .font(Theme.display(isWide ? 40 : 48))
+                .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFCD34D), .white, Color(hex: 0xFDE047)], startPoint: .leading, endPoint: .trailing))
+                .shadow(color: Theme.amber.opacity(0.5), radius: 24)
+            Text(viewModel.playerName)
+                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .tracking(1)
+                .foregroundStyle(.white.opacity(0.5))
+                .lineLimit(1)
+        }
     }
 
     private var scoreCard: some View {

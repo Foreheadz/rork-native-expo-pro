@@ -54,7 +54,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -125,6 +124,7 @@ fun SoloGameScreen(mode: GameMode, playerName: String, onHome: () -> Unit, onHea
             if (over) {
                 SoloGameOver(
                     s = s,
+                    playerName = vm.playerName,
                     isWide = isWide,
                     onPlayAgain = { Haptics.thump(); AdsService.maybeShowInterstitial { vm.restart() } },
                     onHeadToHead = { AdsService.maybeShowInterstitial(onHeadToHead) },
@@ -322,22 +322,19 @@ private fun Header(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit) {
             }
         }
 
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            CoinCounter(glow = true)
-            Text(
-                vm.playerName,
-                style = rounded(15f, FontWeight.Black).copy(shadow = glow(Palette.Purple.copy(alpha = 0.6f), 10f)),
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val max = mode.maxRounds
-            Text(
-                if (max != null) "ROUND ${s.roundNumber}/$max" else "ROUND ${s.roundNumber}",
-                style = rounded(10f, FontWeight.Bold, 1f),
-                color = Color.White.copy(alpha = 0.45f),
-            )
-        }
+        Spacer(Modifier.size(6.dp))
+        CoinCounter(glow = true)
+
+        Spacer(Modifier.weight(1f))
+
+        val max = mode.maxRounds
+        Text(
+            if (max != null) "ROUND ${s.roundNumber}/$max" else "ROUND ${s.roundNumber}",
+            style = rounded(10f, FontWeight.Bold, 1f),
+            color = Color.White.copy(alpha = 0.45f),
+        )
+
+        Spacer(Modifier.weight(1f))
 
         Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = 64.dp)) {
             RollingNumber(value = s.score, style = rounded(22f, FontWeight.Black), color = Color.White)
@@ -365,12 +362,12 @@ private fun Heart(filled: Boolean) {
 }
 
 @Composable
-private fun SoloGameOver(s: SoloUiState, isWide: Boolean, onPlayAgain: () -> Unit, onHeadToHead: () -> Unit, onHome: () -> Unit) {
+private fun SoloGameOver(s: SoloUiState, playerName: String, isWide: Boolean, onPlayAgain: () -> Unit, onHeadToHead: () -> Unit, onHome: () -> Unit) {
     val highScore by ScoreStore.highScore.collectAsStateWithLifecycle()
     val bounce = rememberBounce()
     val shape = RoundedCornerShape(24.dp)
     if (isWide) {
-        WideSoloGameOver(s, highScore, bounce, onPlayAgain, onHeadToHead, onHome)
+        WideSoloGameOver(s, playerName, highScore, bounce, onPlayAgain, onHeadToHead, onHome)
         return
     }
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
@@ -395,6 +392,12 @@ private fun SoloGameOver(s: SoloUiState, isWide: Boolean, onPlayAgain: () -> Uni
                 Text(
                     "GAME OVER",
                     style = display(48f).copy(brush = Palette.GoldGradient, shadow = glow(Palette.Amber.copy(alpha = 0.5f), 24f)),
+                    maxLines = 1,
+                )
+                Text(
+                    playerName,
+                    style = rounded(13f, FontWeight.Bold, 1f),
+                    color = Color.White.copy(alpha = 0.5f),
                     maxLines = 1,
                 )
                 Column(
@@ -444,6 +447,7 @@ private fun SoloGameOver(s: SoloUiState, isWide: Boolean, onPlayAgain: () -> Uni
 @Composable
 private fun WideSoloGameOver(
     s: SoloUiState,
+    playerName: String,
     highScore: Int,
     bounce: Float,
     onPlayAgain: () -> Unit,
@@ -467,6 +471,7 @@ private fun WideSoloGameOver(
                     },
                 )
                 Text("GAME OVER", style = display(40f).copy(brush = Palette.GoldGradient, shadow = glow(Palette.Amber.copy(alpha = 0.5f), 24f)), maxLines = 1)
+                Text(playerName, style = rounded(13f, FontWeight.Bold, 1f), color = Color.White.copy(alpha = 0.5f), maxLines = 1)
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
