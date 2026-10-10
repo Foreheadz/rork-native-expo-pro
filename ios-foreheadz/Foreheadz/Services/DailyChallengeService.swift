@@ -159,7 +159,7 @@ nonisolated enum DailyFacePicker {
 final class DailyChallengeService {
     static let shared = DailyChallengeService()
     nonisolated static let reminderID = "foreheadz.daily.reminder"
-    static let roundSeconds = 5
+    static let roundSeconds = 8
 
     private let defaults = UserDefaults.standard
 
@@ -299,7 +299,7 @@ final class DailyChallengeService {
         components.minute = 0
         let content = UNMutableNotificationContent()
         content.title = "Today's Forehead is live"
-        content.body = "Foreheadz Daily Challenge — 5 seconds, one shot 🧠"
+        content.body = "Foreheadz Daily Challenge — 8 seconds, one shot 🧠"
         content.sound = .default
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
         let request = UNNotificationRequest(identifier: Self.reminderID, content: content, trigger: trigger)

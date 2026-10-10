@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Daily Challenge round: same playfield as Single Player, one face, 5 seconds.
+/// The Daily Challenge round: same playfield as Single Player, one face, 8 seconds.
 struct DailyGameView: View {
     @Environment(Router.self) private var router
     @Environment(ScoreStore.self) private var store
@@ -177,7 +177,7 @@ struct DailyGameView: View {
                     .font(.system(size: 15, weight: .black, design: .rounded))
                     .foregroundStyle(.white)
                     .lineLimit(1)
-                Text("5 SECONDS · ONE TRY")
+                Text("8 SECONDS · ONE TRY")
                     .font(.system(size: 10, weight: .bold, design: .rounded))
                     .tracking(1)
                     .foregroundStyle(.white.opacity(0.45))

@@ -70,7 +70,7 @@ struct DailyChallengeButton: View {
                                 .minimumScaleFactor(0.75)
                         }
                     } else {
-                        Text("Daily #\(service.dailyNumber) · 5 seconds · one try · same for everyone")
+                        Text("Daily #\(service.dailyNumber) · 8 seconds · one try · same for everyone")
                             .font(.system(size: 13 * scale, weight: .heavy, design: .rounded))
                             .foregroundStyle(.white.opacity(0.95))
                             .lineLimit(1)
@@ -130,7 +130,7 @@ struct DailyChallengeButton: View {
                         .foregroundStyle(.white.opacity(0.85))
                         .lineLimit(1)
                 } else if !mini {
-                    Text("Daily #\(service.dailyNumber) · 5s · one try")
+                    Text("Daily #\(service.dailyNumber) · 8s · one try")
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.85))
                         .lineLimit(1)

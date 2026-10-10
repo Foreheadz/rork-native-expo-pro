@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// One forehead, 5 seconds, one try. A trimmed-down port of the single-player loop:
+/// One forehead, 8 seconds, one try. A trimmed-down port of the single-player loop:
 /// same timer, hints, answers and feedback, but no lives, streaks or ads.
 @Observable
 final class DailyGameViewModel {

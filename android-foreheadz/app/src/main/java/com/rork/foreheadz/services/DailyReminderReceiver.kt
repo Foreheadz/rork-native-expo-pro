@@ -45,7 +45,7 @@ class DailyReminderReceiver : BroadcastReceiver() {
         val notification = NotificationCompat.Builder(context, DailyChallengeService.CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle("Today's Forehead is live")
-            .setContentText("Foreheadz Daily Challenge — 5 seconds, one shot 🧠")
+            .setContentText("Foreheadz Daily Challenge — 8 seconds, one shot 🧠")
             .setAutoCancel(true)
             .setContentIntent(contentIntent)
             .build()

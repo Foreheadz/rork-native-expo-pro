@@ -95,7 +95,7 @@ import com.rork.foreheadz.viewmodel.DailyUiState
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-/** The Daily Challenge round: same playfield as Single Player, one face, 5 seconds. */
+/** The Daily Challenge round: same playfield as Single Player, one face, 8 seconds. */
 @Composable
 fun DailyGameScreen(onHome: () -> Unit) {
     val vm: DailyGameViewModel = viewModel { DailyGameViewModel() }
@@ -348,7 +348,7 @@ private fun DailyHeader(vm: DailyGameViewModel, s: DailyUiState, onQuit: () -> U
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text("5 SECONDS · ONE TRY", style = rounded(10f, FontWeight.Bold, 1f), color = Color.White.copy(alpha = 0.45f))
+            Text("8 SECONDS · ONE TRY", style = rounded(10f, FontWeight.Bold, 1f), color = Color.White.copy(alpha = 0.45f))
         }
 
         Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = 40.dp)) {

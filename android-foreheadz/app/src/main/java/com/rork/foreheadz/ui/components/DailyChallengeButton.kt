@@ -183,7 +183,7 @@ fun DailyChallengeButton(
                 CountdownText(compact)
             } else {
                 Text(
-                    "Daily #${state.number} · 5 seconds · one try · same for everyone",
+                    "Daily #${state.number} · 8 seconds · one try · same for everyone",
                     style = rounded(if (compact) 12f else 13f * scale, FontWeight.ExtraBold),
                     color = Color.White.copy(alpha = 0.95f),
                     maxLines = 1,

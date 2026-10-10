@@ -79,7 +79,7 @@ private fun <T> MutableList<T>.shuffleSeeded(rng: SplitMix64) {
  * history and the noon reminder.
  */
 object DailyChallengeService {
-    const val ROUND_SECONDS = 5
+    const val ROUND_SECONDS = 8
     const val CHANNEL_ID = "daily"
     private const val REMINDER_REQUEST_CODE = 2001
     private const val NOTIFICATION_ID = 3001

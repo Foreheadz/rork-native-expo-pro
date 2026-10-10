@@ -39,7 +39,7 @@ data class DailyUiState(
     val result: DailyResult? = null,
 )
 
-/** One forehead, 5 seconds, one try. Same loop as Single Player, no lives, streaks or ads. */
+/** One forehead, 8 seconds, one try. Same loop as Single Player, no lives, streaks or ads. */
 class DailyGameViewModel : ViewModel() {
     private val _state = MutableStateFlow(DailyUiState())
     val state: StateFlow<DailyUiState> = _state.asStateFlow()
