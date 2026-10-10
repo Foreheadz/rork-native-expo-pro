@@ -225,7 +225,7 @@ struct SoloGameView: View {
 
             Spacer()
 
-            CoinPill(compact: true)
+            CoinPill(glow: true)
 
             Spacer()
 

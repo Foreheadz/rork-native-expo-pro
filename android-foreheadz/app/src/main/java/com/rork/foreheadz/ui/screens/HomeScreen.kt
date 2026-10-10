@@ -219,7 +219,7 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(top = m.sectionGap * 0.35f),
                     ) {
-                        CoinCounter(compact = true)
+                        CoinCounter()
                         FreeCoinsButton(onWatch = {
                             Haptics.tap()
                             AdsService.showRewardedForCoins { earned -> if (earned) SoundEngine.milestone() }

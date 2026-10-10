@@ -328,7 +328,7 @@ private fun Header(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit) {
         }
 
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            CoinCounter(compact = true)
+            CoinCounter(glow = true)
             Text(
                 vm.playerName,
                 style = rounded(15f, FontWeight.Black).copy(shadow = glow(Palette.Purple.copy(alpha = 0.6f), 10f)),

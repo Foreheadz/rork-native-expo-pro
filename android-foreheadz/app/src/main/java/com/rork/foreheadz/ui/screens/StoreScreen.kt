@@ -66,6 +66,7 @@ import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.ArcadeStyle
 import com.rork.foreheadz.ui.components.CoinCounter
 import com.rork.foreheadz.ui.components.FreeCoinsButton
+import com.rork.foreheadz.ui.components.GoldCoin
 import com.rork.foreheadz.ui.components.pressable
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.display
@@ -198,7 +199,7 @@ private fun CoinBundleCard(bundle: CoinBundle, store: StoreState, modifier: Modi
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        Text("🪙", style = rounded(34f))
+        GoldCoin(34.dp, shimmer = true)
         Text("${bundle.coins}", style = display(22f), color = Color.White)
         Text("COINS", style = rounded(10f, FontWeight.Black, 1.5f), color = Palette.Amber.copy(alpha = 0.8f))
         bundle.tag?.let { tag ->

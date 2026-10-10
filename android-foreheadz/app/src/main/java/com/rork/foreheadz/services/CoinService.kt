@@ -109,6 +109,13 @@ object CoinService {
 
     // MARK: - Free coin videos
 
+    /** Whether the one-time "+3 seconds" power-up tooltip has been shown. */
+    var hasSeenTimeBoostTip: Boolean
+        get() = initialized && prefs.getBoolean("timeBoostTipShown", false)
+        set(value) {
+            if (initialized) prefs.edit().putBoolean("timeBoostTipShown", value).apply()
+        }
+
     val coinVideosLeftToday: Int
         get() = (CoinEconomy.VIDEOS_PER_DAY - _coinVideosUsedToday.value).coerceAtLeast(0)
 

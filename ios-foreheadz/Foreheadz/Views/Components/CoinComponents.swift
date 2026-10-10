@@ -1,6 +1,57 @@
 import SwiftUI
 import RevenueCat
 
+/// Drawn gold coin: gradient face, deep amber rim, glint, and an optional shimmer sweep.
+/// Replaces the plain coin emoji everywhere coins appear.
+struct GoldCoin: View {
+    var size: CGFloat
+    var shimmer: Bool = false
+
+    @State private var sweep: CGFloat = -0.9
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(LinearGradient(
+                    colors: [Color(hex: 0xFFF3B0), Color(hex: 0xFFC53D), Color(hex: 0xE8940A)],
+                    startPoint: .top, endPoint: .bottom))
+            Circle()
+                .strokeBorder(
+                    LinearGradient(colors: [Color(hex: 0xB9770E), Color(hex: 0x8F5706)],
+                                   startPoint: .top, endPoint: .bottom),
+                    lineWidth: max(1, size * 0.085))
+            Circle()
+                .strokeBorder(.white.opacity(0.35), lineWidth: max(0.5, size * 0.035))
+                .padding(size * 0.17)
+            Ellipse()
+                .fill(.white.opacity(0.8))
+                .frame(width: size * 0.26, height: size * 0.13)
+                .rotationEffect(.degrees(-28))
+                .offset(x: -size * 0.17, y: -size * 0.26)
+            if shimmer {
+                GeometryReader { geo in
+                    LinearGradient(colors: [.clear, .white.opacity(0.9), .clear],
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(width: geo.size.width * 0.3)
+                        .offset(x: sweep * geo.size.width)
+                }
+                .mask(Circle())
+            }
+        }
+        .frame(width: size, height: size)
+        .shadow(color: Theme.amber.opacity(0.4), radius: size * 0.18, y: 1)
+        .task(id: shimmer) {
+            guard shimmer else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(2.4))
+                withAnimation(.easeInOut(duration: 1.0)) { sweep = 1.4 }
+                try? await Task.sleep(for: .seconds(1.0))
+                sweep = -0.9
+            }
+        }
+    }
+}
+
 /// Store card for one coin bundle. Shows "Coming soon" until the product exists
 /// in the offering (i.e. it's been created in App Store Connect / Play Console).
 struct CoinBundleCard: View {
@@ -20,8 +71,7 @@ struct CoinBundleCard: View {
         let offering = store.offerings?.current
         let pkg = offering?.availablePackages.first { $0.identifier == bundle.id }
         return VStack(spacing: 7) {
-            Text("🪙")
-                .font(.system(size: 34))
+            GoldCoin(size: 34, shimmer: true)
             Text("\(bundle.coins)")
                 .font(Theme.display(22))
                 .foregroundStyle(.white)
@@ -68,24 +118,30 @@ struct CoinBundleCard: View {
     }
 }
 
-/// Small gold "+3s" pill next to the timer: buys extra seconds with coins, once per round.
+/// Gold "+3s" pill next to the timer: buys extra seconds with coins, once per round.
+/// Shows a one-time tooltip the first time it is usable.
 struct TimeBoostPill: View {
     let viewModel: SoloGameViewModel
+
+    @State private var showTip = false
 
     var body: some View {
         Button {
             Haptics.tap()
+            hideTip()
             viewModel.buyTime()
         } label: {
-            VStack(spacing: 0) {
-                Text("🪙 \(CoinEconomy.timeBoostCost)")
-                    .font(.system(size: 12, weight: .black, design: .rounded))
-                    .monospacedDigit()
+            VStack(spacing: 2) {
                 Text("+\(CoinEconomy.timeBoostSeconds)s")
-                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .font(.system(size: 16, weight: .black, design: .rounded))
+                HStack(spacing: 3) {
+                    GoldCoin(size: 10)
+                    Text("\(CoinEconomy.timeBoostCost) coins")
+                        .font(.system(size: 10, weight: .heavy, design: .rounded))
+                }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 34)
+            .frame(height: 38)
             .background(Theme.amber.opacity(viewModel.canBuyTime ? 0.16 : 0.05), in: .capsule)
             .overlay(Capsule().strokeBorder(Theme.amber.opacity(viewModel.canBuyTime ? 0.5 : 0.12)))
             .foregroundStyle(viewModel.canBuyTime ? Theme.amber : .white.opacity(0.3))
@@ -93,29 +149,63 @@ struct TimeBoostPill: View {
         .buttonStyle(PressableStyle())
         .disabled(!viewModel.canBuyTime)
         .animation(.snappy, value: viewModel.canBuyTime)
+        .overlay(alignment: .bottom) { tip }
+        .task(id: viewModel.canBuyTime) {
+            guard viewModel.canBuyTime, !CoinService.hasSeenTimeBoostTip else { return }
+            try? await Task.sleep(for: .seconds(1.2))
+            guard viewModel.canBuyTime, !CoinService.hasSeenTimeBoostTip else { return }
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { showTip = true }
+            try? await Task.sleep(for: .seconds(5))
+            hideTip()
+        }
+    }
+
+    @ViewBuilder
+    private var tip: some View {
+        if showTip {
+            Text("Tap to spend \(CoinEconomy.timeBoostCost) coins for +\(CoinEconomy.timeBoostSeconds) seconds")
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 230)
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .background(Color.black.opacity(0.85), in: .rect(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.amber.opacity(0.6)))
+                .offset(y: 52)
+                .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                .onTapGesture { hideTip() }
+        }
+    }
+
+    private func hideTip() {
+        withAnimation(.easeIn(duration: 0.2)) { showTip = false }
+        CoinService.hasSeenTimeBoostTip = true
     }
 }
 
-/// Gold coin counter pill. Bounces whenever the balance changes.
+/// Gold coin counter pill. Bounces whenever the balance changes; `glow` makes it
+/// stand out on the game screen.
 struct CoinPill: View {
     @State private var coins = CoinService.shared
     @State private var bumped = false
     var compact: Bool = false
+    var glow: Bool = false
 
     var body: some View {
         HStack(spacing: compact ? 4 : 6) {
-            Text("🪙")
-                .font(.system(size: compact ? 13 : 15))
+            GoldCoin(size: compact ? 14 : 17, shimmer: !compact)
             Text("\(coins.balance)")
-                .font(.system(size: compact ? 13 : 15, weight: .black, design: .rounded))
+                .font(.system(size: compact ? 13 : 16, weight: .black, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(.white)
                 .contentTransition(.numericText())
         }
         .padding(.horizontal, compact ? 10 : 14)
-        .frame(height: compact ? 30 : 34)
+        .frame(height: compact ? 30 : 36)
         .background(Theme.amber.opacity(0.14), in: .capsule)
-        .overlay(Capsule().strokeBorder(Theme.amber.opacity(0.45)))
+        .overlay(Capsule().strokeBorder(Theme.amber.opacity(glow ? 0.7 : 0.45)))
+        .shadow(color: Theme.amber.opacity(glow ? 0.55 : 0), radius: 18)
         .scaleEffect(bumped ? 1.14 : 1)
         .animation(.spring(response: 0.3, dampingFraction: 0.45), value: bumped)
         .onChange(of: coins.balance) { _, _ in
@@ -137,8 +227,7 @@ struct CoinsEarnedRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text("🪙")
-                .font(.system(size: 17))
+            GoldCoin(size: 19, shimmer: true)
             Text("+\(shown) coins")
                 .font(.system(size: 16, weight: .black, design: .rounded))
                 .monospacedDigit()
@@ -177,19 +266,18 @@ struct FreeCoinsButton: View {
                 if isWatching {
                     ProgressView().tint(tint)
                 } else {
-                    Text("🪙")
-                        .font(.system(size: 14))
+                    GoldCoin(size: 14)
                     Text(label)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }
             }
-            .font(.system(size: 14, weight: .heavy, design: .rounded))
+            .font(.system(size: 13, weight: .heavy, design: .rounded))
             .foregroundStyle(coins.canWatchForCoins ? tint : .white.opacity(0.4))
             .frame(maxWidth: .infinity)
-            .frame(height: 40)
-            .background(tint.opacity(coins.canWatchForCoins ? 0.12 : 0.05), in: .rect(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(tint.opacity(coins.canWatchForCoins ? 0.35 : 0.12)))
+            .frame(height: 36)
+            .background(tint.opacity(coins.canWatchForCoins ? 0.12 : 0.05), in: .capsule)
+            .overlay(Capsule().strokeBorder(tint.opacity(coins.canWatchForCoins ? 0.35 : 0.12)))
         }
         .buttonStyle(PressableStyle())
         .disabled(isWatching)
@@ -219,9 +307,8 @@ struct DailyBonusPopup: View {
         ZStack {
             Color.black.opacity(0.45).ignoresSafeArea()
             VStack(spacing: 12) {
-                Text("🪙")
-                    .font(.system(size: 52))
-                    .shadow(color: Theme.amber.opacity(0.7), radius: 20)
+                GoldCoin(size: 56, shimmer: true)
+                    .shadow(color: Theme.amber.opacity(0.7), radius: 24)
                 Text("DAILY BONUS!")
                     .font(Theme.display(26))
                     .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFDE68A), Theme.amber], startPoint: .top, endPoint: .bottom))

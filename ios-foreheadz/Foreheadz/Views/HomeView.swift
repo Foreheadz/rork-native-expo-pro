@@ -112,7 +112,7 @@ struct HomeView: View {
                         .padding(.top, metrics.sectionGap * 0.6)
 
                         HStack(spacing: 10) {
-                            CoinPill(compact: true)
+                            CoinPill()
                                 .scaleEffect(metrics.scale)
                             FreeCoinsButton()
                                 .scaleEffect(metrics.scale)

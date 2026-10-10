@@ -48,6 +48,12 @@ nonisolated enum CoinBundles {
 final class CoinService {
     static let shared = CoinService()
 
+    /// Whether the one-time "+3 seconds" power-up tooltip has been shown.
+    static var hasSeenTimeBoostTip: Bool {
+        get { UserDefaults.standard.bool(forKey: "coins.timeBoostTipShown") }
+        set { UserDefaults.standard.set(newValue, forKey: "coins.timeBoostTipShown") }
+    }
+
     private(set) var balance: Int
     private(set) var coinVideosUsedToday: Int
     private var lastBonusDay: String
