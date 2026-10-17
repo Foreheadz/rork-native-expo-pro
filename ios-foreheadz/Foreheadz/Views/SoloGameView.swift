@@ -88,6 +88,13 @@ struct SoloGameView: View {
         VStack(spacing: 14) {
             header
 
+            HStack {
+                FreeCoinsButton()
+                Spacer()
+                CoinPill(glow: true)
+            }
+            .padding(.horizontal, 4)
+
             card
                 .frame(maxWidth: 270)
                 .padding(.top, 4)
@@ -130,6 +137,14 @@ struct SoloGameView: View {
     private var widePlayfield: some View {
         VStack(spacing: 8) {
             header
+
+            HStack {
+                FreeCoinsButton()
+                Spacer()
+                CoinPill(glow: true)
+            }
+            .padding(.horizontal, 4)
+
             GeometryReader { geo in
                 let metrics = WideMetrics(size: geo.size)
                 HStack(spacing: 24) {
@@ -217,8 +232,6 @@ struct SoloGameView: View {
                     .font(.system(size: 17, weight: .bold))
                 }
             }
-
-            CoinPill(glow: true)
 
             Spacer()
 

@@ -64,9 +64,11 @@ import com.rork.foreheadz.services.CoinEconomy
 import com.rork.foreheadz.services.CoinService
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.ScoreStore
+import com.rork.foreheadz.services.SoundEngine
 import com.rork.foreheadz.services.StoreService
 import com.rork.foreheadz.ui.components.CoinCounter
 import com.rork.foreheadz.ui.components.CoinsEarnedRow
+import com.rork.foreheadz.ui.components.FreeCoinsButton
 import com.rork.foreheadz.ui.components.AnswerFlashView
 import com.rork.foreheadz.ui.components.AnswerGrid
 import com.rork.foreheadz.ui.components.ArcadeButton
@@ -202,6 +204,15 @@ private fun Playfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit,
     ) {
         Header(vm, s, onQuit)
 
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            FreeCoinsButton(onWatch = {
+                Haptics.tap()
+                AdsService.showRewardedForCoins { earned -> if (earned) SoundEngine.milestone() }
+            })
+            Spacer(Modifier.weight(1f))
+            CoinCounter(glow = true)
+        }
+
         AnimatedContent(
             targetState = s.round,
             transitionSpec = { (scaleIn(spring(dampingRatio = 0.8f, stiffness = 260f), initialScale = 0.85f) + fadeIn()) togetherWith fadeOut() },
@@ -255,6 +266,16 @@ private fun WidePlayfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> U
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Header(vm, s, onQuit)
+
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            FreeCoinsButton(onWatch = {
+                Haptics.tap()
+                AdsService.showRewardedForCoins { earned -> if (earned) SoundEngine.milestone() }
+            })
+            Spacer(Modifier.weight(1f))
+            CoinCounter(glow = true)
+        }
+
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val metrics = WideMetrics(maxWidth, maxHeight)
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -324,9 +345,6 @@ private fun Header(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit) {
                 repeat(3) { index -> Heart(filled = index < s.lives) }
             }
         }
-
-        Spacer(Modifier.size(6.dp))
-        CoinCounter(glow = true)
 
         Spacer(Modifier.weight(1f))
 
