@@ -77,7 +77,6 @@ import com.rork.foreheadz.ui.components.MirrorTip
 import com.rork.foreheadz.ui.components.WideMetrics
 import com.rork.foreheadz.ui.components.isWideLayout
 import com.rork.foreheadz.ui.components.ArcadeStyle
-import com.rork.foreheadz.ui.components.CircleIconButton
 import com.rork.foreheadz.ui.components.Confetti
 import com.rork.foreheadz.ui.components.ExtraLifeOffer
 import com.rork.foreheadz.ui.components.FitScreen
@@ -135,10 +134,10 @@ fun SoloGameScreen(mode: GameMode, playerName: String, onHome: () -> Unit, onHea
             } else {
                 Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
                     if (isWide) {
-                        WidePlayfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, urgent))
+                        WidePlayfield(vm, s, modifier = Modifier.shake(shakeTick, urgent))
                     } else {
                         FitScreen(Modifier.fillMaxSize(), minScale = 0.6f, topAligned = true) {
-                            Playfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, urgent))
+                            Playfield(vm, s, modifier = Modifier.shake(shakeTick, urgent))
                         }
                     }
                 }
@@ -191,7 +190,7 @@ fun SoloGameScreen(mode: GameMode, playerName: String, onHome: () -> Unit, onHea
 }
 
 @Composable
-private fun Playfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit, modifier: Modifier = Modifier) {
+private fun Playfield(vm: SoloGameViewModel, s: SoloUiState, modifier: Modifier = Modifier) {
     val mode = vm.mode
     Column(
         modifier
@@ -202,7 +201,7 @@ private fun Playfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Header(vm, s, onQuit)
+        Header(vm, s)
 
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             FreeCoinsButton(onWatch = {
@@ -254,7 +253,7 @@ private fun Playfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit,
 
 /** Landscape / TV layout: picture on the left, hints and answers on the right. */
 @Composable
-private fun WidePlayfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit, modifier: Modifier = Modifier) {
+private fun WidePlayfield(vm: SoloGameViewModel, s: SoloUiState, modifier: Modifier = Modifier) {
     val mode = vm.mode
     Column(
         modifier
@@ -265,7 +264,7 @@ private fun WidePlayfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> U
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Header(vm, s, onQuit)
+        Header(vm, s)
 
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             FreeCoinsButton(onWatch = {
@@ -323,47 +322,48 @@ private fun WidePlayfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> U
 }
 
 @Composable
-private fun Header(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit) {
+private fun Header(vm: SoloGameViewModel, s: SoloUiState) {
     val mode = vm.mode
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        CircleIconButton(onClick = onQuit)
-        if (mode == GameMode.BeatTheClock) {
-            val low = s.timeLeft <= 10
-            val color = if (low) hex(0xF87171) else Color.White
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Timer, null, tint = color, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.size(4.dp))
-                RollingNumber(
-                    value = s.timeLeft,
-                    style = rounded(20f, FontWeight.Black).copy(shadow = if (low) glow(Palette.Red.copy(alpha = 0.8f), 10f) else null),
-                    color = color,
-                    suffix = "s",
-                )
-            }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                repeat(3) { index -> Heart(filled = index < s.lives) }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (mode == GameMode.BeatTheClock) {
+                val low = s.timeLeft <= 10
+                val color = if (low) hex(0xF87171) else Color.White
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Timer, null, tint = color, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.size(4.dp))
+                    RollingNumber(
+                        value = s.timeLeft,
+                        style = rounded(20f, FontWeight.Black).copy(shadow = if (low) glow(Palette.Red.copy(alpha = 0.8f), 10f) else null),
+                        color = color,
+                        suffix = "s",
+                    )
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    repeat(3) { index -> Heart(filled = index < s.lives) }
+                }
             }
         }
 
-        Spacer(Modifier.weight(1f))
-
-        val max = mode.maxRounds
-        Text(
-            if (max != null) "ROUND ${s.roundNumber}/$max" else "ROUND ${s.roundNumber}",
-            style = rounded(10f, FontWeight.Bold, 1f),
-            color = Color.White.copy(alpha = 0.45f),
-        )
-
-        Spacer(Modifier.weight(1f))
-
-        Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = 64.dp)) {
-            RollingNumber(value = s.score, style = rounded(22f, FontWeight.Black), color = Color.White)
-            if (s.streak >= 2) {
-                Text("🔥 ${s.streak}", style = rounded(11f, FontWeight.ExtraBold), color = Palette.Amber)
-            } else {
-                Text("PTS", style = rounded(10f, FontWeight.Bold), color = Color.White.copy(alpha = 0.45f))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                RollingNumber(value = s.score, style = rounded(22f, FontWeight.Black), color = Color.White)
+                if (s.streak >= 2) {
+                    Text("🔥 ${s.streak}", style = rounded(11f, FontWeight.ExtraBold), color = Palette.Amber)
+                } else {
+                    Text("PTS", style = rounded(10f, FontWeight.Bold), color = Color.White.copy(alpha = 0.45f))
+                }
             }
+        }
+
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            val max = mode.maxRounds
+            Text(
+                if (max != null) "ROUND ${s.roundNumber}/$max" else "ROUND ${s.roundNumber}",
+                style = rounded(10f, FontWeight.Bold, 1f),
+                color = Color.White.copy(alpha = 0.45f),
+            )
         }
     }
 }

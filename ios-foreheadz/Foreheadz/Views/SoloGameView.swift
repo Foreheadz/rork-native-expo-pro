@@ -5,7 +5,6 @@ struct SoloGameView: View {
     @Environment(ScoreStore.self) private var store
     @State private var viewModel: SoloGameViewModel
     @State private var shake: CGFloat = 0
-    @State private var confirmQuit: Bool = false
     @State private var isWide: Bool = false
     @State private var isBigScreenLocked: Bool = OrientationController.isLandscapeLocked
     @State private var tvMonitor = ExternalDisplayMonitor.shared
@@ -77,10 +76,6 @@ struct SoloGameView: View {
             if viewModel.isUrgent {
                 withAnimation(.linear(duration: 0.4)) { shake += 1 }
             }
-        }
-        .confirmationDialog("Quit this game?", isPresented: $confirmQuit, titleVisibility: .visible) {
-            Button("Quit", role: .destructive) { viewModel.stop(); router.popToRoot() }
-            Button("Keep Playing", role: .cancel) {}
         }
     }
 
@@ -199,15 +194,6 @@ struct SoloGameView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Button { confirmQuit = true } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.7))
-                    .frame(width: 36, height: 36)
-                    .background(.white.opacity(0.08), in: .circle)
-            }
-            .frame(minWidth: 44, minHeight: 44)
-
             Group {
                 if viewModel.mode == .beatTheClock {
                     HStack(spacing: 4) {
@@ -232,17 +218,9 @@ struct SoloGameView: View {
                     .font(.system(size: 17, weight: .bold))
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-            Spacer()
-
-            Text(roundLabel)
-                .font(.system(size: 10, weight: .bold, design: .rounded))
-                .tracking(1)
-                .foregroundStyle(.white.opacity(0.45))
-
-            Spacer()
-
-            VStack(alignment: .trailing, spacing: 0) {
+            VStack(spacing: 0) {
                 Text("\(viewModel.score)")
                     .font(.system(size: 22, weight: .black, design: .rounded))
                     .foregroundStyle(.white)
@@ -259,6 +237,13 @@ struct SoloGameView: View {
                         .foregroundStyle(.white.opacity(0.45))
                 }
             }
+            .frame(maxWidth: .infinity)
+
+            Text(roundLabel)
+                .font(.system(size: 10, weight: .bold, design: .rounded))
+                .tracking(1)
+                .foregroundStyle(.white.opacity(0.45))
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
 
