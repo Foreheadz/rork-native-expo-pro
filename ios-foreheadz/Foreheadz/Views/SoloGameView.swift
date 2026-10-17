@@ -88,6 +88,11 @@ struct SoloGameView: View {
         VStack(spacing: 14) {
             header
 
+            card
+                .frame(maxWidth: 270)
+                .padding(.top, 4)
+                .padding(.bottom, 14)
+
             if viewModel.mode != .beatTheClock {
                 HStack(spacing: 8) {
                     TimerBar(timeLeft: viewModel.timeLeft, totalTime: viewModel.totalTime)
@@ -96,11 +101,6 @@ struct SoloGameView: View {
                 }
                 .padding(.horizontal, 4)
             }
-
-            card
-                .frame(maxWidth: 270)
-                .padding(.top, 4)
-                .padding(.bottom, 18)
 
             if let round = viewModel.round {
                 HintGrid(hints: round.hints, revealed: viewModel.revealedHints, blurred: viewModel.mode == .gauntlet)
@@ -130,20 +130,22 @@ struct SoloGameView: View {
     private var widePlayfield: some View {
         VStack(spacing: 8) {
             header
-            if viewModel.mode != .beatTheClock {
-                HStack(spacing: 8) {
-                    TimerBar(timeLeft: viewModel.timeLeft, totalTime: viewModel.totalTime)
-                    TimeBoostPill(viewModel: viewModel)
-                        .frame(width: 86)
-                }
-                .padding(.horizontal, 4)
-            }
             GeometryReader { geo in
                 let metrics = WideMetrics(size: geo.size)
                 HStack(spacing: 24) {
-                    card
-                        .frame(width: metrics.cardSide, height: metrics.cardSide)
-                        .padding(.bottom, 14)
+                    VStack(spacing: 8) {
+                        card
+                            .frame(width: metrics.cardSide, height: metrics.cardSide)
+
+                        if viewModel.mode != .beatTheClock {
+                            HStack(spacing: 8) {
+                                TimerBar(timeLeft: viewModel.timeLeft, totalTime: viewModel.totalTime)
+                                TimeBoostPill(viewModel: viewModel)
+                                    .frame(width: 86)
+                            }
+                        }
+                    }
+                    .padding(.bottom, 14)
                     VStack(spacing: 10) {
                         if let round = viewModel.round {
                             HintGrid(hints: round.hints, revealed: viewModel.revealedHints, blurred: viewModel.mode == .gauntlet, tileHeight: metrics.tileHeight)

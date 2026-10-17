@@ -201,12 +201,6 @@ private fun Playfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Header(vm, s, onQuit)
-        if (mode != GameMode.BeatTheClock) {
-            Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TimerBar(timeLeft = s.timeLeft, totalTime = vm.totalTime, modifier = Modifier.weight(1f))
-                TimeBoostPill(canBuy = vm.canBuyTime(s), onBuy = { Haptics.tap(); vm.buyTime() })
-            }
-        }
 
         AnimatedContent(
             targetState = s.round,
@@ -218,8 +212,15 @@ private fun Playfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit,
                 portrait = round?.portrait,
                 look = round?.look ?: ForeheadLook.Original,
                 isLoading = s.phase == SoloPhase.Loading,
-                modifier = Modifier.widthIn(max = 270.dp).fillMaxWidth(0.72f).padding(top = 4.dp, bottom = 18.dp),
+                modifier = Modifier.widthIn(max = 270.dp).fillMaxWidth(0.72f).padding(top = 4.dp, bottom = 14.dp),
             )
+        }
+
+        if (mode != GameMode.BeatTheClock) {
+            Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TimerBar(timeLeft = s.timeLeft, totalTime = vm.totalTime, modifier = Modifier.weight(1f))
+                TimeBoostPill(canBuy = vm.canBuyTime(s), onBuy = { Haptics.tap(); vm.buyTime() })
+            }
         }
 
         val round = s.round
@@ -254,27 +255,29 @@ private fun WidePlayfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> U
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Header(vm, s, onQuit)
-        if (mode != GameMode.BeatTheClock) {
-            Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TimerBar(timeLeft = s.timeLeft, totalTime = vm.totalTime, modifier = Modifier.weight(1f))
-                TimeBoostPill(canBuy = vm.canBuyTime(s), onBuy = { Haptics.tap(); vm.buyTime() })
-            }
-        }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val metrics = WideMetrics(maxWidth, maxHeight)
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                AnimatedContent(
-                    targetState = s.round,
-                    transitionSpec = { (scaleIn(spring(dampingRatio = 0.8f, stiffness = 260f), initialScale = 0.85f) + fadeIn()) togetherWith fadeOut() },
-                    contentKey = { it?.id },
-                    label = "wideCard",
-                ) { round ->
-                    ForeheadCard(
-                        portrait = round?.portrait,
-                        look = round?.look ?: ForeheadLook.Original,
-                        isLoading = s.phase == SoloPhase.Loading,
-                        modifier = Modifier.size(metrics.cardSide).padding(bottom = 14.dp),
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    AnimatedContent(
+                        targetState = s.round,
+                        transitionSpec = { (scaleIn(spring(dampingRatio = 0.8f, stiffness = 260f), initialScale = 0.85f) + fadeIn()) togetherWith fadeOut() },
+                        contentKey = { it?.id },
+                        label = "wideCard",
+                    ) { round ->
+                        ForeheadCard(
+                            portrait = round?.portrait,
+                            look = round?.look ?: ForeheadLook.Original,
+                            isLoading = s.phase == SoloPhase.Loading,
+                            modifier = Modifier.size(metrics.cardSide),
+                        )
+                    }
+                    if (mode != GameMode.BeatTheClock) {
+                        Row(Modifier.width(metrics.cardSide), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TimerBar(timeLeft = s.timeLeft, totalTime = vm.totalTime, modifier = Modifier.weight(1f))
+                            TimeBoostPill(canBuy = vm.canBuyTime(s), onBuy = { Haptics.tap(); vm.buyTime() })
+                        }
+                    }
                 }
                 Spacer(Modifier.width(24.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
