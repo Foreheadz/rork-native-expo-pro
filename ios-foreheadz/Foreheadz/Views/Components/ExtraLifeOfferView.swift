@@ -1,16 +1,13 @@
 import SwiftUI
 
-/// "Out of lives" card offering a rewarded video — or coins — for one more life.
+/// "Out of lives" card offering a rewarded video for one more life.
 struct ExtraLifeOfferView: View {
     let isBeatTheClock: Bool
     let secondsLeft: Int
     let totalSeconds: Int
     let livesLeftToday: Int
     let isWatching: Bool
-    let coinsBalance: Int
-    var extraLifeCost: Int = CoinEconomy.extraLifeCost
     let onWatch: () -> Void
-    let onUseCoins: () -> Void
     let onDecline: () -> Void
 
     @State private var heartBeat: Bool = false
@@ -86,34 +83,6 @@ struct ExtraLifeOfferView: View {
                     .tracking(1)
                     .textCase(.uppercase)
                     .foregroundStyle(Theme.amber.opacity(0.85))
-
-                // Coins work even after the free video lives are used up.
-                Button {
-                    Haptics.thump()
-                    onUseCoins()
-                } label: {
-                    HStack(spacing: 7) {
-                        Text("🪙")
-                        Text("Use \(extraLifeCost) Coins")
-                    }
-                }
-                .font(.system(size: 15, weight: .heavy, design: .rounded))
-                .foregroundStyle(coinsBalance >= extraLifeCost ? Theme.amber : .white.opacity(0.35))
-                .frame(maxWidth: .infinity)
-                .frame(height: 46)
-                .background(Theme.amber.opacity(coinsBalance >= extraLifeCost ? 0.14 : 0.05), in: .rect(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.amber.opacity(coinsBalance >= extraLifeCost ? 0.45 : 0.12)))
-                .buttonStyle(PressableStyle())
-                .disabled(isWatching || coinsBalance < extraLifeCost)
-
-                if coinsBalance < extraLifeCost {
-                    Text("Need \(extraLifeCost - coinsBalance) more coins — watch coin videos or visit the Store")
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.45))
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 8)
-                }
 
                 Button("No thanks (\(secondsLeft))", action: onDecline)
                     .font(.system(size: 15, weight: .bold, design: .rounded))

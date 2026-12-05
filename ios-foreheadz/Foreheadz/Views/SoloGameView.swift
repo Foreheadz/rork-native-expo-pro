@@ -56,9 +56,7 @@ struct SoloGameView: View {
                     totalSeconds: SoloGameViewModel.offerDuration,
                     livesLeftToday: AdsService.shared.extraLivesLeftToday,
                     isWatching: viewModel.isWatchingAd,
-                    coinsBalance: CoinService.shared.balance,
                     onWatch: { Haptics.thump(); viewModel.acceptExtraLife() },
-                    onUseCoins: { viewModel.acceptExtraLifeWithCoins() },
                     onDecline: { viewModel.declineExtraLife() }
                 )
                 .transition(.opacity)
@@ -83,25 +81,14 @@ struct SoloGameView: View {
         VStack(spacing: 14) {
             header
 
-            HStack {
-                FreeCoinsButton()
-                Spacer()
-                CoinPill(glow: true)
-            }
-            .padding(.horizontal, 4)
-
             card
                 .frame(maxWidth: 270)
                 .padding(.top, 4)
                 .padding(.bottom, 14)
 
             if viewModel.mode != .beatTheClock {
-                HStack(spacing: 8) {
-                    TimerBar(timeLeft: viewModel.timeLeft, totalTime: viewModel.totalTime)
-                    TimeBoostPill(viewModel: viewModel)
-                        .frame(width: 86)
-                }
-                .padding(.horizontal, 4)
+                TimerBar(timeLeft: viewModel.timeLeft, totalTime: viewModel.totalTime)
+                    .padding(.horizontal, 4)
             }
 
             if let round = viewModel.round {
@@ -133,13 +120,6 @@ struct SoloGameView: View {
         VStack(spacing: 8) {
             header
 
-            HStack {
-                FreeCoinsButton()
-                Spacer()
-                CoinPill(glow: true)
-            }
-            .padding(.horizontal, 4)
-
             GeometryReader { geo in
                 let metrics = WideMetrics(size: geo.size)
                 HStack(spacing: 24) {
@@ -148,11 +128,7 @@ struct SoloGameView: View {
                             .frame(width: metrics.cardSide, height: metrics.cardSide)
 
                         if viewModel.mode != .beatTheClock {
-                            HStack(spacing: 8) {
-                                TimerBar(timeLeft: viewModel.timeLeft, totalTime: viewModel.totalTime)
-                                TimeBoostPill(viewModel: viewModel)
-                                    .frame(width: 86)
-                            }
+                            TimerBar(timeLeft: viewModel.timeLeft, totalTime: viewModel.totalTime)
                         }
                     }
                     .padding(.bottom, 14)
@@ -343,10 +319,6 @@ private struct SoloGameOverView: View {
                 HStack(spacing: 10) {
                     StatPill(text: "\(viewModel.correctCount) correct", icon: "checkmark.circle.fill", tint: Theme.emerald)
                     StatPill(text: "Best streak \(viewModel.bestStreak)", icon: "flame.fill", tint: Theme.amber)
-                }
-
-                if viewModel.coinsEarned > 0 {
-                    CoinsEarnedRow(earned: viewModel.coinsEarned)
                 }
 
                 if viewModel.isNewHighScore && viewModel.score > 0 {

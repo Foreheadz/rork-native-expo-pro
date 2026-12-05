@@ -204,9 +204,6 @@ object StoreService {
             try {
                 val result = Purchases.sharedInstance.awaitPurchase(PurchaseParams.Builder(activity, pkg).build())
                 apply(result.customerInfo)
-                // Coin bundles are consumables: RevenueCat delivers the transaction
-                // once, so the coins are granted exactly once too.
-                CoinBundles.coinsFor(packageId)?.let { CoinService.grantBundle(it) }
                 Haptics.success()
             } catch (e: PurchasesTransactionException) {
                 when {

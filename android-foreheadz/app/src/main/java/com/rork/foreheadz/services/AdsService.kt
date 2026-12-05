@@ -25,7 +25,7 @@ import java.util.Locale
 
 /**
  * AdMob: frequency-capped interstitials between games and rewarded videos that grant an
- * extra life or free coins (limited per day). Google's official TEST unit ids are wired
+ * extra life (limited per day). Google's official TEST unit ids are wired
  * up — replace them (and the app id in AndroidManifest.xml) with your own before release.
  */
 object AdsService {
@@ -105,49 +105,6 @@ object AdsService {
     /** True when a rewarded video is loaded and ready to present. */
     val hasRewardedReady: Boolean
         get() = rewarded != null
-
-    /** True when coin videos remain and a video is ready (or Remove Ads claims instantly). */
-    val canWatchForCoins: Boolean
-        get() = CoinService.canWatchForCoins
-
-    /** Plays the rewarded video for coins; `completion(true)` only if the reward was earned. */
-    fun showRewardedForCoins(completion: (Boolean) -> Unit) {
-        CoinService.refreshDailyCounters()
-        // Remove Ads owners claim the coins instantly — no video.
-        if (StoreService.state.value.hasRemoveAds) {
-            if (CoinService.coinVideosLeftToday <= 0) {
-                completion(false)
-                return
-            }
-            CoinService.recordCoinVideoUsed()
-            CoinService.earn(CoinEconomy.COINS_PER_VIDEO)
-            completion(true)
-            return
-        }
-        val ad = rewarded
-        val activity = ActivityHolder.current
-        if (CoinService.coinVideosLeftToday <= 0 || ad == null || activity == null) {
-            completion(false)
-            return
-        }
-        var earned = false
-        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdDismissedFullScreenContent() = finishCoinRewarded(earned, completion)
-            override fun onAdFailedToShowFullScreenContent(error: AdError) = finishCoinRewarded(false, completion)
-        }
-        ad.show(activity) { earned = true }
-    }
-
-    private fun finishCoinRewarded(earned: Boolean, completion: (Boolean) -> Unit) {
-        lastAdAt = System.currentTimeMillis()
-        if (earned) {
-            CoinService.recordCoinVideoUsed()
-            CoinService.earn(CoinEconomy.COINS_PER_VIDEO)
-        }
-        rewarded = null
-        preloadRewarded()
-        completion(earned)
-    }
 
     /** Resets the daily counter when the day has rolled over. */
     fun refreshDailyCount() {

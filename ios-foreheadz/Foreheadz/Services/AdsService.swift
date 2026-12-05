@@ -18,13 +18,11 @@ nonisolated enum AdConfig {
 }
 
 /// Loads and shows AdMob ads: frequency-capped interstitials between games and
-/// rewarded videos that grant an extra life or free coins (limited per day).
+/// rewarded videos that grant an extra life (limited per day).
 @MainActor
 @Observable
 final class AdsService: NSObject, FullScreenContentDelegate {
     static let shared = AdsService()
-
-    private enum RewardKind { case extraLife, coins }
 
     private(set) var isReady = false
     private(set) var extraLivesUsedToday = 0
@@ -34,7 +32,6 @@ final class AdsService: NSObject, FullScreenContentDelegate {
     private var lastAdAt: Date?
     private var afterDismiss: (() -> Void)?
     private var rewardEarned = false
-    private var rewardKind: RewardKind?
     private var rewardCompletion: ((Bool) -> Void)?
 
     private let usedKey = "extraLife.usedCount"
@@ -92,34 +89,6 @@ final class AdsService: NSObject, FullScreenContentDelegate {
             return
         }
         rewardEarned = false
-        rewardKind = .extraLife
-        rewardCompletion = completion
-        ad.present(from: root) { [weak self] in
-            Task { @MainActor in self?.rewardEarned = true }
-        }
-    }
-
-    /// Plays the rewarded video for coins. `completion(true)` fires after the ad
-    /// closes only if the player watched long enough to earn the reward.
-    func showRewardedForCoins(completion: @escaping (Bool) -> Void) {
-        CoinService.shared.refreshDailyCounters()
-        // Remove Ads owners claim the coins instantly — no video.
-        if StoreService.shared.hasRemoveAds {
-            guard CoinService.shared.coinVideosLeftToday > 0 else {
-                completion(false)
-                return
-            }
-            CoinService.shared.recordCoinVideoUsed()
-            CoinService.shared.earn(CoinEconomy.coinsPerVideo)
-            completion(true)
-            return
-        }
-        guard CoinService.shared.coinVideosLeftToday > 0, let ad = rewarded, let root = Self.rootViewController() else {
-            completion(false)
-            return
-        }
-        rewardEarned = false
-        rewardKind = .coins
         rewardCompletion = completion
         ad.present(from: root) { [weak self] in
             Task { @MainActor in self?.rewardEarned = true }
@@ -205,15 +174,9 @@ final class AdsService: NSObject, FullScreenContentDelegate {
         lastAdAt = Date()
         if let completion = rewardCompletion, ad === rewarded {
             let earned = rewardEarned
-            let kind = rewardKind
-            if earned, kind == .extraLife { recordExtraLifeUsed() }
-            if earned, kind == .coins {
-                CoinService.shared.recordCoinVideoUsed()
-                CoinService.shared.earn(CoinEconomy.coinsPerVideo)
-            }
+            if earned { recordExtraLifeUsed() }
             rewarded = nil
             rewardCompletion = nil
-            rewardKind = nil
             rewardEarned = false
             preloadRewarded()
             completion(earned)
