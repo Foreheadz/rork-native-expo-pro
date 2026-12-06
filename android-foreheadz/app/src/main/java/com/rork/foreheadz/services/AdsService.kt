@@ -12,6 +12,9 @@ import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import com.google.android.ump.ConsentInformation
+import com.google.android.ump.ConsentRequestParameters
+import com.google.android.ump.UserMessagingPlatform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,12 +28,11 @@ import java.util.Locale
 
 /**
  * AdMob: frequency-capped interstitials between games and rewarded videos that grant an
- * extra life (limited per day). Google's official TEST unit ids are wired
- * up — replace them (and the app id in AndroidManifest.xml) with your own before release.
+ * extra life (limited per day). Live AdMob units (Android app `~9094513420`).
  */
 object AdsService {
-    private const val INTERSTITIAL_UNIT = "ca-app-pub-3940256099942544/1033173712"
-    private const val REWARDED_UNIT = "ca-app-pub-3940256099942544/5224354917"
+    private const val INTERSTITIAL_UNIT = "ca-app-pub-4958212357774413/2108809380"
+    private const val REWARDED_UNIT = "ca-app-pub-4958212357774413/5285637060"
     private const val INTERSTITIAL_EVERY_GAMES = 2
     private const val INTERSTITIAL_COOLDOWN_MS = 90_000L
     const val EXTRA_LIVES_PER_DAY = 2
@@ -39,6 +41,8 @@ object AdsService {
     private lateinit var appContext: Context
     private lateinit var prefs: SharedPreferences
     private var isReady = false
+    private var consentRequested = false
+    private var consentInformation: ConsentInformation? = null
     private var interstitial: InterstitialAd? = null
     private var rewarded: RewardedAd? = null
     private var gamesSinceAd = 0
@@ -48,10 +52,38 @@ object AdsService {
     val extraLivesUsedToday: StateFlow<Int> = _extraLivesUsedToday.asStateFlow()
 
     fun initialize(context: Context) {
-        if (isReady) return
+        if (isReady || consentRequested) return
+        consentRequested = true
         appContext = context.applicationContext
         prefs = appContext.getSharedPreferences("foreheadz_ads", Context.MODE_PRIVATE)
         refreshDailyCount()
+        // UMP: gather GDPR consent where required (EU/UK), then only start AdMob
+        // if the consent state allows serving ads. Needs an Activity for the form.
+        val activity = context as? android.app.Activity ?: ActivityHolder.current
+        val consent = UserMessagingPlatform.getConsentInformation(appContext)
+        consentInformation = consent
+        consent.requestConsentInfoUpdate(
+            activity,
+            ConsentRequestParameters.Builder().build(),
+            {
+                UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
+                    startMobileAdsIfAllowed()
+                }
+            },
+            { requestError ->
+                Log.w("Ads", "Consent update failed (${requestError.message}); ads may be limited")
+                startMobileAdsIfAllowed()
+            },
+        )
+    }
+
+    private fun startMobileAdsIfAllowed() {
+        if (isReady) return
+        val consent = consentInformation
+        if (consent != null && !consent.canRequestAds()) {
+            Log.i("Ads", "Consent state disallows ad requests; skipping AdMob init")
+            return
+        }
         scope.launch(Dispatchers.IO) {
             runCatching {
                 MobileAds.initialize(appContext) {

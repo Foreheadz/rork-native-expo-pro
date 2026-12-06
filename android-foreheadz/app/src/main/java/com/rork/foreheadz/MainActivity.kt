@@ -8,6 +8,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.rork.foreheadz.services.ActivityHolder
+import com.rork.foreheadz.services.AdsService
 import com.rork.foreheadz.services.DailyLaunch
 import com.rork.foreheadz.services.OrientationController
 import com.rork.foreheadz.services.TvDisplayMonitor
@@ -23,6 +24,9 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         ActivityHolder.set(this)
+        // Ads init needs an Activity for the GDPR consent form, so it lives here,
+        // not in ForeheadzApp (initialize is idempotent).
+        AdsService.initialize(this)
         // Tapping the noon Daily reminder relaunches the app straight into the challenge.
         if (savedInstanceState == null) handleDailyIntent(intent)
         OrientationController.reapply()

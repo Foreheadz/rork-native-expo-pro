@@ -28,7 +28,6 @@ class ForeheadzApp : Application() {
         CustomForeheadStore.init(this)
         SoundEngine.init(this)
         StoreService.start(this)
-        AdsService.initialize(this)
         TvDisplayMonitor.init(this)
         WorldBoardService.init(this)
         DailyChallengeService.init(this)

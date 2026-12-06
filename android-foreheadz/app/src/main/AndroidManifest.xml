@@ -14,10 +14,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.RorkApp">
 
-        <!-- Google's official AdMob TEST app id. Replace with your own before release. -->
+        <!-- Foreheadz AdMob app id (owner: scottybross, AdMob app settings). -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="ca-app-pub-4958212357774413~9094513420" />
 
         <activity
             android:name=".MainActivity"

@@ -13,6 +13,7 @@ coil = "3.4.0"
 koin = "4.1.1"
 revenuecat = "10.20.0"
 playServicesAds = "25.4.0"
+ump = "4.0.0"
 segmentationSelfie = "16.0.0-beta6"
 
 [libraries]
@@ -39,6 +40,7 @@ coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp"
 koin-androidx-compose = { group = "io.insert-koin", name = "koin-androidx-compose", version.ref = "koin" }
 revenuecat-purchases = { group = "com.revenuecat.purchases", name = "purchases", version.ref = "revenuecat" }
 play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
+ump-user-messaging-platform = { group = "com.google.android.ump", name = "user-messaging-platform", version.ref = "ump" }
 mlkit-segmentation-selfie = { group = "com.google.mlkit", name = "segmentation-selfie", version.ref = "segmentationSelfie" }
 
 [plugins]
