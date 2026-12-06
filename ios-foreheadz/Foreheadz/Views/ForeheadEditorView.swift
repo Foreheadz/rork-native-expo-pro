@@ -490,21 +490,6 @@ private struct GameCardEditor: View {
             }
             .aspectRatio(1, contentMode: .fit)
             .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
-            .overlay(alignment: .topLeading) {
-                if photo != nil {
-                    Label("MY FOREHEADZ", systemImage: "star.fill")
-                        .font(.system(size: 11, weight: .black, design: .rounded))
-                        .tracking(1)
-                        .foregroundStyle(Theme.night)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Theme.amber, in: .capsule)
-                        .shadow(color: Theme.amber.opacity(0.6), radius: 8)
-                        .padding(12)
-                        .allowsHitTesting(false)
-                        .transition(.scale.combined(with: .opacity))
-                }
-            }
 
             Text("WHO IS IT?")
                 .font(.system(size: 12, weight: .heavy, design: .rounded))

@@ -203,7 +203,6 @@ private fun Playfield(vm: SoloGameViewModel, s: SoloUiState, modifier: Modifier 
                 portrait = round?.portrait,
                 look = round?.look ?: ForeheadLook.Original,
                 isLoading = s.phase == SoloPhase.Loading,
-                isCustom = round?.celebrity?.isCustom == true,
                 modifier = Modifier.widthIn(max = 270.dp).fillMaxWidth(0.72f).padding(top = 4.dp, bottom = 14.dp),
             )
         }
@@ -261,7 +260,6 @@ private fun WidePlayfield(vm: SoloGameViewModel, s: SoloUiState, modifier: Modif
                             portrait = round?.portrait,
                             look = round?.look ?: ForeheadLook.Original,
                             isLoading = s.phase == SoloPhase.Loading,
-                            isCustom = round?.celebrity?.isCustom == true,
                             modifier = Modifier.size(metrics.cardSide),
                         )
                     }

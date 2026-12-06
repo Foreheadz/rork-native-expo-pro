@@ -713,21 +713,6 @@ private fun GameCardEditor(
                 MaskLine(visible = visible, dragging = mode == CropMode.Mask, modifier = Modifier.fillMaxSize())
             }
         }
-        if (photo != null) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(12.dp)
-                    .shadow(8.dp, CircleShape, ambientColor = Palette.Amber, spotColor = Palette.Amber)
-                    .background(Palette.Amber, CircleShape)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Filled.Star, contentDescription = null, tint = Palette.Night, modifier = Modifier.size(12.dp))
-                Spacer(Modifier.size(4.dp))
-                Text("MY FOREHEADZ", style = rounded(10f, FontWeight.ExtraBold, 1f), color = Palette.Night)
-            }
-        }
         Text(
             text = "WHO IS IT?",
             color = Color.White,

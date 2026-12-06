@@ -70,8 +70,6 @@ fun ForeheadCard(
     look: ForeheadLook = ForeheadLook.Original,
     isLoading: Boolean = false,
     label: String = "WHO IS IT?",
-    /** Shows the amber "My Foreheadz" tag for a player-made face. */
-    isCustom: Boolean = false,
 ) {
     val pulse by rememberInfiniteTransition(label = "card").animateFloat(
         0.6f, 1f, infiniteRepeatable(tween(1000), RepeatMode.Reverse), label = "labelPulse",
@@ -117,30 +115,6 @@ fun ForeheadCard(
                 .background(Brush.horizontalGradient(listOf(Palette.Purple, Palette.Indigo)), CircleShape)
                 .padding(horizontal = 16.dp, vertical = 7.dp),
         )
-        if (isCustom && portrait != null) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(12.dp)
-                    .shadow(8.dp, CircleShape, ambientColor = Palette.Amber, spotColor = Palette.Amber)
-                    .background(Palette.Amber, CircleShape)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    Icons.Filled.Star,
-                    contentDescription = null,
-                    tint = Palette.Night,
-                    modifier = Modifier.size(12.dp),
-                )
-                Spacer(Modifier.size(4.dp))
-                Text(
-                    "MY FOREHEADZ",
-                    style = rounded(10f, FontWeight.ExtraBold, 1f),
-                    color = Palette.Night,
-                )
-            }
-        }
     }
 }
 
