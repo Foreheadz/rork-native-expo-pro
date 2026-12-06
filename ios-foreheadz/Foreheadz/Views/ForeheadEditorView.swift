@@ -19,9 +19,16 @@ struct ForeheadEditorView: View {
     @State private var confirmDelete: Bool = false
     @State private var saveFailed: Bool = false
     @State private var loadingPhoto: Bool = false
+    /// The photo as picked; `studioPhoto` is the same photo on the built-in Foreheadz backdrop.
+    @State private var originalPhoto: UIImage?
+    @State private var studioPhoto: UIImage?
+    @State private var useStudio: Bool = true
+    @State private var studioState: StudioState = .idle
+    @State private var studioTask: Task<Void, Never>?
     @FocusState private var focused: Field?
 
     private enum Field: Hashable { case name, clue(Int) }
+    private enum StudioState { case idle, working, failed }
 
     private static let clueHints = [
         "Hardest: a deep-cut fact",
@@ -32,7 +39,9 @@ struct ForeheadEditorView: View {
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var trimmedClues: [String] { clues.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) } }
-    private var canSave: Bool { photo != nil && !trimmedName.isEmpty && trimmedClues.allSatisfy { !$0.isEmpty } }
+    private var canSave: Bool {
+        photo != nil && studioState != .working && !trimmedName.isEmpty && trimmedClues.allSatisfy { !$0.isEmpty }
+    }
 
     var body: some View {
         NavigationStack {
@@ -46,6 +55,7 @@ struct ForeheadEditorView: View {
                             .padding(.top, 8)
                         zoomControls
                         photoButtons
+                        if photo != nil { studioToggle }
                         nameField
                         cluesCard
                         if existing != nil {
@@ -125,6 +135,7 @@ struct ForeheadEditorView: View {
 
     private var missingHint: String {
         if photo == nil { return "Add a photo" }
+        if studioState == .working { return "Removing background…" }
         if trimmedName.isEmpty { return "Add a name" }
         return "Add all 4 clues"
     }
@@ -187,6 +198,59 @@ struct ForeheadEditorView: View {
                 pill(title: "Take Photo", icon: "camera")
             }
             .buttonStyle(PressableStyle())
+        }
+    }
+
+    private var studioToggle: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "person.and.background.dotted")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(useStudio ? Theme.pink : .white.opacity(0.5))
+                .frame(width: 28)
+                .symbolEffect(.pulse, isActive: studioState == .working)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Studio background")
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                Text(studioStatus)
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(studioState == .failed && useStudio ? Theme.amber : .white.opacity(0.5))
+                    .contentTransition(.opacity)
+            }
+            Spacer(minLength: 8)
+            if studioState == .working {
+                ProgressView().tint(Theme.pink)
+            } else {
+                Toggle("Studio background", isOn: $useStudio)
+                    .labelsHidden()
+                    .tint(Theme.pink)
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 64)
+        .background(.white.opacity(0.06), in: .rect(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.12)))
+        .animation(.easeInOut(duration: 0.2), value: studioState)
+        .onChange(of: useStudio) { _, isOn in
+            Haptics.tap()
+            if isOn {
+                makeStudioPhoto()
+            } else {
+                studioTask?.cancel()
+                studioState = .idle
+                if let originalPhoto, photo !== originalPhoto {
+                    withAnimation(.easeInOut(duration: 0.3)) { photo = originalPhoto }
+                    photoChanged = true
+                }
+            }
+        }
+    }
+
+    private var studioStatus: String {
+        switch studioState {
+        case .working: return "Removing the background…"
+        case .failed: return useStudio ? "Couldn't find a person, keeping the original" : "Keeping the original background"
+        case .idle: return useStudio ? "Matches the built-in Foreheadz" : "Keeping the original background"
         }
     }
 
@@ -278,6 +342,9 @@ struct ForeheadEditorView: View {
         cropX = existing.cropX
         zoom = existing.zoom
         photo = CustomForeheadStore.shared.photo(for: existing)
+        originalPhoto = photo
+        // A saved photo may already have a studio background; replacing it is opt-in.
+        useStudio = false
     }
 
     private func loadPicked(_ item: PhotosPickerItem) async {
@@ -289,8 +356,13 @@ struct ForeheadEditorView: View {
     }
 
     private func applyNewPhoto(_ image: UIImage) {
+        let scaled = CustomForehead.downscaled(image)
+        studioTask?.cancel()
+        studioPhoto = nil
+        studioState = .idle
+        originalPhoto = scaled
         withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-            photo = CustomForehead.downscaled(image)
+            photo = scaled
             photoChanged = true
             cropOffset = 0.1
             cropX = 0.5
@@ -298,6 +370,30 @@ struct ForeheadEditorView: View {
             visible = 0.42
         }
         Haptics.tap()
+        if useStudio { makeStudioPhoto() }
+    }
+
+    /// Swaps in the studio-backdrop version, making it on the phone the first time.
+    private func makeStudioPhoto() {
+        guard let original = originalPhoto else { return }
+        if let studioPhoto {
+            withAnimation(.easeInOut(duration: 0.3)) { photo = studioPhoto }
+            photoChanged = true
+            return
+        }
+        studioTask?.cancel()
+        studioState = .working
+        studioTask = Task {
+            let result = await BackgroundReplacer.studioVersion(of: original)
+            guard !Task.isCancelled, originalPhoto === original else { return }
+            studioPhoto = result
+            studioState = result == nil ? .failed : .idle
+            if let result, useStudio {
+                withAnimation(.easeInOut(duration: 0.45)) { photo = result }
+                photoChanged = true
+                Haptics.tap()
+            }
+        }
     }
 
     private func save() {

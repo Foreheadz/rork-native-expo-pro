@@ -78,5 +78,6 @@ dependencies {
     implementation(libs.koin.androidx.compose)
     implementation(libs.revenuecat.purchases)
     implementation(libs.play.services.ads)
+    implementation(libs.mlkit.segmentation.selfie)
     debugImplementation(libs.androidx.ui.tooling)
 }

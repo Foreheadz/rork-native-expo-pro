@@ -27,6 +27,10 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import com.rork.foreheadz.services.BackgroundReplacer
+import kotlinx.coroutines.Job
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.draw.blur
@@ -106,6 +110,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 private enum class CropMode { Mask, Pan, Pinch }
+private enum class StudioState { Idle, Working, Failed }
 
 /** Add or edit one of the player's own Foreheadz: photo, forehead crop, name and four clues. */
 @Composable
@@ -124,13 +129,23 @@ fun ForeheadEditorScreen(existing: CustomForehead?, onClose: () -> Unit) {
     var showDelete by remember { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    // The photo as picked; studioPhoto is the same photo on the built-in Foreheadz backdrop.
+    var originalPhoto by remember { mutableStateOf<Bitmap?>(null) }
+    var studioPhoto by remember { mutableStateOf<Bitmap?>(null) }
+    // A saved photo may already have a studio background, so replacing it is opt-in when editing.
+    var useStudio by remember { mutableStateOf(existing == null) }
+    var studioState by remember { mutableStateOf(StudioState.Idle) }
+    var studioJob by remember { mutableStateOf<Job?>(null) }
 
     // Load an existing face's photo once.
     remember(existing?.id) {
         if (existing != null && photo == null) {
             scope.launch {
                 val loaded = CustomForeheadStore.photo(existing.id, 720)
-                if (loaded != null) photo = loaded
+                if (loaded != null) {
+                    photo = loaded
+                    originalPhoto = loaded
+                }
             }
         }
         existing?.id
@@ -138,21 +153,68 @@ fun ForeheadEditorScreen(existing: CustomForehead?, onClose: () -> Unit) {
 
     val trimmedName = name.trim()
     val trimmedClues = clues.map { it.trim() }
-    val canSave = photo != null && trimmedName.isNotEmpty() && trimmedClues.all { it.isNotEmpty() }
+    val canSave = photo != null && studioState != StudioState.Working &&
+        trimmedName.isNotEmpty() && trimmedClues.all { it.isNotEmpty() }
     val missing = when {
         photo == null -> "Add a photo"
+        studioState == StudioState.Working -> "Removing background…"
         trimmedName.isEmpty() -> "Add a name"
         else -> "Add all 4 clues"
     }
 
+    /** Swaps in the studio-backdrop version, making it on the phone the first time. */
+    fun makeStudioPhoto() {
+        val original = originalPhoto ?: return
+        studioPhoto?.let {
+            photo = it
+            photoChanged = true
+            return
+        }
+        studioJob?.cancel()
+        studioState = StudioState.Working
+        studioJob = scope.launch {
+            val result = BackgroundReplacer.studioVersion(original)
+            if (originalPhoto !== original) return@launch
+            studioPhoto = result
+            studioState = if (result == null) StudioState.Failed else StudioState.Idle
+            if (result != null && useStudio) {
+                photo = result
+                photoChanged = true
+                Haptics.tap()
+            }
+        }
+    }
+
+    fun setUseStudio(on: Boolean) {
+        useStudio = on
+        Haptics.tap()
+        if (on) {
+            makeStudioPhoto()
+        } else {
+            studioJob?.cancel()
+            studioState = StudioState.Idle
+            val original = originalPhoto
+            if (original != null && photo !== original) {
+                photo = original
+                photoChanged = true
+            }
+        }
+    }
+
     fun applyNewBitmap(bitmap: Bitmap) {
-        photo = CustomForehead.downscale(bitmap)
+        val scaled = CustomForehead.downscale(bitmap)
+        studioJob?.cancel()
+        studioPhoto = null
+        studioState = StudioState.Idle
+        originalPhoto = scaled
+        photo = scaled
         photoChanged = true
         cropOffset = 0.1f
         cropX = 0.5f
         zoom = 1f
         visible = 0.42f
         Haptics.tap()
+        if (useStudio) makeStudioPhoto()
     }
 
     fun newCameraFile(): Uri {
@@ -247,6 +309,15 @@ fun ForeheadEditorScreen(existing: CustomForehead?, onClose: () -> Unit) {
                     pendingCameraUri = uri
                     takePicture.launch(uri)
                 }
+            }
+
+            if (photo != null) {
+                StudioToggle(
+                    on = useStudio,
+                    state = studioState,
+                    onChange = ::setUseStudio,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
             }
 
             GlowField(
@@ -412,6 +483,51 @@ private suspend fun decodeUri(context: android.content.Context, uri: Uri): Bitma
             }
         }.getOrNull()
     }
+
+@Composable
+private fun StudioToggle(on: Boolean, state: StudioState, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(16.dp)
+    val status = when (state) {
+        StudioState.Working -> "Removing the background…"
+        StudioState.Failed -> if (on) "Couldn't find a person, keeping the original" else "Keeping the original background"
+        StudioState.Idle -> if (on) "Matches the built-in Foreheadz" else "Keeping the original background"
+    }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .background(Color.White.copy(alpha = 0.06f), shape)
+            .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Filled.Person,
+            null,
+            tint = if (on) Palette.Pink else Color.White.copy(alpha = 0.5f),
+            modifier = Modifier.size(24.dp),
+        )
+        Spacer(Modifier.size(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Studio background", style = rounded(16f, FontWeight.Bold), color = Color.White)
+            Text(
+                status,
+                style = rounded(12f, FontWeight.Medium),
+                color = if (state == StudioState.Failed && on) Palette.Amber else Color.White.copy(alpha = 0.5f),
+                maxLines = 1,
+            )
+        }
+        if (state == StudioState.Working) {
+            CircularProgressIndicator(color = Palette.Pink, strokeWidth = 3.dp, modifier = Modifier.size(24.dp))
+        } else {
+            Switch(
+                checked = on,
+                onCheckedChange = onChange,
+                colors = SwitchDefaults.colors(checkedTrackColor = Palette.Pink, checkedThumbColor = Color.White),
+            )
+        }
+    }
+}
 
 @Composable
 private fun PillButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
