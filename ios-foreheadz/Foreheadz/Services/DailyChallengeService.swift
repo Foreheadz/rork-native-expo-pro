@@ -134,11 +134,13 @@ nonisolated enum DailyFacePicker {
         }
 
         let others = roster.filter { $0.name != celebrity.name }
-        let sameBoth = others.filter { $0.gender == celebrity.gender && $0.category == celebrity.category }
-        let sameGender = others.filter { $0.gender == celebrity.gender && $0.category != celebrity.category }
-        let rest = others.filter { $0.gender != celebrity.gender }
-        var wrong = (sameBoth + sameGender + rest).map(\.name)
-        wrong.shuffleSeeded(with: &rng)
+        // Shuffle within each tier so the same-gender answers stay first.
+        var wrong: [String] = []
+        for tier in Celebrity.wrongAnswerTiers(for: celebrity, from: others) {
+            var names = tier.map(\.name)
+            names.shuffleSeeded(with: &rng)
+            wrong += names
+        }
         var options = [celebrity.name] + wrong.prefix(3)
         options.shuffleSeeded(with: &rng)
 

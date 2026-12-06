@@ -318,11 +318,13 @@ object DailyFacePicker {
         }
 
         val others = roster.filter { it.name != celebrity.name }
-        val sameBoth = others.filter { it.gender == celebrity.gender && it.category == celebrity.category }
-        val sameGender = others.filter { it.gender == celebrity.gender && it.category != celebrity.category }
-        val rest = others.filter { it.gender != celebrity.gender }
-        val wrong = (sameBoth + sameGender + rest).map { it.name }.toMutableList()
-        wrong.shuffleSeeded(rng)
+        // Shuffle within each tier so the same-gender answers stay first.
+        val wrong = mutableListOf<String>()
+        for (tier in AnswerGender.wrongAnswerTiers(celebrity, others)) {
+            val names = tier.map { it.name }.toMutableList()
+            names.shuffleSeeded(rng)
+            wrong += names
+        }
         val options = (listOf(celebrity.name) + wrong.take(3)).toMutableList()
         options.shuffleSeeded(rng)
 

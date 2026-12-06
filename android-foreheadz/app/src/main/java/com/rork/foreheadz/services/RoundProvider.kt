@@ -110,13 +110,10 @@ object RoundProvider {
         return (listOf(target.name) + wrong).shuffled()
     }
 
-    /** Wrong options prefer same gender + category, then same gender, then anyone. */
+    /** Wrong options: same gender (cartoons split by girl/boy) + category first, then same gender, then anyone. */
     private fun options(target: Celebrity): List<String> {
         val others = pool.filter { it.name != target.name }
-        val sameBoth = others.filter { it.gender == target.gender && it.category == target.category }.shuffled()
-        val sameGender = others.filter { it.gender == target.gender && it.category != target.category }.shuffled()
-        val rest = others.filter { it.gender != target.gender }.shuffled()
-        val wrong = (sameBoth + sameGender + rest).take(3).map { it.name }
+        val wrong = AnswerGender.wrongAnswerTiers(target, others).flatMap { it.shuffled() }.take(3).map { it.name }
         return (listOf(target.name) + wrong).shuffled()
     }
 }

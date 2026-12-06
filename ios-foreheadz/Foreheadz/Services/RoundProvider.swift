@@ -93,13 +93,11 @@ final class RoundProvider {
         return ([target.name] + wrong).shuffled()
     }
 
-    /// Wrong options prefer same gender + category, then same gender, then anyone.
+    /// Wrong options: same gender (cartoons split by girl/boy) + category first, then same gender, then anyone.
     private func options(for target: Celebrity) -> [String] {
         let others = pool.filter { $0.name != target.name }
-        let sameBoth = others.filter { $0.gender == target.gender && $0.category == target.category }.shuffled()
-        let sameGender = others.filter { $0.gender == target.gender && $0.category != target.category }.shuffled()
-        let rest = others.filter { $0.gender != target.gender }.shuffled()
-        let wrong = (sameBoth + sameGender + rest).prefix(3).map(\.name)
+        let tiers = Celebrity.wrongAnswerTiers(for: target, from: others)
+        let wrong = tiers.flatMap { $0.shuffled() }.prefix(3).map(\.name)
         return ([target.name] + wrong).shuffled()
     }
 }
