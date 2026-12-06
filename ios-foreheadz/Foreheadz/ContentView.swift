@@ -6,6 +6,7 @@ struct ContentView: View {
     @State private var store = ScoreStore()
     @State private var daily = DailyChallengeService.shared
     @State private var launch = DailyLaunch.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         UITabBarItem.appearance().badgeColor = UIColor(Theme.amber)
@@ -53,6 +54,11 @@ struct ContentView: View {
         .onAppear { ExternalDisplayMonitor.shared.refresh() }
         .task { await AdsService.shared.initialize() }
         .task { await openDailyIfRequested() }
+        .task { await WorldBoardService.shared.flush() }
+        .onChange(of: scenePhase) { _, phase in
+            // Sends Daily scores saved while offline.
+            if phase == .active { Task { await WorldBoardService.shared.flush() } }
+        }
         .onChange(of: launch.requestCount) { _, _ in
             Task { await openDailyIfRequested() }
         }

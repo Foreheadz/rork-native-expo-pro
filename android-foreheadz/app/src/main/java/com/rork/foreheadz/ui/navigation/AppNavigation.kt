@@ -170,8 +170,12 @@ fun AppNavigation() {
                 composable(Routes.LEADERBOARD) { LeaderboardScreen() }
                 composable(Routes.MY_FOREHEADZ) { MyForeheadzScreen(onBack = { nav.back() }) }
                 composable(Routes.STORE) { StoreScreen() }
-                composable(Routes.DAILY_GAME) { DailyGameScreen(onHome = { nav.toDailyTab() }) }
-                composable(Routes.DAILY_RESULT) { DailyResultScreen(onHome = { nav.toDailyTab() }) }
+                composable(Routes.DAILY_GAME) {
+                    DailyGameScreen(onHome = { nav.toDailyTab() }, onBoard = { nav.switchTab(Routes.LEADERBOARD) })
+                }
+                composable(Routes.DAILY_RESULT) {
+                    DailyResultScreen(onHome = { nav.toDailyTab() }, onBoard = { nav.switchTab(Routes.LEADERBOARD) })
+                }
                 composable(
                     "solo/{mode}/{name}",
                     arguments = listOf(

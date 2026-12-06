@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { boardOp, boardSchema } from "./board";
 
 /** Celebrity row as stored in SQLite. */
 type Row = {
@@ -182,6 +183,8 @@ export class Catalog extends DurableObject {
     } catch {
       // Column already exists.
     }
+    // Worldwide Daily board tables (separate from the roster).
+    boardSchema(this.ctx.storage.sql);
   }
 
   // ---- One-time repack (Oct 2026): seven 25-forehead packs ------------------
@@ -495,6 +498,10 @@ export class Catalog extends DurableObject {
     const now = Date.now();
     if (op.startsWith("lab")) {
       const res = this.labOp(op, body);
+      if (res) return res;
+    }
+    if (op.startsWith("board")) {
+      const res = boardOp(this.ctx.storage.sql, op, body);
       if (res) return res;
     }
 

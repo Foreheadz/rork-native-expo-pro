@@ -15,6 +15,7 @@ import com.rork.foreheadz.services.ScoreStore
 import com.rork.foreheadz.services.SoundEngine
 import com.rork.foreheadz.services.StoreService
 import com.rork.foreheadz.services.TvDisplayMonitor
+import com.rork.foreheadz.services.WorldBoardService
 
 class ForeheadzApp : Application() {
     override fun onCreate() {
@@ -29,6 +30,7 @@ class ForeheadzApp : Application() {
         StoreService.start(this)
         AdsService.initialize(this)
         TvDisplayMonitor.init(this)
+        WorldBoardService.init(this)
         DailyChallengeService.init(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(

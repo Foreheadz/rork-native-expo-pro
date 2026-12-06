@@ -262,6 +262,8 @@ final class DailyChallengeService {
 
     private func append(_ result: DailyResult) {
         history.append(result)
+        // Every finished Daily (a quit counts as a miss) goes to the worldwide board.
+        WorldBoardService.shared.enqueue(result)
         if history.count > 60 { history.removeFirst(history.count - 60) }
         if let data = try? JSONEncoder().encode(history) { defaults.set(data, forKey: "daily.history") }
     }

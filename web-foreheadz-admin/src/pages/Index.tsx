@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Crown, FlaskConical, Inbox, Library, LogOut, Sparkles } from "lucide-react";
+import { Crown, FlaskConical, Inbox, Library, LogOut, Sparkles, Trophy } from "lucide-react";
 
 import { AddTab } from "@/components/admin/AddTab";
+import { BoardTab } from "@/components/admin/BoardTab";
 import { CelebListTab } from "@/components/admin/CelebListTab";
 import { HintPoolBackfill } from "@/components/admin/HintPoolBackfill";
 import { LabTab } from "@/components/admin/LabTab";
@@ -12,7 +13,7 @@ import { useAdmin } from "@/hooks/useAdmin";
 import { GeneratorProvider, useGenerator } from "@/hooks/useGenerator";
 import { cn } from "@/lib/utils";
 
-type Tab = "add" | "packs" | "pending" | "library" | "lab";
+type Tab = "add" | "packs" | "pending" | "library" | "lab" | "board";
 
 function Studio() {
   const { api, logout } = useAdmin();
@@ -34,6 +35,7 @@ function Studio() {
     { id: "pending", label: "Pending", icon: Inbox, badge: pending > 0 ? pending : null, pulse: false },
     { id: "library", label: "Library", icon: Library, badge: approved > 0 ? approved : null, pulse: false },
     { id: "lab", label: "Test Lab", icon: FlaskConical, badge: null, pulse: false },
+    { id: "board", label: "Daily board", icon: Trophy, badge: null, pulse: false },
   ];
 
   return (
@@ -99,6 +101,7 @@ function Studio() {
           </div>
         )}
         {tab === "lab" && <LabTab />}
+        {tab === "board" && <BoardTab />}
       </main>
     </div>
   );

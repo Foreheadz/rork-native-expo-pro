@@ -249,6 +249,9 @@ struct DailyResultView: View {
 
     private var shareText: String {
         if result.correct {
+            if let standing = WorldBoardService.shared.standings[result.number], let rank = standing.rank, standing.total > 1 {
+                return "Foreheadz Daily #\(result.number) — got it in \(String(format: "%.1f", result.seconds))s, #\(rank) of \(standing.total) worldwide 🌍🧠 Can you beat that?"
+            }
             return "Foreheadz Daily #\(result.number) — got it in \(String(format: "%.1f", result.seconds))s 🧠 Can you beat that?"
         }
         return "Foreheadz Daily #\(result.number) — missed it! Can you name today's forehead? 🧠"
@@ -285,6 +288,8 @@ struct DailyResultView: View {
                         .foregroundStyle(.white.opacity(0.55))
                 }
 
+                WorldStandingCard(daily: result.number)
+
                 TimelineView(.everyMinute) { _ in
                     Text("Next forehead in \(DailySchedule.countdownText())")
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
@@ -309,6 +314,17 @@ struct DailyResultView: View {
                     .frame(maxWidth: 150)
                 }
                 .padding(.top, 6)
+
+                Button {
+                    Haptics.tap()
+                    router.popToRoot()
+                    router.tab = .leaderboard
+                } label: {
+                    Label("See worldwide board", systemImage: "globe.americas.fill")
+                        .font(.system(size: 15, weight: .heavy, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.85))
+                }
+                .buttonStyle(PressableStyle())
                 .padding(.bottom, 16)
             }
             .padding(.horizontal, 24)

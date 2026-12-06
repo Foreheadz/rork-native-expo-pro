@@ -11,6 +11,7 @@ import com.rork.foreheadz.services.ActivityHolder
 import com.rork.foreheadz.services.DailyLaunch
 import com.rork.foreheadz.services.OrientationController
 import com.rork.foreheadz.services.TvDisplayMonitor
+import com.rork.foreheadz.services.WorldBoardService
 import com.rork.foreheadz.ui.navigation.AppNavigation
 import com.rork.foreheadz.ui.theme.AppTheme
 
@@ -56,6 +57,8 @@ class MainActivity : ComponentActivity() {
         TvDisplayMonitor.refresh()
         TvDisplayMonitor.applyKeepAwake(this)
         OrientationController.reapply()
+        // Send any Daily scores saved while offline.
+        WorldBoardService.flushAsync()
     }
 
     override fun onDestroy() {

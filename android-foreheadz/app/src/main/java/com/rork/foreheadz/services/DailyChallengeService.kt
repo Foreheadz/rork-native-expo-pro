@@ -116,7 +116,7 @@ object DailyChallengeService {
         val pending = readPending()
         if (pending != null) {
             if (history.none { it.dayKey == pending.dayKey }) {
-                history = history + DailyResult(
+                val miss = DailyResult(
                     dayKey = pending.dayKey,
                     number = pending.number,
                     celebrityId = pending.celebrityId,
@@ -126,7 +126,9 @@ object DailyChallengeService {
                     seconds = 0.0,
                     dateMillis = System.currentTimeMillis(),
                 )
+                history = history + miss
                 saveHistory(history)
+                WorldBoardService.enqueue(miss)
             }
             prefs?.edit()?.remove(KEY_PENDING)?.apply()
         }
@@ -171,18 +173,18 @@ object DailyChallengeService {
     fun record(puzzle: DailyPuzzle, correct: Boolean, points: Int, seconds: Double) {
         val history = currentHistory()
         if (history.none { it.dayKey == puzzle.dayKey }) {
-            saveHistory(
-                history + DailyResult(
-                    dayKey = puzzle.dayKey,
-                    number = puzzle.number,
-                    celebrityId = puzzle.celebrity.id,
-                    celebrityName = puzzle.celebrity.name,
-                    correct = correct,
-                    points = points,
-                    seconds = seconds,
-                    dateMillis = System.currentTimeMillis(),
-                ),
+            val result = DailyResult(
+                dayKey = puzzle.dayKey,
+                number = puzzle.number,
+                celebrityId = puzzle.celebrity.id,
+                celebrityName = puzzle.celebrity.name,
+                correct = correct,
+                points = points,
+                seconds = seconds,
+                dateMillis = System.currentTimeMillis(),
             )
+            saveHistory(history + result)
+            WorldBoardService.enqueue(result)
         }
         prefs?.edit()?.remove(KEY_PENDING)?.apply()
         refresh()

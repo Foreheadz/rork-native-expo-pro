@@ -22,6 +22,13 @@ function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 }
 
+function noStore(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
 function catalogRequest(path: string, init: RequestInit): Request {
   const req = new Request(`https://internal${path}`, init);
   req.headers.set("X-Rork-DO-Class", "Catalog");
@@ -216,6 +223,17 @@ async function handleAdmin(request: Request, env: Env, path: string, url: URL): 
     if (lab) return lab;
   }
 
+  // Worldwide Daily board moderation.
+  if (path === "/admin/board" && request.method === "GET") {
+    const r = await op(env, { op: "boardAdminList", daily: url.searchParams.get("daily") });
+    return json(r.data, r.status);
+  }
+  if (path === "/admin/board/hide" && request.method === "POST") {
+    const body = (await request.json()) as Record<string, unknown>;
+    const r = await op(env, { op: "boardAdminHide", device: body.device, daily: body.daily ?? null, hidden: body.hidden === true });
+    return json(r.data, r.status);
+  }
+
   if (path === "/admin/counts" && request.method === "GET") {
     const r = await op<{ counts: Record<string, number> }>(env, { op: "counts" });
     return json(r.data);
@@ -352,6 +370,36 @@ export default {
         const headers = new Headers(res.headers);
         for (const [k, v] of Object.entries(CORS)) headers.set(k, v);
         return new Response(res.body, { status: res.status, headers });
+      }
+
+      // Worldwide Daily board (anonymous device ids, no sign-in).
+      if (path === "/board/submit" && request.method === "POST") {
+        const body = (await request.json()) as Record<string, unknown>;
+        const country = (request as Request & { cf?: { country?: string } }).cf?.country ?? request.headers.get("CF-IPCountry");
+        const r = await op(env, {
+          op: "boardSubmit",
+          device: body.device,
+          daily: body.daily,
+          name: body.name,
+          correct: body.correct,
+          points: body.points,
+          seconds: body.seconds,
+          country,
+        });
+        return noStore(r.data, r.status);
+      }
+      if (path === "/board/daily" && request.method === "GET") {
+        const r = await op(env, { op: "boardDaily", daily: url.searchParams.get("daily"), device: url.searchParams.get("device") });
+        return noStore(r.data, r.status);
+      }
+      if (path === "/board/name" && request.method === "POST") {
+        const body = (await request.json()) as Record<string, unknown>;
+        const r = await op(env, { op: "boardRename", device: body.device, name: body.name });
+        return noStore(r.data, r.status);
+      }
+      if (path === "/board/streaks" && request.method === "GET") {
+        const r = await op(env, { op: "boardStreaks", device: url.searchParams.get("device") });
+        return noStore(r.data, r.status);
       }
 
       if (path.startsWith("/admin/")) return await handleAdmin(request, env, path, url);

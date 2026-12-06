@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -67,6 +68,9 @@ import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.OrientationController
 import com.rork.foreheadz.services.PortraitService
 import com.rork.foreheadz.services.ScoreStore
+import com.rork.foreheadz.services.WorldBoardService
+import com.rork.foreheadz.ui.components.WorldStandingCard
+import com.rork.foreheadz.ui.components.pressable
 import com.rork.foreheadz.ui.components.AnswerFlashView
 import com.rork.foreheadz.ui.components.AnswerGrid
 import com.rork.foreheadz.ui.components.ArcadeButton
@@ -97,7 +101,7 @@ import java.util.Locale
 
 /** The Daily Challenge round: same playfield as Single Player, one face, 8 seconds. */
 @Composable
-fun DailyGameScreen(onHome: () -> Unit) {
+fun DailyGameScreen(onHome: () -> Unit, onBoard: () -> Unit = onHome) {
     val vm: DailyGameViewModel = viewModel { DailyGameViewModel() }
     val s by vm.state.collectAsStateWithLifecycle()
     var confirmQuit by remember { mutableStateOf(false) }
@@ -148,6 +152,7 @@ fun DailyGameScreen(onHome: () -> Unit) {
                             portrait = s.round?.portrait,
                             look = puzzle.look,
                             onHome = onHome,
+                            onBoard = onBoard,
                         )
                     }
                 }
@@ -189,7 +194,7 @@ fun DailyGameScreen(onHome: () -> Unit) {
 
 /** Route entry: shows today's stored result (from the Daily button or the noon reminder). */
 @Composable
-fun DailyResultScreen(onHome: () -> Unit) {
+fun DailyResultScreen(onHome: () -> Unit, onBoard: () -> Unit = onHome) {
     val daily by DailyChallengeService.state.collectAsStateWithLifecycle()
     val result = daily.todayResult
     var portrait by remember { mutableStateOf<Portrait?>(null) }
@@ -210,7 +215,7 @@ fun DailyResultScreen(onHome: () -> Unit) {
                 CircleIconButton(onClick = onHome, back = true)
             }
             if (result != null) {
-                DailyResultContent(result = result, portrait = portrait, look = look, onHome = onHome)
+                DailyResultContent(result = result, portrait = portrait, look = look, onHome = onHome, onBoard = onBoard)
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
@@ -360,8 +365,10 @@ private fun DailyHeader(vm: DailyGameViewModel, s: DailyUiState, onQuit: () -> U
 
 /** Daily result: verdict, the face still hidden with its name, points, Share and the next-noon countdown. */
 @Composable
-private fun DailyResultContent(result: DailyResult, portrait: Portrait?, look: ForeheadLook, onHome: () -> Unit) {
+private fun DailyResultContent(result: DailyResult, portrait: Portrait?, look: ForeheadLook, onHome: () -> Unit, onBoard: () -> Unit) {
     val context = LocalContext.current
+    val standings by WorldBoardService.standings.collectAsStateWithLifecycle()
+    val standing = standings[result.number]
     var countdown by remember { mutableStateOf(DailyChallengeService.countdownText()) }
     LaunchedEffect(Unit) {
         if (!result.correct) Haptics.warning()
@@ -371,7 +378,10 @@ private fun DailyResultContent(result: DailyResult, portrait: Portrait?, look: F
         }
     }
 
-    val shareText = if (result.correct) {
+    val rank = standing?.rank
+    val shareText = if (result.correct && rank != null && standing.total > 1) {
+        "Foreheadz Daily #${result.number} — got it in ${String.format(Locale.US, "%.1f", result.seconds)}s, #$rank of ${standing.total} worldwide 🌍🧠 Can you beat that?"
+    } else if (result.correct) {
         "Foreheadz Daily #${result.number} — got it in ${String.format(Locale.US, "%.1f", result.seconds)}s 🧠 Can you beat that?"
     } else {
         "Foreheadz Daily #${result.number} — missed it! Can you name today's forehead? 🧠"
@@ -429,6 +439,8 @@ private fun DailyResultContent(result: DailyResult, portrait: Portrait?, look: F
                 )
             }
 
+            WorldStandingCard(daily = result.number)
+
             Text(
                 "Next forehead in $countdown",
                 style = rounded(13f, FontWeight.ExtraBold, 1f),
@@ -461,6 +473,17 @@ private fun DailyResultContent(result: DailyResult, portrait: Portrait?, look: F
                     icon = Icons.Filled.Home,
                     modifier = Modifier.weight(1f),
                 )
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .pressable { Haptics.tap(); onBoard() }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Icon(Icons.Filled.Public, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
+                Text("See worldwide board", style = rounded(15f, FontWeight.ExtraBold), color = Color.White.copy(alpha = 0.85f))
             }
         }
         }
