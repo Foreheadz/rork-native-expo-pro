@@ -146,6 +146,20 @@ final class StoreService {
         guard !isPurchasing else { return }
         isPurchasing = true
         errorMessage = nil
+        let productID = package.storeProduct.productIdentifier
+        // Apple skips the buy sheet for a non-consumable the Apple Account already
+        // owns and silently re-delivers it — say so instead of looking like a restore.
+        if await Self.appleAccountOwns(productID) {
+            do {
+                apply(try await Purchases.shared.syncPurchases())
+                Haptics.success()
+                errorMessage = "Already on your Apple Account — unlocked."
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+            isPurchasing = false
+            return
+        }
         do {
             let result = try await Purchases.shared.purchase(package: package)
             if !result.userCancelled {
@@ -160,6 +174,18 @@ final class StoreService {
             errorMessage = error.localizedDescription
         }
         isPurchasing = false
+    }
+
+    /// True when StoreKit has a current, verified, unrevoked entitlement for the product.
+    private static func appleAccountOwns(_ productID: String) async -> Bool {
+        for await result in Transaction.currentEntitlements {
+            if case .verified(let transaction) = result,
+               transaction.productID == productID,
+               transaction.revocationDate == nil {
+                return true
+            }
+        }
+        return false
     }
 
     func restore() async {
