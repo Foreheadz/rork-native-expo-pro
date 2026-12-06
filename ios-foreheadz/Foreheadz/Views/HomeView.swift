@@ -245,7 +245,14 @@ struct HomeView: View {
             router.push(.myForeheadz)
         } label: {
             HStack(spacing: 8) {
-                Image(systemName: "person.crop.square.badge.camera")
+                // Mini Foreheadz logo, sized to match the symbol it replaced.
+                Image("Logo")
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: 20, height: 20)
+                    .clipShape(.rect(cornerRadius: 5, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Theme.pink.opacity(0.6), lineWidth: 1))
+                    .accessibilityHidden(true)
                 Text(compact ? "Mine" : "My Foreheadz")
                 if customs.items.count > 0 {
                     Text("\(customs.items.count)")
