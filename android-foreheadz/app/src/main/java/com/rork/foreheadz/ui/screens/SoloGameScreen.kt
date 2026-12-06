@@ -68,6 +68,7 @@ import com.rork.foreheadz.ui.components.AnswerFlashView
 import com.rork.foreheadz.ui.components.AnswerGrid
 import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.BigScreenEffect
+import com.rork.foreheadz.ui.components.CircleIconButton
 import com.rork.foreheadz.ui.components.MirrorTip
 import com.rork.foreheadz.ui.components.WideMetrics
 import com.rork.foreheadz.ui.components.isWideLayout
@@ -128,10 +129,10 @@ fun SoloGameScreen(mode: GameMode, playerName: String, onHome: () -> Unit, onHea
             } else {
                 Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
                     if (isWide) {
-                        WidePlayfield(vm, s, modifier = Modifier.shake(shakeTick, urgent))
+                        WidePlayfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, urgent))
                     } else {
                         FitScreen(Modifier.fillMaxSize(), minScale = 0.6f, topAligned = true) {
-                            Playfield(vm, s, modifier = Modifier.shake(shakeTick, urgent))
+                            Playfield(vm, s, onQuit = { confirmQuit = true }, modifier = Modifier.shake(shakeTick, urgent))
                         }
                     }
                 }
@@ -180,7 +181,7 @@ fun SoloGameScreen(mode: GameMode, playerName: String, onHome: () -> Unit, onHea
 }
 
 @Composable
-private fun Playfield(vm: SoloGameViewModel, s: SoloUiState, modifier: Modifier = Modifier) {
+private fun Playfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit, modifier: Modifier = Modifier) {
     val mode = vm.mode
     Column(
         modifier
@@ -191,7 +192,7 @@ private fun Playfield(vm: SoloGameViewModel, s: SoloUiState, modifier: Modifier 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Header(vm, s)
+        Header(vm, s, onQuit)
 
         AnimatedContent(
             targetState = s.round,
@@ -233,7 +234,7 @@ private fun Playfield(vm: SoloGameViewModel, s: SoloUiState, modifier: Modifier 
 
 /** Landscape / TV layout: picture on the left, hints and answers on the right. */
 @Composable
-private fun WidePlayfield(vm: SoloGameViewModel, s: SoloUiState, modifier: Modifier = Modifier) {
+private fun WidePlayfield(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit, modifier: Modifier = Modifier) {
     val mode = vm.mode
     Column(
         modifier
@@ -244,7 +245,7 @@ private fun WidePlayfield(vm: SoloGameViewModel, s: SoloUiState, modifier: Modif
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Header(vm, s)
+        Header(vm, s, onQuit)
 
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val metrics = WideMetrics(maxWidth, maxHeight)
@@ -290,10 +291,12 @@ private fun WidePlayfield(vm: SoloGameViewModel, s: SoloUiState, modifier: Modif
 }
 
 @Composable
-private fun Header(vm: SoloGameViewModel, s: SoloUiState) {
+private fun Header(vm: SoloGameViewModel, s: SoloUiState, onQuit: () -> Unit) {
     val mode = vm.mode
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            CircleIconButton(onClick = onQuit)
+            Spacer(Modifier.size(6.dp))
             if (mode == GameMode.BeatTheClock) {
                 val low = s.timeLeft <= 10
                 val color = if (low) hex(0xF87171) else Color.White

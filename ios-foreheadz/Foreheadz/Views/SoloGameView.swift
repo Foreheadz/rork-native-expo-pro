@@ -8,6 +8,7 @@ struct SoloGameView: View {
     @State private var isWide: Bool = false
     @State private var isBigScreenLocked: Bool = OrientationController.isLandscapeLocked
     @State private var tvMonitor = ExternalDisplayMonitor.shared
+    @State private var confirmQuit: Bool = false
 
     init(mode: GameMode, playerName: String) {
         _viewModel = State(initialValue: SoloGameViewModel(mode: mode, playerName: playerName))
@@ -75,6 +76,22 @@ struct SoloGameView: View {
                 withAnimation(.linear(duration: 0.4)) { shake += 1 }
             }
         }
+        .confirmationDialog("Quit this game?", isPresented: $confirmQuit, titleVisibility: .visible) {
+            Button("Quit", role: .destructive) { viewModel.stop(); router.popToRoot() }
+            Button("Keep Playing", role: .cancel) {}
+        }
+    }
+
+    private var closeButton: some View {
+        Button { confirmQuit = true } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(.white.opacity(0.7))
+                .frame(width: 36, height: 36)
+                .background(.white.opacity(0.08), in: .circle)
+        }
+        .frame(minWidth: 44, minHeight: 44)
+        .accessibilityLabel("Quit game")
     }
 
     private var playfield: some View {
@@ -170,7 +187,8 @@ struct SoloGameView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Group {
+            HStack(spacing: 6) {
+                closeButton
                 if viewModel.mode == .beatTheClock {
                     HStack(spacing: 4) {
                         Image(systemName: "stopwatch.fill")
