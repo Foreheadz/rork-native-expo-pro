@@ -559,9 +559,13 @@ private struct GameCardEditor: View {
             if isLoading {
                 ProgressView().tint(Theme.pink).controlSize(.large)
             } else {
-                Image(systemName: "person.crop.square.badge.camera")
-                    .font(.system(size: 54))
-                    .foregroundStyle(Theme.pink.opacity(0.7))
+                Image("Logo")
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: 60, height: 60)
+                    .clipShape(.rect(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.pink.opacity(0.6), lineWidth: 1.5))
+                    .accessibilityHidden(true)
                 Text("Choose or take a photo")
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundStyle(.white.opacity(0.7))

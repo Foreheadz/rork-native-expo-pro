@@ -92,10 +92,14 @@ struct MyForeheadzView: View {
 
     private var emptyState: some View {
         VStack(spacing: 12) {
-            Image(systemName: "person.crop.square.badge.camera")
-                .font(.system(size: 50))
-                .foregroundStyle(Theme.pink.opacity(0.7))
+            Image("Logo")
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .frame(width: 56, height: 56)
+                .clipShape(.rect(cornerRadius: 13, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Theme.pink.opacity(0.6), lineWidth: 1.5))
                 .shadow(color: Theme.pink.opacity(0.5), radius: 14)
+                .accessibilityHidden(true)
             Text("Put your people in the game")
                 .font(.system(size: 19, weight: .heavy, design: .rounded))
                 .foregroundStyle(.white)

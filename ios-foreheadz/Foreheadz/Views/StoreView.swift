@@ -75,11 +75,13 @@ struct StoreView: View {
         let unlocked = store.unlockedCount
         let total = store.rosterCount
         return HStack(spacing: 12) {
-            Image(systemName: "person.2.fill")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(Theme.emerald)
+            Image("Logo")
+                .resizable()
+                .aspectRatio(contentMode: .fill)
                 .frame(width: 44, height: 44)
-                .background(Theme.emerald.opacity(0.15), in: .rect(cornerRadius: 12))
+                .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.emerald.opacity(0.5), lineWidth: 1))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(unlocked) of \(total) foreheads unlocked")
                     .font(Theme.display(16))
