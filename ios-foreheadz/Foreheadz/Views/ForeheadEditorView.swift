@@ -37,7 +37,8 @@ struct ForeheadEditorView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                GameBackground()
+                LinearGradient(colors: [Theme.indigoNight, Theme.night], startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         GameCardEditor(photo: photo, visible: $visible, offsetY: $cropOffset, offsetX: $cropX,
