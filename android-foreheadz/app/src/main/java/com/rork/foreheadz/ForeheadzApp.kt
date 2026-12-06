@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.os.Build
 import com.rork.foreheadz.services.AdsService
 import com.rork.foreheadz.services.CelebrityCatalog
+import com.rork.foreheadz.services.CustomForeheadStore
 import com.rork.foreheadz.services.DailyChallengeService
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.PortraitService
@@ -23,6 +24,7 @@ class ForeheadzApp : Application() {
         RotationStore.init(this)
         CelebrityCatalog.init(this)
         PortraitService.init(this)
+        CustomForeheadStore.init(this)
         SoundEngine.init(this)
         StoreService.start(this)
         AdsService.initialize(this)

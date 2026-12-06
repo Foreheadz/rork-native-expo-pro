@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 /**
  * Picks celebrities (no-repeat via [RotationStore]), builds answer options and keeps a small
@@ -16,6 +17,19 @@ object RoundProvider {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val queue = ArrayDeque<Round>()
     private var fillJob: Job? = null
+    /** Custom faces already dealt in this game (capped at [CustomForeheadStore.MAX_PER_GAME]). */
+    private val customsDealt = mutableSetOf<String>()
+    /** Chance that a round becomes one of the player's own faces while the cap allows it. */
+    private const val CUSTOM_CHANCE = 0.3
+
+    /** The player's own faces, when the mix-in toggle is on. */
+    private val customPool: List<Celebrity> get() = CustomForeheadStore.playable
+
+    /** The toggle changed or faces were edited: drop queued custom rounds and the per-game count. */
+    fun refreshCustoms() {
+        queue.removeAll { it.celebrity.isCustom }
+        customsDealt.clear()
+    }
 
     /** Playable roster: everything the catalog knows, minus celebrities in unowned packs. */
     private val pool: List<Celebrity>
@@ -25,8 +39,12 @@ object RoundProvider {
             return all.filter { StoreService.isUnlocked(it, owned) }.ifEmpty { all }
         }
 
-    /** Starts a new game. Cross-session no-repeat memory lives in [RotationStore]. */
+    /** Starts a new game. Cross-session no-repeat memory lives in [RotationStore].
+     *  Custom rounds left over from an earlier game are dropped so the per-game cap and the
+     *  toggle always apply to this game. */
     fun beginSession() {
+        queue.removeAll { it.celebrity.isCustom }
+        customsDealt.clear()
         prefetch()
     }
 
@@ -56,6 +74,17 @@ object RoundProvider {
 
     /** Retries a couple of times so a single broken image never shows an empty card. */
     private suspend fun makeRound(): Round? {
+        if (customsDealt.size < CustomForeheadStore.MAX_PER_GAME && Random.nextDouble() < CUSTOM_CHANCE) {
+            val chosen = customPool.filter { it.id !in customsDealt }.randomOrNull()
+            if (chosen != null) {
+                val portrait = PortraitService.portrait(chosen)
+                if (portrait != null) {
+                    customsDealt.add(chosen.id)
+                    val look = RotationStore.nextLook(chosen)
+                    return Round(chosen, look, chosen.hints, customOptions(chosen), portrait)
+                }
+            }
+        }
         var celebrity = RotationStore.pickCelebrity(pool) ?: return null
         var portrait = PortraitService.portrait(celebrity)
         var attempts = 0
@@ -67,6 +96,18 @@ object RoundProvider {
         val look = RotationStore.nextLook(celebrity)
         val hints = RotationStore.hintSlice(celebrity) ?: celebrity.hints
         return Round(celebrity, look, hints, options(celebrity), portrait)
+    }
+
+    /** Wrong options for a custom face: the player's other faces first, then celebrities. */
+    private fun customOptions(target: Celebrity): List<String> {
+        val wrong = mutableListOf<String>()
+        for (name in customPool.map { it.name }.shuffled() + pool.map { it.name }.shuffled()) {
+            val clash = name.equals(target.name, ignoreCase = true) ||
+                wrong.any { it.equals(name, ignoreCase = true) }
+            if (!clash) wrong.add(name)
+            if (wrong.size == 3) break
+        }
+        return (listOf(target.name) + wrong).shuffled()
     }
 
     /** Wrong options prefer same gender + category, then same gender, then anyone. */

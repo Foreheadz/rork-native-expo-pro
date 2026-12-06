@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Leaderboard
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.SportsKabaddi
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rork.foreheadz.services.CelebrityCatalog
+import com.rork.foreheadz.services.CustomForeheadStore
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.RoundProvider
 import com.rork.foreheadz.services.ScoreStore
@@ -102,12 +104,14 @@ fun HomeScreen(
     onSolo: () -> Unit,
     onTeam: () -> Unit,
     onLeaderboard: () -> Unit,
+    onMyForeheadz: () -> Unit,
     onStore: () -> Unit,
     onDaily: () -> Unit,
 ) {
     val highScore by ScoreStore.highScore.collectAsStateWithLifecycle()
     val roster by CelebrityCatalog.celebrities.collectAsStateWithLifecycle()
     val store by StoreService.state.collectAsStateWithLifecycle()
+    val customs by CustomForeheadStore.items.collectAsStateWithLifecycle()
     val unlocked = remember(roster, store.ownedPacks) { roster.count { StoreService.isUnlocked(it, store.ownedPacks) } }
     var showPromo by remember { mutableStateOf(false) }
     val prefs = LocalContext.current.getSharedPreferences("foreheadz", Context.MODE_PRIVATE)
@@ -147,7 +151,9 @@ fun HomeScreen(
                     onSolo = onSolo,
                     onTeam = onTeam,
                     onLeaderboard = onLeaderboard,
+                    onMyForeheadz = onMyForeheadz,
                     onStore = onStore,
+                    customCount = customs.size,
                     onDaily = onDaily,
                 )
                 return@BoxWithConstraints
@@ -223,6 +229,13 @@ fun HomeScreen(
                             icon = Icons.Filled.PlayArrow,
                             height = m.buttonHeight,
                         )
+                        SecondaryButton(
+                            text = if (customs.isNotEmpty()) "My Foreheadz (${customs.size})" else "My Foreheadz",
+                            icon = Icons.Filled.PhotoCamera,
+                            tint = Palette.Pink,
+                            height = 50.dp,
+                            scale = 0.9f,
+                        ) { Haptics.tap(); onMyForeheadz() }
                     }
 
                     Text(
@@ -299,8 +312,10 @@ private fun WideHome(
     onSolo: () -> Unit,
     onTeam: () -> Unit,
     onLeaderboard: () -> Unit,
+    onMyForeheadz: () -> Unit,
     onStore: () -> Unit,
     onDaily: () -> Unit,
+    customCount: Int,
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
@@ -400,6 +415,14 @@ private fun WideHome(
                             modifier = Modifier.weight(1f),
                         ) { Haptics.tap(); onLeaderboard() }
                         SecondaryButton(
+                            text = if (customCount > 0) "Mine ($customCount)" else "Mine",
+                            icon = Icons.Filled.PhotoCamera,
+                            tint = Palette.Pink,
+                            height = m.secondaryHeight,
+                            scale = 0.85f,
+                            modifier = Modifier.weight(1f),
+                        ) { Haptics.tap(); onMyForeheadz() }
+                        SecondaryButton(
                             text = "Store",
                             icon = Icons.Filled.ShoppingCart,
                             tint = Palette.Amber,
@@ -446,15 +469,15 @@ private fun SecondaryButton(
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(16.dp)
-    val isAmber = tint == Palette.Amber
-    val content = if (isAmber) Palette.Amber else Color.White.copy(alpha = 0.75f)
+    val neutral = tint == Color.White
+    val content = if (neutral) Color.White.copy(alpha = 0.75f) else tint
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
             .pressable(onClick = onClick)
-            .background(if (isAmber) Palette.Amber.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.06f), shape)
-            .border(1.dp, if (isAmber) Palette.Amber.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.12f), shape),
+            .background(if (neutral) Color.White.copy(alpha = 0.06f) else tint.copy(alpha = 0.1f), shape)
+            .border(1.dp, if (neutral) Color.White.copy(alpha = 0.12f) else tint.copy(alpha = 0.3f), shape),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {

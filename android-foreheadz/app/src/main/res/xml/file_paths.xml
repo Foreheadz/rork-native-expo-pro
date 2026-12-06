@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Temporary photos taken with the camera before they are copied into storage. -->
+    <cache-path name="camera" path="camera/" />
+</paths>

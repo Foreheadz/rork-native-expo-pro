@@ -10,6 +10,7 @@ import android.util.Log
 import android.util.LruCache
 import androidx.compose.ui.graphics.asImageBitmap
 import com.rork.foreheadz.model.Celebrity
+import com.rork.foreheadz.model.CustomForehead
 import com.rork.foreheadz.model.Portrait
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -42,10 +43,14 @@ object PortraitService {
         inFlight[key]?.let { return it.await() }
         val visible = (1 - celebrity.maskHeight / 100).coerceIn(0.15, 0.8)
         val task = scope.async(Dispatchers.IO) {
-            // Bundled images match version 1; a regenerated image (v >= 2) must come from the server.
-            val bitmap = (if (celebrity.imageVersion <= 1) loadBundled(celebrity.id) else null)
-                ?: loadDisk(celebrity)
-                ?: download(celebrity)
+            val bitmap = if (celebrity.isCustom) {
+                loadCustom(celebrity.id, celebrity.cropOffset)
+            } else {
+                // Bundled images match version 1; a regenerated image (v >= 2) must come from the server.
+                (if (celebrity.imageVersion <= 1) loadBundled(celebrity.id) else null)
+                    ?: loadDisk(celebrity)
+                    ?: download(celebrity)
+            }
             bitmap?.let {
                 it.prepareToDraw()
                 Portrait(it.asImageBitmap(), visible, blurCompat(it)?.asImageBitmap())
@@ -56,6 +61,18 @@ object PortraitService {
         result?.let { cache.put(key, it) }
         return result
     }
+
+    /** Drops a cached portrait (a custom face that was edited or deleted). */
+    fun forget(id: String) {
+        cache.remove(id)
+    }
+
+    /** A player-made forehead: the photo file on the phone, cropped to the saved square. */
+    private fun loadCustom(id: String, offset: Double): Bitmap? = runCatching {
+        val file = CustomForeheadStore.photoFile(id.removePrefix("custom-"))
+        if (!file.exists()) return@runCatching null
+        BitmapFactory.decodeFile(file.absolutePath)?.let { CustomForehead.renderSquare(it, offset, SIDE) }
+    }.getOrNull()
 
     private fun loadBundled(id: String): Bitmap? = runCatching {
         appContext?.assets?.open("foreheads/$id.jpg")?.use { BitmapFactory.decodeStream(it) }

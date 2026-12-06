@@ -51,6 +51,7 @@ import com.rork.foreheadz.ui.screens.DailyResultScreen
 import com.rork.foreheadz.ui.screens.DailyScreen
 import com.rork.foreheadz.ui.screens.HomeScreen
 import com.rork.foreheadz.ui.screens.LeaderboardScreen
+import com.rork.foreheadz.ui.screens.MyForeheadzScreen
 import com.rork.foreheadz.ui.screens.SoloGameScreen
 import com.rork.foreheadz.ui.screens.SoloSetupScreen
 import com.rork.foreheadz.ui.screens.StoreScreen
@@ -69,6 +70,7 @@ object Routes {
     const val STORE = "store"
     const val DAILY_GAME = "dailyGame"
     const val DAILY_RESULT = "dailyResult"
+    const val MY_FOREHEADZ = "myForeheadz"
 
     /** Bottom tabs; every other route opens full-screen without the bar. */
     val tabs = setOf(HOME, DAILY, STORE, LEADERBOARD)
@@ -149,6 +151,7 @@ fun AppNavigation() {
                         onSolo = { nav.go(Routes.SOLO_SETUP) },
                         onTeam = { nav.go(Routes.TEAM_SETUP) },
                         onLeaderboard = { nav.go(Routes.LEADERBOARD) },
+                        onMyForeheadz = { nav.go(Routes.MY_FOREHEADZ) },
                         onStore = { nav.go(Routes.STORE) },
                         onDaily = { nav.go(if (DailyChallengeService.state.value.hasPlayedToday) Routes.DAILY_RESULT else Routes.DAILY_GAME) },
                     )
@@ -165,6 +168,7 @@ fun AppNavigation() {
                     TeamSetupScreen(onBack = { nav.back() }, onPlay = { t1, t2, rounds -> nav.go(Routes.team(t1, t2, rounds)) })
                 }
                 composable(Routes.LEADERBOARD) { LeaderboardScreen() }
+                composable(Routes.MY_FOREHEADZ) { MyForeheadzScreen(onBack = { nav.back() }) }
                 composable(Routes.STORE) { StoreScreen() }
                 composable(Routes.DAILY_GAME) { DailyGameScreen(onHome = { nav.toDailyTab() }) }
                 composable(Routes.DAILY_RESULT) { DailyResultScreen(onHome = { nav.toDailyTab() }) }

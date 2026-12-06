@@ -22,6 +22,10 @@ data class Celebrity(
     val imageVersion: Int,
     /** Purchasable pack id from the admin feed. Null = free content or bundled copy. */
     val pack: String?,
+    /** True for a player-made forehead from My Foreheadz (photo stored on the phone). */
+    val isCustom: Boolean = false,
+    /** Vertical position (0 top … 1 bottom) of the square crop window inside a custom photo. */
+    val cropOffset: Double = 0.05,
 )
 
 /** Raw feed row. Every field is optional so a partially filled row never breaks decoding. */

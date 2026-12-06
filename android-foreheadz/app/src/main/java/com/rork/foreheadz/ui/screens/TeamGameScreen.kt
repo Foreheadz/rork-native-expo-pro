@@ -329,6 +329,7 @@ private fun WidePlayfield(vm: TeamGameViewModel, s: TeamUiState, onQuit: () -> U
                         portrait = round?.portrait,
                         look = round?.look ?: ForeheadLook.Original,
                         isLoading = round == null || (s.isAdvancing && s.flash == null),
+                        isCustom = round?.celebrity?.isCustom == true,
                         modifier = Modifier.size(metrics.cardSide).padding(bottom = 14.dp),
                     )
                 }
@@ -377,6 +378,7 @@ private fun Playfield(vm: TeamGameViewModel, s: TeamUiState, onQuit: () -> Unit,
                 portrait = round?.portrait,
                 look = round?.look ?: ForeheadLook.Original,
                 isLoading = round == null || (s.isAdvancing && s.flash == null),
+                isCustom = round?.celebrity?.isCustom == true,
                 modifier = Modifier.widthIn(max = 270.dp).fillMaxWidth(0.72f).padding(top = 4.dp, bottom = 18.dp),
             )
         }

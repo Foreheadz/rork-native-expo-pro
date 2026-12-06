@@ -33,6 +33,17 @@
             </intent-filter>
         </activity>
 
+        <!-- Shares the temporary camera photo with the system camera app. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- Noon Daily Challenge reminder (re-arms itself after every fire) -->
         <receiver
             android:name=".services.DailyReminderReceiver"
