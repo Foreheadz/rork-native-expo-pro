@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		XX001A9A474630DFA5AA2EXX /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = XX0C2F3BF62279B6A8D3C7XX /* GoogleUserMessagingPlatform */; };
 		XX58A87C46960997EAFEF8XX /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = XX5EB48DBE87E012384FECXX /* GoogleMobileAds */; };
 		XXD63457E41125E77BACFDXX /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = XX8F6E1A701EA04CDCEA3DXX /* RevenueCat */; };
 /* End PBXBuildFile section */
@@ -59,6 +60,7 @@
 			files = (
 				XX58A87C46960997EAFEF8XX /* GoogleMobileAds in Frameworks */,
 				XXD63457E41125E77BACFDXX /* RevenueCat in Frameworks */,
+				XX001A9A474630DFA5AA2EXX /* GoogleUserMessagingPlatform in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -121,6 +123,7 @@
 			packageProductDependencies = (
 				XX5EB48DBE87E012384FECXX /* GoogleMobileAds */,
 				XX8F6E1A701EA04CDCEA3DXX /* RevenueCat */,
+				XX0C2F3BF62279B6A8D3C7XX /* GoogleUserMessagingPlatform */,
 			);
 			productName = Foreheadz;
 			productReference = 105FC57A2E9EAD3100EA8BCF /* Foreheadz.app */;
@@ -216,6 +219,7 @@
 			packageReferences = (
 				XX8F321EBFA973C6F11275XX /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 				XX56D7F10BAEE1D3529BF9XX /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
+				XXED238044A53FF97CDB7CXX /* XCRemoteSwiftPackageReference "google-user-messaging-platform-ios" */,
 			);
 		};
 /* End PBXProject section */
@@ -617,9 +621,22 @@
 				minimumVersion = 13.0.0;
 			};
 		};
+		XXED238044A53FF97CDB7CXX /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 3.1.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		XX0C2F3BF62279B6A8D3C7XX /* GoogleUserMessagingPlatform */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = XXED238044A53FF97CDB7CXX /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */;
+			productName = GoogleUserMessagingPlatform;
+		};
 		XX5EB48DBE87E012384FECXX /* GoogleMobileAds */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = XX8F321EBFA973C6F11275XX /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;

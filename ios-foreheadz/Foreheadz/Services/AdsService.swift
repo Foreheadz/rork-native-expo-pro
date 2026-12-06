@@ -1,13 +1,12 @@
 import AdSupport
 import AppTrackingTransparency
 import GoogleMobileAds
+import UserMessagingPlatform
 
-/// Ad unit IDs. Google's official **test** IDs are wired up so the app shows
-/// demo ads until you create your own AdMob units — replace these (and the app
-/// ID `GADApplicationIdentifier` in Foreheadz-Info.plist) before release.
+/// Ad unit IDs. Live AdMob units (iOS app `~9260727168`).
 nonisolated enum AdConfig {
-    static let interstitialUnitID = "ca-app-pub-3940256099942544/4411468910"
-    static let rewardedUnitID = "ca-app-pub-3940256099942544/1712485313"
+    static let interstitialUnitID = "ca-app-pub-4958212357774413/1923821606"
+    static let rewardedUnitID = "ca-app-pub-4958212357774413/1705484706"
 
     /// Show an interstitial after every N completed games (and at most once per cooldown).
     static let interstitialEveryGames = 2
@@ -42,12 +41,23 @@ final class AdsService: NSObject, FullScreenContentDelegate {
         refreshDailyCount()
     }
 
-    /// Requests tracking permission (first launch only), starts the SDK and preloads ads.
+    /// Requests GDPR consent where required, then tracking permission, starts the
+    /// SDK and preloads ads. Ads only serve if the consent state allows them.
     func initialize() async {
         guard !isReady else { return }
         // The SDK crashes at start-up without the app ID; disable ads instead.
         guard Bundle.main.object(forInfoDictionaryKey: "GADApplicationIdentifier") != nil else {
             print("AdMob: GADApplicationIdentifier missing from Info.plist; ads disabled")
+            return
+        }
+        // UMP: gather GDPR consent (EU/UK) before any ad request.
+        let consent = ConsentInformation.shared
+        _ = try? await consent.requestConsentInfoUpdate(with: RequestParameters())
+        if let root = Self.rootViewController() {
+            _ = try? await ConsentForm.loadAndPresentIfRequired(from: root)
+        }
+        guard consent.canRequestAds else {
+            print("AdMob: consent state disallows ad requests; ads disabled")
             return
         }
         if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
