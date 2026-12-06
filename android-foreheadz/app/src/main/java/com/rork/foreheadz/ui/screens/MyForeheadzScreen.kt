@@ -206,7 +206,7 @@ private fun EmptyState() {
     }
 }
 
-/** One face in the grid: its forehead crop with the name over the fade. */
+/** One face in the grid: a thumbnail of the saved photo with the name over a soft fade. */
 @Composable
 private fun ForeheadTile(
     item: CustomForehead,
@@ -216,12 +216,9 @@ private fun ForeheadTile(
 ) {
     val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = item.updatedAt) {
         value = withContext(Dispatchers.IO) {
-            CustomForeheadStore.photo(item.id, 360)
-                ?.let { CustomForehead.renderSquare(it, item.cropOffset, 360, item.cropX, item.zoom) }
-                ?.asImageBitmap()
+            CustomForeheadStore.photo(item.id, 480)?.asImageBitmap()
         }
     }
-    val visible = item.visibleFraction.toFloat()
     Box(
         modifier
             .aspectRatio(1f)
@@ -238,11 +235,11 @@ private fun ForeheadTile(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
-            // Everything below the line is what the game hides.
+            // Keeps the name readable over any photo.
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(fadeBrush(visible)),
+                    .background(nameFade),
             )
         } else {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -262,10 +259,9 @@ private fun ForeheadTile(
     }
 }
 
-/** Vertical fade matching the in-game mask: clear above the line, dark below. */
-internal fun fadeBrush(visible: Float) = androidx.compose.ui.graphics.Brush.verticalGradient(
+/** Darkens the bottom of a tile so the name stays legible. */
+private val nameFade = androidx.compose.ui.graphics.Brush.verticalGradient(
     0f to Color.Transparent,
-    ((visible - 0.08f).coerceAtLeast(0f)) to Color.Transparent,
-    visible to Color(0xFF0F0A1E).copy(alpha = 0.88f),
-    1f to Color(0xFF0F0A1E).copy(alpha = 0.88f),
+    0.6f to Color.Transparent,
+    1f to Color(0xFF0F0A1E).copy(alpha = 0.85f),
 )

@@ -115,7 +115,7 @@ private struct EditorTarget: Identifiable {
     let item: CustomForehead?
 }
 
-/// One face in the grid: its forehead crop with the name over the fade.
+/// One face in the grid: a thumbnail of the saved photo with the name over a soft fade.
 private struct CustomForeheadTile: View {
     let item: CustomForehead
     let border: Color
@@ -129,12 +129,12 @@ private struct CustomForeheadTile: View {
                         Image(uiImage: image)
                             .resizable()
                             .aspectRatio(contentMode: .fill)
-                            .mask(alignment: .top) {
+                            .allowsHitTesting(false)
+                            .overlay {
                                 LinearGradient(
                                     stops: [
-                                        .init(color: .black, location: 0),
-                                        .init(color: .black, location: max(0, item.visibleFraction - 0.08)),
-                                        .init(color: .black.opacity(0.15), location: item.visibleFraction),
+                                        .init(color: .clear, location: 0.6),
+                                        .init(color: Color(hex: 0x0F0A1E).opacity(0.85), location: 1),
                                     ],
                                     startPoint: .top, endPoint: .bottom
                                 )
@@ -161,7 +161,9 @@ private struct CustomForeheadTile: View {
         .task(id: item.updatedAt) {
             let store = CustomForeheadStore.shared
             guard let photo = store.photo(for: item) else { return }
-            image = CustomForehead.renderSquare(photo, offset: item.cropOffset, x: item.cropX, zoom: item.zoom, side: 360)
+            let width: CGFloat = 480
+            let height = width * photo.size.height / max(photo.size.width, 1)
+            image = await photo.byPreparingThumbnail(ofSize: CGSize(width: width, height: height)) ?? photo
         }
     }
 }
