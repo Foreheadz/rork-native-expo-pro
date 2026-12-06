@@ -150,9 +150,6 @@ struct HomeView: View {
 
     private func wideHero(_ m: WideHomeMetrics) -> some View {
         VStack(spacing: 0) {
-            FloatingLogo(size: m.logoSize)
-                .frame(height: m.logoSize * 1.35)
-
             Text("FOREHEADZ")
                 .font(Theme.display(m.titleSize))
                 .tracking(m.titleSize * 0.08)
@@ -160,7 +157,11 @@ struct HomeView: View {
                 .shadow(color: Color(hex: 0xC084FA).opacity(0.9), radius: 26)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-                .padding(.top, m.gap * 0.4)
+                .padding(.bottom, m.gap * 0.4)
+
+            // The logo keeps floating up and down inside this fixed-height slot.
+            FloatingLogo(size: m.logoSize)
+                .frame(height: m.logoSize * 1.35)
 
             Text("★ GUESS THE FOREHEAD ★")
                 .font(.system(size: m.taglineSize, weight: .black, design: .rounded))
@@ -296,9 +297,6 @@ struct HomeView: View {
 
     private func hero(_ metrics: HomeMetrics) -> some View {
         VStack(spacing: 0) {
-            FloatingLogo(size: metrics.logoSize)
-                .frame(height: metrics.logoSize * 1.45)
-
             Text("FOREHEADZ")
                 .font(Theme.display(metrics.titleSize))
                 .tracking(metrics.titleSize * 0.08)
@@ -306,7 +304,11 @@ struct HomeView: View {
                 .shadow(color: Color(hex: 0xC084FA).opacity(0.9), radius: 26)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
-                .padding(.top, metrics.sectionGap * 0.35)
+                .padding(.bottom, metrics.sectionGap * 0.35)
+
+            // The logo keeps floating up and down inside this fixed-height slot.
+            FloatingLogo(size: metrics.logoSize)
+                .frame(height: metrics.logoSize * 1.45)
 
             Text("★ GUESS THE FOREHEAD ★")
                 .font(.system(size: 13 * metrics.scale, weight: .black, design: .rounded))
