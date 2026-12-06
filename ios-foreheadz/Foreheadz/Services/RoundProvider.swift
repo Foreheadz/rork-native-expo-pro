@@ -79,15 +79,27 @@ final class RoundProvider {
         return chosen
     }
 
-    /// Wrong options for a custom face: the player's other faces first, then celebrities.
+    /// Wrong options for a custom face: same-gender faces first, then anyone.
     private func customOptions(for target: Celebrity) -> [String] {
-        let others = customPool.filter { $0.id != target.id }.map(\.name).shuffled()
-        let celebrities = pool.map(\.name).shuffled()
+        let customOthers = customPool.filter { $0.id != target.id }
+        let celebrityOthers = pool
+        var tiers: [[Celebrity]] = [[], [], customOthers + celebrityOthers]
+        if let sex = target.gender {
+            tiers[0] = customOthers.filter { $0.gender == sex }
+                + celebrityOthers.filter { AnswerGender.sex(of: $0.answerGroup) == sex }
+            tiers[2] = customOthers.filter { $0.gender != sex }
+                + celebrityOthers.filter { AnswerGender.sex(of: $0.answerGroup) != sex }
+        }
         var wrong: [String] = []
-        for name in others + celebrities {
-            let clash = name.caseInsensitiveCompare(target.name) == .orderedSame
-                || wrong.contains { $0.caseInsensitiveCompare(name) == .orderedSame }
-            if !clash { wrong.append(name) }
+        for tier in tiers {
+            for name in tier.map(\.name).shuffled() {
+                let clash = name.caseInsensitiveCompare(target.name) == .orderedSame
+                    || wrong.contains { $0.caseInsensitiveCompare(name) == .orderedSame }
+                if !clash {
+                    wrong.append(name)
+                    if wrong.count == 3 { break }
+                }
+            }
             if wrong.count == 3 { break }
         }
         return ([target.name] + wrong).shuffled()

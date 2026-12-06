@@ -40,6 +40,9 @@ object AnswerGender {
     /** "male" or "female" across humans and cartoons, used when a group runs short. */
     private fun sex(group: String?): String? = group?.let { if (it.endsWith("female")) "female" else "male" }
 
+    /** "male" or "female" for a face, across humans and cartoons; null when the face has no gender. */
+    fun sexOf(celebrity: Celebrity): String? = sex(group(celebrity))
+
     private fun key(name: String): String = name.trim().trimStart('*', ' ').lowercase()
 
     /** Wrong answers ordered: same group + category, same group, same sex, then anyone. */

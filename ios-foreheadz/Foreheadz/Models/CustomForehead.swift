@@ -14,13 +14,15 @@ nonisolated struct CustomForehead: Codable, Identifiable, Hashable, Sendable {
     var cropX: Double = 0.5
     /// How far the photo is zoomed in past "cover the square" (1 … 3).
     var zoom: Double = 1
+    /// "male" or "female" — keeps wrong answers same-gender. Nil = older save, treated as unset.
+    var gender: String?
     var updatedAt: Date
 
     static let visibleRange: ClosedRange<Double> = 0.2...0.75
     static let zoomRange: ClosedRange<Double> = 1...3
 
     init(id: String, name: String, clues: [String], visibleFraction: Double, cropOffset: Double,
-         cropX: Double = 0.5, zoom: Double = 1, updatedAt: Date) {
+         cropX: Double = 0.5, zoom: Double = 1, gender: String? = nil, updatedAt: Date) {
         self.id = id
         self.name = name
         self.clues = clues
@@ -28,11 +30,12 @@ nonisolated struct CustomForehead: Codable, Identifiable, Hashable, Sendable {
         self.cropOffset = cropOffset
         self.cropX = cropX
         self.zoom = zoom
+        self.gender = gender
         self.updatedAt = updatedAt
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, clues, visibleFraction, cropOffset, cropX, zoom, updatedAt
+        case id, name, clues, visibleFraction, cropOffset, cropX, zoom, gender, updatedAt
     }
 
     /// Foreheadz saved before zoom existed open centered at 1×.
@@ -45,6 +48,7 @@ nonisolated struct CustomForehead: Codable, Identifiable, Hashable, Sendable {
         cropOffset = try c.decode(Double.self, forKey: .cropOffset)
         cropX = try c.decodeIfPresent(Double.self, forKey: .cropX) ?? 0.5
         zoom = try c.decodeIfPresent(Double.self, forKey: .zoom) ?? 1
+        gender = try c.decodeIfPresent(String.self, forKey: .gender)
         updatedAt = try c.decode(Date.self, forKey: .updatedAt)
     }
 
@@ -57,7 +61,7 @@ nonisolated struct CustomForehead: Codable, Identifiable, Hashable, Sendable {
             hints: clues,
             hintPool: [],
             category: "custom",
-            gender: nil,
+            gender: gender,
             difficulty: nil,
             maskHeight: (1 - visibleFraction) * 100,
             imageVersion: 0,

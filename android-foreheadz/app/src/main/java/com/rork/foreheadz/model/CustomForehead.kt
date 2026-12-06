@@ -24,6 +24,8 @@ data class CustomForehead(
     val cropX: Double = 0.5,
     /** How far the photo is zoomed in past "cover the square" (1 … 3). Old foreheadz open at 1×. */
     val zoom: Double = 1.0,
+    /** "male" or "female" — keeps wrong answers same-gender. Null = older save, treated as unset. */
+    val gender: String? = null,
 ) {
     /** The playable form used by the round picker and the forehead card. */
     fun toCelebrity(imagePath: String): Celebrity = Celebrity(
@@ -33,7 +35,7 @@ data class CustomForehead(
         hints = clues,
         hintPool = emptyList(),
         category = "custom",
-        gender = null,
+        gender = gender,
         difficulty = null,
         maskHeight = (1 - visibleFraction) * 100,
         imageVersion = 0,

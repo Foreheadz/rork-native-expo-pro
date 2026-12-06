@@ -98,13 +98,33 @@ object RoundProvider {
         return Round(celebrity, look, hints, options(celebrity), portrait)
     }
 
-    /** Wrong options for a custom face: the player's other faces first, then celebrities. */
+    /** Wrong options for a custom face: same-gender faces first, then anyone. */
     private fun customOptions(target: Celebrity): List<String> {
+        val customOthers = customPool.filter { it.id != target.id }
+        val sameGender = mutableListOf<Celebrity>()
+        val rest = mutableListOf<Celebrity>()
+        if (target.gender != null) {
+            for (other in customOthers) {
+                if (other.gender == target.gender) sameGender += other else rest += other
+            }
+            for (other in pool) {
+                val otherSex = AnswerGender.sexOf(other)
+                if (otherSex == target.gender) sameGender += other else rest += other
+            }
+        } else {
+            rest += customOthers
+            rest += pool
+        }
         val wrong = mutableListOf<String>()
-        for (name in customPool.map { it.name }.shuffled() + pool.map { it.name }.shuffled()) {
-            val clash = name.equals(target.name, ignoreCase = true) ||
-                wrong.any { it.equals(name, ignoreCase = true) }
-            if (!clash) wrong.add(name)
+        for (tier in listOf(sameGender, rest)) {
+            for (name in tier.map { it.name }.shuffled()) {
+                val clash = name.equals(target.name, ignoreCase = true) ||
+                    wrong.any { it.equals(name, ignoreCase = true) }
+                if (!clash) {
+                    wrong.add(name)
+                    if (wrong.size == 3) break
+                }
+            }
             if (wrong.size == 3) break
         }
         return (listOf(target.name) + wrong).shuffled()

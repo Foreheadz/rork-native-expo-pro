@@ -14,6 +14,7 @@ struct ForeheadEditorView: View {
     @State private var cropOffset: Double = 0.1
     @State private var cropX: Double = 0.5
     @State private var zoom: Double = 1
+    @State private var gender: String?
     @State private var pickerItem: PhotosPickerItem?
     @State private var showCamera: Bool = false
     @State private var confirmDelete: Bool = false
@@ -57,6 +58,7 @@ struct ForeheadEditorView: View {
                         photoButtons
                         if photo != nil { studioToggle }
                         nameField
+                        genderField
                         cluesCard
                         if existing != nil {
                             Button(role: .destructive) {
@@ -290,6 +292,34 @@ struct ForeheadEditorView: View {
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.12)))
     }
 
+    /// Boy / girl choice so the game's wrong answers match the face.
+    private var genderField: some View {
+        HStack(spacing: 14) {
+            Text("Is this a …")
+                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.5))
+            Spacer()
+            ForEach([("Boy", "male"), ("Girl", "female")], id: \.1) { label, value in
+                Button {
+                    gender = gender == value ? nil : value
+                    Haptics.tap()
+                } label: {
+                    Text(label)
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .foregroundStyle(gender == value ? Theme.night : .white.opacity(0.7))
+                        .padding(.horizontal, 18)
+                        .frame(height: 36)
+                        .background(gender == value ? Theme.pink : .white.opacity(0.06), in: .capsule)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 56)
+        .background(.white.opacity(0.06), in: .rect(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.12)))
+    }
+
     private var cluesCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("CLUES · HARDEST TO EASIEST")
@@ -341,6 +371,7 @@ struct ForeheadEditorView: View {
         cropOffset = existing.cropOffset
         cropX = existing.cropX
         zoom = existing.zoom
+        gender = existing.gender
         photo = CustomForeheadStore.shared.photo(for: existing)
         originalPhoto = photo
         // A saved photo may already have a studio background; replacing it is opt-in.
@@ -406,6 +437,7 @@ struct ForeheadEditorView: View {
             cropOffset: cropOffset,
             cropX: cropX,
             zoom: zoom,
+            gender: gender,
             updatedAt: Date()
         )
         let needsPhoto = existing == nil || photoChanged

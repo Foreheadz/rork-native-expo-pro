@@ -126,6 +126,7 @@ fun ForeheadEditorScreen(existing: CustomForehead?, onClose: () -> Unit) {
     var cropOffset by remember { mutableFloatStateOf((existing?.cropOffset ?: 0.1).toFloat()) }
     var cropX by remember { mutableFloatStateOf((existing?.cropX ?: 0.5).toFloat()) }
     var zoom by remember { mutableFloatStateOf((existing?.zoom ?: 1.0).toFloat()) }
+    var gender by remember { mutableStateOf(existing?.gender) }
     var showDelete by remember { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -331,6 +332,38 @@ fun ForeheadEditorScreen(existing: CustomForehead?, onClose: () -> Unit) {
                 modifier = Modifier.padding(top = 14.dp),
             )
 
+            // Boy / girl choice so the game's wrong answers match the face.
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+                    .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(16.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "Is this a …",
+                    style = rounded(14f, FontWeight.SemiBold),
+                    color = Color.White.copy(alpha = 0.5f),
+                )
+                Spacer(Modifier.weight(1f))
+                listOf("Boy" to "male", "Girl" to "female").forEach { (label, value) ->
+                    val selected = gender == value
+                    Text(
+                        label,
+                        style = rounded(15f, FontWeight.Bold),
+                        color = if (selected) Palette.Night else Color.White.copy(alpha = 0.7f),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (selected) Palette.Pink else Color.White.copy(alpha = 0.06f))
+                            .pressable(onClick = { gender = if (selected) null else value; Haptics.tap() })
+                            .padding(horizontal = 18.dp, vertical = 9.dp),
+                    )
+                    Spacer(Modifier.size(8.dp))
+                }
+            }
+
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -409,6 +442,7 @@ fun ForeheadEditorScreen(existing: CustomForehead?, onClose: () -> Unit) {
                         updatedAt = System.currentTimeMillis(),
                         cropX = cropX.toDouble(),
                         zoom = zoom.toDouble(),
+                        gender = gender,
                     )
                     val needsPhoto = existing == null || photoChanged
                     val ok = CustomForeheadStore.save(item, if (needsPhoto) photo else null)
