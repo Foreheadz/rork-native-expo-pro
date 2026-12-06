@@ -26,6 +26,10 @@ data class Celebrity(
     val isCustom: Boolean = false,
     /** Vertical position (0 top … 1 bottom) of the square crop window inside a custom photo. */
     val cropOffset: Double = 0.05,
+    /** Horizontal position (0 left … 1 right) of the crop window inside a custom photo. */
+    val cropX: Double = 0.5,
+    /** Zoom past "cover the square" for a custom photo (1 … 3). */
+    val cropZoom: Double = 1.0,
 )
 
 /** Raw feed row. Every field is optional so a partially filled row never breaks decoding. */

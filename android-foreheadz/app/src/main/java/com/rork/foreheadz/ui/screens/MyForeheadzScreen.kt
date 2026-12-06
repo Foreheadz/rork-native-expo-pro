@@ -217,7 +217,7 @@ private fun ForeheadTile(
     val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = item.updatedAt) {
         value = withContext(Dispatchers.IO) {
             CustomForeheadStore.photo(item.id, 360)
-                ?.let { CustomForehead.renderSquare(it, item.cropOffset, 360) }
+                ?.let { CustomForehead.renderSquare(it, item.cropOffset, 360, item.cropX, item.zoom) }
                 ?.asImageBitmap()
         }
     }

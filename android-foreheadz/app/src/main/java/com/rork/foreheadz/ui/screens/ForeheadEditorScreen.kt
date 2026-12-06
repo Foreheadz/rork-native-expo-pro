@@ -9,7 +9,39 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,7 +105,7 @@ import java.io.File
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
-private enum class CropMode { Mask, Pan }
+private enum class CropMode { Mask, Pan, Pinch }
 
 /** Add or edit one of the player's own Foreheadz: photo, forehead crop, name and four clues. */
 @Composable
@@ -87,6 +119,8 @@ fun ForeheadEditorScreen(existing: CustomForehead?, onClose: () -> Unit) {
     var clues by remember { mutableStateOf(List(4) { existing?.clues?.getOrNull(it) ?: "" }) }
     var visible by remember { mutableFloatStateOf((existing?.visibleFraction ?: 0.42).toFloat()) }
     var cropOffset by remember { mutableFloatStateOf((existing?.cropOffset ?: 0.1).toFloat()) }
+    var cropX by remember { mutableFloatStateOf((existing?.cropX ?: 0.5).toFloat()) }
+    var zoom by remember { mutableFloatStateOf((existing?.zoom ?: 1.0).toFloat()) }
     var showDelete by remember { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -115,6 +149,8 @@ fun ForeheadEditorScreen(existing: CustomForehead?, onClose: () -> Unit) {
         photo = CustomForehead.downscale(bitmap)
         photoChanged = true
         cropOffset = 0.1f
+        cropX = 0.5f
+        zoom = 1f
         visible = 0.42f
         Haptics.tap()
     }
@@ -170,13 +206,23 @@ fun ForeheadEditorScreen(existing: CustomForehead?, onClose: () -> Unit) {
                 Spacer(Modifier.size(44.dp))
             }
 
-            CropPreview(
+            GameCardEditor(
                 photo = photo,
                 visible = visible,
-                cropOffset = cropOffset,
+                offsetY = cropOffset,
+                offsetX = cropX,
+                zoom = zoom,
                 onVisibleChange = { visible = it },
-                onOffsetChange = { cropOffset = it },
-                modifier = Modifier.padding(top = 14.dp),
+                onOffsetChange = { x, y -> cropX = x; cropOffset = y },
+                onZoomChange = { zoom = it },
+                modifier = Modifier.padding(top = 18.dp),
+            )
+
+            ZoomControls(
+                zoom = zoom,
+                enabled = photo != null,
+                onZoomChange = { zoom = it },
+                modifier = Modifier.padding(top = 18.dp),
             )
 
             Row(
@@ -290,6 +336,8 @@ fun ForeheadEditorScreen(existing: CustomForehead?, onClose: () -> Unit) {
                         visibleFraction = visible.toDouble(),
                         cropOffset = cropOffset.toDouble(),
                         updatedAt = System.currentTimeMillis(),
+                        cropX = cropX.toDouble(),
+                        zoom = zoom.toDouble(),
                     )
                     val needsPhoto = existing == null || photoChanged
                     val ok = CustomForeheadStore.save(item, if (needsPhoto) photo else null)
@@ -383,125 +431,273 @@ private fun PillButton(text: String, icon: androidx.compose.ui.graphics.vector.I
     }
 }
 
-/** Square preview of the forehead card. Drag the photo up or down to frame it; drag the
- *  white line to choose how much of the face stays hidden. */
+private val cardContrast = ColorFilter.colorMatrix(
+    ColorMatrix(
+        floatArrayOf(
+            1.1f, 0f, 0f, 0f, -12.75f,
+            0f, 1.1f, 0f, 0f, -12.75f,
+            0f, 0f, 1.1f, 0f, -12.75f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    ),
+)
+
+/** Live preview drawn exactly like the in-game forehead card. Pinch to zoom, drag the photo to
+ *  frame it, drag the white line to choose how much of the face stays hidden. While framing, a
+ *  faint ghost of the hidden part shows so the face can be lined up; at rest it is the game look. */
 @Composable
-private fun CropPreview(
+private fun GameCardEditor(
     photo: Bitmap?,
     visible: Float,
-    cropOffset: Float,
+    offsetY: Float,
+    offsetX: Float,
+    zoom: Float,
     onVisibleChange: (Float) -> Unit,
-    onOffsetChange: (Float) -> Unit,
+    onOffsetChange: (x: Float, y: Float) -> Unit,
+    onZoomChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var mode by remember { mutableStateOf<CropMode?>(null) }
-    var startVisible by remember { mutableFloatStateOf(0f) }
-    var startOffset by remember { mutableFloatStateOf(0f) }
+    val currentVisible by rememberUpdatedState(visible)
+    val currentX by rememberUpdatedState(offsetX)
+    val currentY by rememberUpdatedState(offsetY)
+    val currentZoom by rememberUpdatedState(zoom)
+    val image = remember(photo) { photo?.asImageBitmap() }
+    val pulse by rememberInfiniteTransition(label = "editorCard").animateFloat(
+        0.6f, 1f, infiniteRepeatable(tween(1000), RepeatMode.Reverse), label = "labelPulse",
+    )
+    val ghost by animateFloatAsState(
+        if (mode == CropMode.Pan || mode == CropMode.Pinch) 0.28f else 0f, tween(200), label = "ghost",
+    )
+    val shape = RoundedCornerShape(30.dp)
 
-    val shape = RoundedCornerShape(24.dp)
-    Box(
-        modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
-            .shadow(10.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
-            .clip(shape)
-            .background(Color.White.copy(alpha = 0.05f))
-            .border(2.dp, Color.White.copy(alpha = 0.14f), shape)
-            .pointerInput(photo) {
-                detectDragGestures(
-                    onDragStart = { pos ->
+    Box(modifier.fillMaxWidth().padding(bottom = 14.dp).aspectRatio(1f), contentAlignment = Alignment.BottomCenter) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .blur(28.dp)
+                .graphicsLayer { alpha = 0.35f }
+                .background(Brush.linearGradient(listOf(Palette.Purple, Palette.Indigo)), shape),
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .shadow(20.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+                .clip(shape)
+                .background(Color.White.copy(alpha = 0.05f))
+                .border(2.dp, Color.White.copy(alpha = 0.12f), shape)
+                .pointerInput(photo) {
+                    val source = photo ?: return@pointerInput
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
                         val side = size.width.toFloat()
-                        mode = if (abs(pos.y - side * visible) < 40.dp.toPx()) CropMode.Mask else CropMode.Pan
-                        startVisible = visible
-                        startOffset = cropOffset
-                    },
-                    onDragEnd = { mode = null },
-                    onDragCancel = { mode = null },
-                ) { change, drag ->
-                    change.consume()
-                    val side = size.width.toFloat()
-                    when (mode) {
-                        CropMode.Mask -> onVisibleChange(
-                            (startVisible + drag.y / side).coerceIn(CustomForehead.VISIBLE_RANGE.start.toFloat(), CustomForehead.VISIBLE_RANGE.endInclusive.toFloat()),
-                        )
-                        CropMode.Pan -> {
-                            if (photo != null && photo.height > photo.width) {
-                                val overflow = side * (photo.height.toFloat() / photo.width) - side
-                                if (overflow > 1f) {
-                                    onOffsetChange((startOffset - drag.y / overflow).coerceIn(0f, 1f))
+                        var vis = currentVisible
+                        var x = currentX
+                        var y = currentY
+                        var z = currentZoom
+                        val nearLine = abs(down.position.y - side * vis) < 40.dp.toPx()
+                        var current: CropMode? = null
+                        do {
+                            val event = awaitPointerEvent()
+                            val pressed = event.changes.count { it.pressed }
+                            if (pressed >= 2) {
+                                current = CropMode.Pinch
+                                z = (z * event.calculateZoom()).coerceIn(
+                                    CustomForehead.ZOOM_RANGE.start.toFloat(),
+                                    CustomForehead.ZOOM_RANGE.endInclusive.toFloat(),
+                                )
+                                onZoomChange(z)
+                            } else if (pressed == 1 && current != CropMode.Pinch) {
+                                val pan = event.calculatePan()
+                                if (current == null && pan != Offset.Zero) {
+                                    current = if (nearLine) CropMode.Mask else CropMode.Pan
+                                }
+                                when (current) {
+                                    CropMode.Mask -> {
+                                        vis = (vis + pan.y / side).coerceIn(
+                                            CustomForehead.VISIBLE_RANGE.start.toFloat(),
+                                            CustomForehead.VISIBLE_RANGE.endInclusive.toFloat(),
+                                        )
+                                        onVisibleChange(vis)
+                                    }
+                                    CropMode.Pan -> {
+                                        val (w, h) = CustomForehead.coverSize(
+                                            source.width.toFloat(), source.height.toFloat(), side, z.toDouble(),
+                                        )
+                                        // Dragging the photo right reveals its left side, so the window moves left.
+                                        if (w - side > 1f) x = (x - pan.x / (w - side)).coerceIn(0f, 1f)
+                                        if (h - side > 1f) y = (y - pan.y / (h - side)).coerceIn(0f, 1f)
+                                        onOffsetChange(x, y)
+                                    }
+                                    else -> Unit
                                 }
                             }
-                        }
-                        null -> {}
+                            mode = current
+                            event.changes.forEach { if (it.positionChanged()) it.consume() }
+                        } while (event.changes.any { it.pressed })
+                        if (mode != null) Haptics.tap()
+                        mode = null
                     }
+                },
+        ) {
+            if (image == null) {
+                Column(
+                    Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(Icons.Filled.Person, null, tint = Palette.Pink.copy(alpha = 0.7f), modifier = Modifier.size(54.dp))
+                    Text(
+                        "Choose or take a photo",
+                        style = rounded(16f, FontWeight.Bold),
+                        color = Color.White.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                    Text(
+                        "Faces looking straight at the camera work best",
+                        style = rounded(13f, FontWeight.Medium),
+                        color = Color.White.copy(alpha = 0.4f),
+                    )
                 }
-            },
-    ) {
-        val image = photo
-        if (image == null) {
-            Column(
-                Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Icon(
-                    Icons.Filled.Person,
-                    null,
-                    tint = Palette.Pink.copy(alpha = 0.7f),
-                    modifier = Modifier.size(54.dp),
-                )
+            } else {
+                Canvas(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+                ) {
+                    val side = size.width
+                    val (w, h) = CustomForehead.coverSize(image.width.toFloat(), image.height.toFloat(), side, zoom.toDouble())
+                    val left = (side - w) * offsetX
+                    val top = (side - h) * offsetY
+                    val dstOffset = IntOffset(left.roundToInt(), top.roundToInt())
+                    val dstSize = IntSize(w.roundToInt(), h.roundToInt())
+                    if (ghost > 0f) {
+                        drawImage(image, dstOffset = dstOffset, dstSize = dstSize, alpha = ghost, colorFilter = cardContrast)
+                    }
+                    // The game look: the photo fading out at the hide line.
+                    drawIntoCanvas { canvas -> canvas.saveLayer(Rect(0f, 0f, side, side), Paint()) }
+                    drawImage(image, dstOffset = dstOffset, dstSize = dstSize, colorFilter = cardContrast)
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            0f to Color.Black,
+                            (visible - 0.08f).coerceAtLeast(0f) to Color.Black,
+                            visible to Color.Transparent,
+                        ),
+                        blendMode = BlendMode.DstIn,
+                    )
+                    drawIntoCanvas { canvas -> canvas.restore() }
+                }
                 Text(
-                    "Choose or take a photo",
-                    style = rounded(16f, FontWeight.Bold),
-                    color = Color.White.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(top = 10.dp),
+                    "?",
+                    style = display(64f),
+                    color = Color.White.copy(alpha = 0.08f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp).fillMaxWidth(),
                 )
-                Text(
-                    "Faces looking straight at the camera work best",
-                    style = rounded(13f, FontWeight.Medium),
-                    color = Color.White.copy(alpha = 0.4f),
-                )
+                MaskLine(visible = visible, dragging = mode == CropMode.Mask, modifier = Modifier.fillMaxSize())
             }
-        } else {
-            val portrait = image.height >= image.width
-            // Fraction of the square the photo overflows (0 for landscape: it fits the height).
-            val overflow = if (portrait) image.height.toFloat() / image.width - 1f else 0f
-            Image(
-                bitmap = image.asImageBitmap(),
-                contentDescription = "Forehead photo",
-                contentScale = if (portrait) ContentScale.FillWidth else ContentScale.FillHeight,
-                alignment = Alignment.TopCenter,
+        }
+        if (photo != null) {
+            Row(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        // Sliding the photo up mirrors the saved crop offset.
-                        translationY = -(overflow * size.width) * cropOffset
-                    },
+                    .align(Alignment.TopStart)
+                    .padding(12.dp)
+                    .shadow(8.dp, CircleShape, ambientColor = Palette.Amber, spotColor = Palette.Amber)
+                    .background(Palette.Amber, CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Star, contentDescription = null, tint = Palette.Night, modifier = Modifier.size(12.dp))
+                Spacer(Modifier.size(4.dp))
+                Text("MY FOREHEADZ", style = rounded(10f, FontWeight.ExtraBold, 1f), color = Palette.Night)
+            }
+        }
+        Text(
+            text = "WHO IS IT?",
+            color = Color.White,
+            style = rounded(12f, FontWeight.ExtraBold, 1.5f),
+            modifier = Modifier
+                .offset(y = 14.dp)
+                .graphicsLayer { alpha = pulse }
+                .shadow(10.dp, CircleShape, ambientColor = Palette.Purple, spotColor = Palette.Purple)
+                .background(Brush.horizontalGradient(listOf(Palette.Purple, Palette.Indigo)), CircleShape)
+                .padding(horizontal = 16.dp, vertical = 7.dp),
+        )
+    }
+}
+
+/** −/+ buttons, a slider and a "1.5×" readout for precise zoom. */
+@Composable
+private fun ZoomControls(zoom: Float, enabled: Boolean, onZoomChange: (Float) -> Unit, modifier: Modifier = Modifier) {
+    val min = CustomForehead.ZOOM_RANGE.start.toFloat()
+    val max = CustomForehead.ZOOM_RANGE.endInclusive.toFloat()
+    fun step(delta: Float) {
+        val next = (((zoom + delta) / 0.25f).roundToInt() * 0.25f).coerceIn(min, max)
+        if (next != zoom) {
+            onZoomChange(next)
+            Haptics.tap()
+        }
+    }
+    Column(
+        modifier.fillMaxWidth().graphicsLayer { alpha = if (enabled) 1f else 0.35f },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ZoomButton(Icons.Filled.Remove, "Zoom out", enabled) { step(-0.25f) }
+            Slider(
+                value = zoom,
+                onValueChange = onZoomChange,
+                valueRange = min..max,
+                enabled = enabled,
+                colors = SliderDefaults.colors(
+                    thumbColor = Color.White,
+                    activeTrackColor = Palette.Pink,
+                    inactiveTrackColor = Color.White.copy(alpha = 0.15f),
+                ),
+                modifier = Modifier.weight(1f),
             )
-            // Everything below the line is what the game hides.
-            Box(Modifier.fillMaxSize().background(fadeBrush(visible)))
-            MaskLine(visible = visible, dragging = mode == CropMode.Mask, modifier = Modifier.fillMaxSize())
+            ZoomButton(Icons.Filled.Add, "Zoom in", enabled) { step(0.25f) }
             Text(
-                "Drag the line to hide the face · drag the photo to frame it",
-                style = rounded(12f, FontWeight.SemiBold),
-                color = Color.White.copy(alpha = 0.75f),
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 14.dp, start = 16.dp, end = 16.dp),
+                String.format(java.util.Locale.US, "%.1f×", zoom),
+                style = rounded(14f, FontWeight.ExtraBold),
+                color = Color.White.copy(alpha = 0.8f),
+                textAlign = TextAlign.End,
+                modifier = Modifier.width(40.dp),
             )
         }
+        Text(
+            "Pinch to zoom · drag the photo to frame it · drag the line to hide the face",
+            style = rounded(12f, FontWeight.SemiBold),
+            color = Color.White.copy(alpha = 0.5f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun ZoomButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(36.dp)
+            .pressable(onClick = { if (enabled) onClick() })
+            .background(Color.White.copy(alpha = 0.08f), CircleShape)
+            .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(18.dp))
     }
 }
 
 /** The white crop line with its round drag handle, positioned `visible` of the way down. */
 @Composable
 private fun MaskLine(visible: Float, dragging: Boolean, modifier: Modifier = Modifier) {
-    Box(modifier, contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
+        val lineY = maxHeight * visible
         Column(
             Modifier
                 .fillMaxWidth()
-                .graphicsLayer { translationY = size.height * visible },
+                .offset(y = lineY - 1.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(

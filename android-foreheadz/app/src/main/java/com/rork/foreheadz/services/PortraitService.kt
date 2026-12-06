@@ -44,7 +44,7 @@ object PortraitService {
         val visible = (1 - celebrity.maskHeight / 100).coerceIn(0.15, 0.8)
         val task = scope.async(Dispatchers.IO) {
             val bitmap = if (celebrity.isCustom) {
-                loadCustom(celebrity.id, celebrity.cropOffset)
+                loadCustom(celebrity.id, celebrity.cropOffset, celebrity.cropX, celebrity.cropZoom)
             } else {
                 // Bundled images match version 1; a regenerated image (v >= 2) must come from the server.
                 (if (celebrity.imageVersion <= 1) loadBundled(celebrity.id) else null)
@@ -68,10 +68,10 @@ object PortraitService {
     }
 
     /** A player-made forehead: the photo file on the phone, cropped to the saved square. */
-    private fun loadCustom(id: String, offset: Double): Bitmap? = runCatching {
+    private fun loadCustom(id: String, offset: Double, x: Double, zoom: Double): Bitmap? = runCatching {
         val file = CustomForeheadStore.photoFile(id.removePrefix("custom-"))
         if (!file.exists()) return@runCatching null
-        BitmapFactory.decodeFile(file.absolutePath)?.let { CustomForehead.renderSquare(it, offset, SIDE) }
+        BitmapFactory.decodeFile(file.absolutePath)?.let { CustomForehead.renderSquare(it, offset, SIDE, x, zoom) }
     }.getOrNull()
 
     private fun loadBundled(id: String): Bitmap? = runCatching {

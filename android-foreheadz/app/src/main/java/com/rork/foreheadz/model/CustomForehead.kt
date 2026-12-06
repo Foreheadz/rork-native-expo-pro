@@ -20,6 +20,10 @@ data class CustomForehead(
     /** Vertical position (0 top … 1 bottom) of the square crop window inside the photo. */
     val cropOffset: Double,
     val updatedAt: Long,
+    /** Horizontal position (0 left … 1 right) of the crop window; 0.5 is centered. */
+    val cropX: Double = 0.5,
+    /** How far the photo is zoomed in past "cover the square" (1 … 3). Old foreheadz open at 1×. */
+    val zoom: Double = 1.0,
 ) {
     /** The playable form used by the round picker and the forehead card. */
     fun toCelebrity(imagePath: String): Celebrity = Celebrity(
@@ -36,10 +40,20 @@ data class CustomForehead(
         pack = null,
         isCustom = true,
         cropOffset = cropOffset,
+        cropX = cropX,
+        cropZoom = zoom,
     )
 
     companion object {
         val VISIBLE_RANGE = 0.2..0.75
+        val ZOOM_RANGE = 1.0..3.0
+
+        /** Width and height of the photo drawn to cover a [side] square, zoomed in by [zoom]. */
+        fun coverSize(width: Float, height: Float, side: Float, zoom: Double): Pair<Float, Float> {
+            if (width <= 0 || height <= 0) return side to side
+            val scale = side / min(width, height) * zoom.coerceIn(ZOOM_RANGE).toFloat()
+            return width * scale to height * scale
+        }
 
         /** Shrinks a picked photo so the long side is at most [maxSide]. */
         fun downscale(image: Bitmap, maxSide: Int = 1400): Bitmap {
@@ -54,18 +68,15 @@ data class CustomForehead(
             )
         }
 
-        /** Draws the square forehead card image: the photo scaled to cover a square, with the
-         *  crop window placed [offset] of the way down the overflow. */
-        fun renderSquare(image: Bitmap, offset: Double, side: Int = 720): Bitmap {
+        /** Draws the square forehead card image: the photo scaled to cover a square, zoomed in by
+         *  [zoom], with the crop window placed [x] across and [offset] down the overflow. */
+        fun renderSquare(image: Bitmap, offset: Double, side: Int = 720, x: Double = 0.5, zoom: Double = 1.0): Bitmap {
             val width = image.width.toFloat()
             val height = image.height.toFloat()
             if (width <= 0 || height <= 0) return image
-            val scale = side / min(width, height)
-            val drawWidth = width * scale
-            val drawHeight = height * scale
-            val clamped = offset.coerceIn(0.0, 1.0).toFloat()
-            val left = (side - drawWidth) / 2
-            val top = (side - drawHeight) * clamped
+            val (drawWidth, drawHeight) = coverSize(width, height, side.toFloat(), zoom)
+            val left = (side - drawWidth) * x.coerceIn(0.0, 1.0).toFloat()
+            val top = (side - drawHeight) * offset.coerceIn(0.0, 1.0).toFloat()
             val output = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
             Canvas(output).apply {
                 drawColor(0xFF0F0A1F.toInt())
