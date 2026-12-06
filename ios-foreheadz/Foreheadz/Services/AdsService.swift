@@ -24,6 +24,11 @@ final class AdsService: NSObject, FullScreenContentDelegate {
     static let shared = AdsService()
 
     private(set) var isReady = false
+    /// True only in debug/TestFlight builds, so the Store screen can offer a
+    /// "force ads" switch for testers who own Remove Ads.
+    private(set) var canForceAds = false
+    /// Testing-only: show ads even though Remove Ads is owned. Never settable on the App Store.
+    private(set) var forceAdsForTesting = UserDefaults.standard.bool(forKey: "ads.forceForTesting")
     private(set) var extraLivesUsedToday = 0
     private var interstitial: InterstitialAd?
     private var rewarded: RewardedAd?
@@ -65,8 +70,20 @@ final class AdsService: NSObject, FullScreenContentDelegate {
         }
         await MobileAds.shared.start()
         isReady = true
+        canForceAds = await StoreService.isTestingBuild()
         preloadInterstitial()
         preloadRewarded()
+    }
+
+    /// True when Remove Ads ownership should suppress ads right now.
+    var areAdsSuppressed: Bool {
+        StoreService.shared.hasRemoveAds && !(canForceAds && forceAdsForTesting)
+    }
+
+    /// Testing-only toggle, surfaced on the Store screen.
+    func setForceAdsForTesting(_ on: Bool) {
+        forceAdsForTesting = on
+        UserDefaults.standard.set(on, forKey: "ads.forceForTesting")
     }
 
     // MARK: - Extra life (rewarded)
@@ -81,7 +98,7 @@ final class AdsService: NSObject, FullScreenContentDelegate {
     /// True when the player still has daily rewards left and a video is loaded and ready
     /// (or owns Remove Ads, which claims the life instantly).
     var canOfferExtraLife: Bool {
-        extraLivesLeftToday > 0 && (StoreService.shared.hasRemoveAds || rewarded != nil)
+        extraLivesLeftToday > 0 && (areAdsSuppressed || rewarded != nil)
     }
 
     /// Plays the rewarded video. `completion(true)` fires after the ad closes
@@ -89,12 +106,12 @@ final class AdsService: NSObject, FullScreenContentDelegate {
     func showRewardedForExtraLife(completion: @escaping (Bool) -> Void) {
         refreshDailyCount()
         // Remove Ads owners claim the extra life instantly — no video.
-        if StoreService.shared.hasRemoveAds {
+        if areAdsSuppressed {
             recordExtraLifeUsed()
             completion(true)
             return
         }
-        guard canOfferExtraLife, let ad = rewarded, let root = Self.rootViewController() else {
+        guard extraLivesLeftToday > 0, let ad = rewarded, let root = Self.rootViewController() else {
             completion(false)
             return
         }
@@ -134,7 +151,7 @@ final class AdsService: NSObject, FullScreenContentDelegate {
     /// or immediately when no ad is shown, so navigation never gets stuck.
     func maybeShowInterstitial(then action: @escaping () -> Void) {
         // Remove Ads owners skip interstitials entirely.
-        guard !StoreService.shared.hasRemoveAds else {
+        guard !areAdsSuppressed else {
             action()
             return
         }

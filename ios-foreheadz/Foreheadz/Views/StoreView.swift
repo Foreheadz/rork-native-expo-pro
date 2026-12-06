@@ -307,6 +307,7 @@ struct StoreView: View {
 
             if store.canResetPurchases {
                 resetButton
+                forceAdsToggle
             }
         }
         .padding(.top, 6)
@@ -348,6 +349,22 @@ struct StoreView: View {
             } message: {
                 Text("The app gets a fresh store identity and every test purchase shows as unbought again.")
             }
+    }
+
+    /// Testing-only (debug + TestFlight): serve ads even though this account owns
+    /// Remove Ads, so testers can verify the live AdMob units fill.
+    private var forceAdsToggle: some View {
+        Toggle(isOn: Binding(
+            get: { AdsService.shared.forceAdsForTesting },
+            set: { AdsService.shared.setForceAdsForTesting($0) }
+        )) {
+            Text("Force ads while Remove Ads is owned (Testing only)")
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.3))
+        }
+        .tint(Theme.emerald)
+        .frame(minHeight: 32)
+        .padding(.horizontal, 16)
     }
 
     private var unavailable: some View {

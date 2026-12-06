@@ -45,7 +45,7 @@ final class StoreService {
     }
 
     /// Debug builds always; release builds only when StoreKit reports the sandbox (TestFlight).
-    private static func isTestingBuild() async -> Bool {
+    static func isTestingBuild() async -> Bool {
         #if DEBUG
         return true
         #else
