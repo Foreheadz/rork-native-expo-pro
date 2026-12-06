@@ -24,6 +24,10 @@ nonisolated struct Celebrity: Identifiable, Hashable, Sendable {
     var isCustom: Bool = false
     /// Vertical position (0 top … 1 bottom) of the square crop window inside a custom photo.
     var cropOffset: Double = 0.05
+    /// Horizontal position (0 left … 1 right) of the crop window inside a custom photo.
+    var cropX: Double = 0.5
+    /// Zoom past "cover the square" for a custom photo (1 … 3).
+    var cropZoom: Double = 1
 }
 
 /// Raw Base44 record. Every field is optional so a partially filled row never breaks decoding.

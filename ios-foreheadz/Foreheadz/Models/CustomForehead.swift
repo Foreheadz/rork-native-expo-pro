@@ -10,9 +10,43 @@ nonisolated struct CustomForehead: Codable, Identifiable, Hashable, Sendable {
     var visibleFraction: Double
     /// Vertical position (0 top … 1 bottom) of the square crop window inside the photo.
     var cropOffset: Double
+    /// Horizontal position (0 left … 1 right) of the crop window; 0.5 is centered.
+    var cropX: Double = 0.5
+    /// How far the photo is zoomed in past "cover the square" (1 … 3).
+    var zoom: Double = 1
     var updatedAt: Date
 
     static let visibleRange: ClosedRange<Double> = 0.2...0.75
+    static let zoomRange: ClosedRange<Double> = 1...3
+
+    init(id: String, name: String, clues: [String], visibleFraction: Double, cropOffset: Double,
+         cropX: Double = 0.5, zoom: Double = 1, updatedAt: Date) {
+        self.id = id
+        self.name = name
+        self.clues = clues
+        self.visibleFraction = visibleFraction
+        self.cropOffset = cropOffset
+        self.cropX = cropX
+        self.zoom = zoom
+        self.updatedAt = updatedAt
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, clues, visibleFraction, cropOffset, cropX, zoom, updatedAt
+    }
+
+    /// Foreheadz saved before zoom existed open centered at 1×.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        clues = try c.decode([String].self, forKey: .clues)
+        visibleFraction = try c.decode(Double.self, forKey: .visibleFraction)
+        cropOffset = try c.decode(Double.self, forKey: .cropOffset)
+        cropX = try c.decodeIfPresent(Double.self, forKey: .cropX) ?? 0.5
+        zoom = try c.decodeIfPresent(Double.self, forKey: .zoom) ?? 1
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+    }
 
     /// The playable form used by the round picker and the forehead card.
     func celebrity(imageURL: URL) -> Celebrity {
@@ -29,19 +63,32 @@ nonisolated struct CustomForehead: Codable, Identifiable, Hashable, Sendable {
             imageVersion: 0,
             pack: nil,
             isCustom: true,
-            cropOffset: cropOffset
+            cropOffset: cropOffset,
+            cropX: cropX,
+            cropZoom: zoom
         )
     }
 
-    /// Draws the square forehead card image: the photo scaled to cover a square, with the
-    /// crop window placed `offset` of the way down the overflow.
-    static func renderSquare(_ image: UIImage, offset: Double, side: CGFloat = 720) -> UIImage {
+    /// Size of the photo drawn to cover a `side` square, then zoomed in by `zoom`.
+    static func coverSize(_ size: CGSize, side: CGFloat, zoom: Double) -> CGSize {
+        guard size.width > 0, size.height > 0 else { return CGSize(width: side, height: side) }
+        let scale = side / min(size.width, size.height) * min(max(zoom, zoomRange.lowerBound), zoomRange.upperBound)
+        return CGSize(width: size.width * scale, height: size.height * scale)
+    }
+
+    /// Top-left corner of the drawn photo: the crop window sits `x`/`y` of the way across the overflow.
+    static func coverOrigin(drawSize: CGSize, side: CGFloat, x: Double, y: Double) -> CGPoint {
+        CGPoint(x: (side - drawSize.width) * min(max(x, 0), 1),
+                y: (side - drawSize.height) * min(max(y, 0), 1))
+    }
+
+    /// Draws the square forehead card image: the photo scaled to cover a square, zoomed in by
+    /// `zoom`, with the crop window placed `x` across and `offset` down the overflow.
+    static func renderSquare(_ image: UIImage, offset: Double, x: Double = 0.5, zoom: Double = 1, side: CGFloat = 720) -> UIImage {
         let size = image.size
         guard size.width > 0, size.height > 0 else { return image }
-        let scale = side / min(size.width, size.height)
-        let drawSize = CGSize(width: size.width * scale, height: size.height * scale)
-        let clamped = min(max(offset, 0), 1)
-        let origin = CGPoint(x: (side - drawSize.width) / 2, y: (side - drawSize.height) * clamped)
+        let drawSize = coverSize(size, side: side, zoom: zoom)
+        let origin = coverOrigin(drawSize: drawSize, side: side, x: x, y: offset)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true

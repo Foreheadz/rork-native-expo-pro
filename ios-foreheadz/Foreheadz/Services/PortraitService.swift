@@ -26,7 +26,8 @@ actor PortraitService {
         let visible = Self.visibleFraction(maskHeight: celebrity.maskHeight)
         let task = Task<Portrait?, Never> {
             if celebrity.isCustom {
-                return Self.loadCustom(url: url, offset: celebrity.cropOffset, visibleFraction: visible)
+                return Self.loadCustom(url: url, offset: celebrity.cropOffset, x: celebrity.cropX,
+                                       zoom: celebrity.cropZoom, visibleFraction: visible)
             }
             // Bundled images match version 1; a regenerated image (v ≥ 2) must come from the server.
             if celebrity.imageVersion <= 1, let bundled = Self.loadBundled(id: id) {
@@ -50,9 +51,9 @@ actor PortraitService {
     }
 
     /// A player-made forehead: the photo file on the phone, cropped to the saved square.
-    nonisolated private static func loadCustom(url: URL, offset: Double, visibleFraction: Double) -> Portrait? {
+    nonisolated private static func loadCustom(url: URL, offset: Double, x: Double, zoom: Double, visibleFraction: Double) -> Portrait? {
         guard let data = try? Data(contentsOf: url), let image = UIImage(data: data) else { return nil }
-        return Portrait(image: CustomForehead.renderSquare(image, offset: offset), visibleFraction: visibleFraction)
+        return Portrait(image: CustomForehead.renderSquare(image, offset: offset, x: x, zoom: zoom), visibleFraction: visibleFraction)
     }
 
     nonisolated private static func visibleFraction(maskHeight: Double) -> Double {

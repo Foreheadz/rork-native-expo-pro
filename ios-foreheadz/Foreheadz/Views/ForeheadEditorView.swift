@@ -12,6 +12,8 @@ struct ForeheadEditorView: View {
     @State private var clues: [String] = ["", "", "", ""]
     @State private var visible: Double = 0.42
     @State private var cropOffset: Double = 0.1
+    @State private var cropX: Double = 0.5
+    @State private var zoom: Double = 1
     @State private var pickerItem: PhotosPickerItem?
     @State private var showCamera: Bool = false
     @State private var confirmDelete: Bool = false
@@ -39,7 +41,10 @@ struct ForeheadEditorView: View {
                     .ignoresSafeArea()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        CropPreview(photo: photo, visible: $visible, offset: $cropOffset, isLoading: loadingPhoto)
+                        GameCardEditor(photo: photo, visible: $visible, offsetY: $cropOffset, offsetX: $cropX,
+                                       zoom: $zoom, isLoading: loadingPhoto)
+                            .padding(.top, 8)
+                        zoomControls
                         photoButtons
                         nameField
                         cluesCard
@@ -122,6 +127,50 @@ struct ForeheadEditorView: View {
         if photo == nil { return "Add a photo" }
         if trimmedName.isEmpty { return "Add a name" }
         return "Add all 4 clues"
+    }
+
+    private var zoomControls: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 12) {
+                zoomButton(icon: "minus", label: "Zoom out") { stepZoom(-0.25) }
+                Slider(value: $zoom, in: CustomForehead.zoomRange)
+                    .tint(Theme.pink)
+                    .accessibilityLabel("Zoom")
+                zoomButton(icon: "plus", label: "Zoom in") { stepZoom(0.25) }
+                Text(String(format: "%.1f×", zoom))
+                    .font(.system(size: 14, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.8))
+                    .frame(width: 40, alignment: .trailing)
+            }
+            Text("Pinch to zoom · drag the photo to frame it · drag the line to hide the face")
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.5))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+        }
+        .disabled(photo == nil)
+        .opacity(photo == nil ? 0.35 : 1)
+    }
+
+    private func zoomButton(icon: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .black))
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(.white.opacity(0.08), in: .circle)
+                .overlay(Circle().strokeBorder(.white.opacity(0.14)))
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(label)
+    }
+
+    private func stepZoom(_ delta: Double) {
+        let next = min(max((zoom + delta) / 0.25, 4), 12).rounded() * 0.25
+        guard next != zoom else { return }
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { zoom = next }
+        Haptics.tap()
     }
 
     private var photoButtons: some View {
@@ -226,6 +275,8 @@ struct ForeheadEditorView: View {
         clues = (existing.clues + ["", "", "", ""]).prefix(4).map { $0 }
         visible = existing.visibleFraction
         cropOffset = existing.cropOffset
+        cropX = existing.cropX
+        zoom = existing.zoom
         photo = CustomForeheadStore.shared.photo(for: existing)
     }
 
@@ -242,6 +293,8 @@ struct ForeheadEditorView: View {
             photo = CustomForehead.downscaled(image)
             photoChanged = true
             cropOffset = 0.1
+            cropX = 0.5
+            zoom = 1
             visible = 0.42
         }
         Haptics.tap()
@@ -255,6 +308,8 @@ struct ForeheadEditorView: View {
             clues: trimmedClues,
             visibleFraction: visible,
             cropOffset: cropOffset,
+            cropX: cropX,
+            zoom: zoom,
             updatedAt: Date()
         )
         let needsPhoto = existing == nil || photoChanged
@@ -267,87 +322,148 @@ struct ForeheadEditorView: View {
     }
 }
 
-/// Square preview of the forehead card. Drag the photo up or down to frame it; drag the
-/// white line to choose how much of the face stays hidden.
-private struct CropPreview: View {
+/// Live preview drawn exactly like the in-game forehead card. Pinch to zoom, drag the photo to
+/// frame it, drag the white line to choose how much of the face stays hidden. While framing,
+/// a faint ghost of the hidden part shows so the face can be lined up; at rest it is the game look.
+private struct GameCardEditor: View {
     let photo: UIImage?
     @Binding var visible: Double
-    @Binding var offset: Double
+    @Binding var offsetY: Double
+    @Binding var offsetX: Double
+    @Binding var zoom: Double
     let isLoading: Bool
 
     @State private var dragMode: DragMode?
-    @State private var startValue: Double = 0
+    @State private var panStart: CGPoint = .zero
+    @State private var maskStart: Double = 0
+    @State private var pinchStart: Double?
+    @State private var pulse: Bool = false
 
     private enum DragMode { case mask, pan }
 
+    private var framing: Bool { dragMode == .pan || pinchStart != nil }
+
     var body: some View {
-        GeometryReader { geo in
-            let side = geo.size.width
-            ZStack(alignment: .topLeading) {
-                Color.white.opacity(0.05)
-                if let photo {
-                    let draw = drawSize(photo.size, side: side)
-                    Image(uiImage: photo)
-                        .resizable()
-                        .frame(width: draw.width, height: draw.height)
-                        .offset(x: (side - draw.width) / 2, y: (side - draw.height) * offset)
+        ZStack(alignment: .bottom) {
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
+                .fill(LinearGradient(colors: [Theme.purple, Theme.indigo], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .blur(radius: 28)
+                .opacity(0.35)
 
-                    // Everything below the line is what the game hides.
-                    LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0),
-                            .init(color: .clear, location: max(0, visible - 0.08)),
-                            .init(color: Theme.night.opacity(0.88), location: visible),
-                            .init(color: Theme.night.opacity(0.88), location: 1),
-                        ],
-                        startPoint: .top, endPoint: .bottom
-                    )
-                    .allowsHitTesting(false)
-
-                    maskLine(side: side)
-
-                    Text("Drag the line to hide the face · drag the photo to frame it")
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.75))
-                        .multilineTextAlignment(.center)
-                        .frame(width: side - 32)
-                        .position(x: side / 2, y: side - 24)
-                        .allowsHitTesting(false)
-                } else {
-                    VStack(spacing: 10) {
-                        if isLoading {
-                            ProgressView().tint(Theme.pink).controlSize(.large)
-                        } else {
-                            Image(systemName: "person.crop.square.badge.camera")
-                                .font(.system(size: 54))
-                                .foregroundStyle(Theme.pink.opacity(0.7))
-                            Text("Choose or take a photo")
-                                .font(.system(size: 16, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white.opacity(0.7))
-                            Text("Faces looking straight at the camera work best")
-                                .font(.system(size: 13, weight: .medium, design: .rounded))
-                                .foregroundStyle(.white.opacity(0.4))
+            GeometryReader { geo in
+                let side = geo.size.width
+                ZStack {
+                    Color.white.opacity(0.05)
+                    if let photo {
+                        let draw = CustomForehead.coverSize(photo.size, side: side, zoom: zoom)
+                        let origin = CustomForehead.coverOrigin(drawSize: draw, side: side, x: offsetX, y: offsetY)
+                        photoLayer(photo, draw: draw, origin: origin)
+                            .opacity(framing ? 0.28 : 0)
+                        photoLayer(photo, draw: draw, origin: origin)
+                            .mask {
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: .black, location: 0),
+                                        .init(color: .black, location: max(0, visible - 0.08)),
+                                        .init(color: .clear, location: visible),
+                                    ],
+                                    startPoint: .top, endPoint: .bottom
+                                )
+                            }
+                        VStack {
+                            Spacer()
+                            Text("?")
+                                .font(Theme.display(64))
+                                .foregroundStyle(.white.opacity(0.08))
+                            Spacer().frame(height: 18)
                         }
+                        .allowsHitTesting(false)
+                        maskLine(side: side)
+                    } else {
+                        placeholder
                     }
-                    .frame(width: side, height: side)
+                }
+                .frame(width: side, height: side)
+                .clipShape(.rect(cornerRadius: 30, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 30, style: .continuous)
+                        .strokeBorder(.white.opacity(0.12), lineWidth: 2)
+                }
+                .contentShape(.rect)
+                .gesture(dragGesture(side: side).simultaneously(with: pinchGesture), including: photo == nil ? .subviews : .all)
+            }
+            .aspectRatio(1, contentMode: .fit)
+            .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
+            .overlay(alignment: .topLeading) {
+                if photo != nil {
+                    Label("MY FOREHEADZ", systemImage: "star.fill")
+                        .font(.system(size: 11, weight: .black, design: .rounded))
+                        .tracking(1)
+                        .foregroundStyle(Theme.night)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Theme.amber, in: .capsule)
+                        .shadow(color: Theme.amber.opacity(0.6), radius: 8)
+                        .padding(12)
+                        .allowsHitTesting(false)
+                        .transition(.scale.combined(with: .opacity))
                 }
             }
-            .frame(width: side, height: side)
-            .clipShape(.rect(cornerRadius: 24, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.14), lineWidth: 1.5))
-            .contentShape(.rect)
-            .highPriorityGesture(dragGesture(side: side), including: photo == nil ? .subviews : .all)
+
+            Text("WHO IS IT?")
+                .font(.system(size: 12, weight: .heavy, design: .rounded))
+                .tracking(1.5)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 7)
+                .background(LinearGradient(colors: [Theme.purple, Theme.indigo], startPoint: .leading, endPoint: .trailing), in: .capsule)
+                .shadow(color: Theme.purple.opacity(0.6), radius: 10)
+                .opacity(pulse ? 1 : 0.6)
+                .offset(y: 14)
+                .allowsHitTesting(false)
         }
         .aspectRatio(1, contentMode: .fit)
-        .sensoryFeedback(.selection, trigger: dragMode == nil)
+        .padding(.bottom, 14)
+        .animation(.easeInOut(duration: 0.2), value: framing)
+        .animation(.spring(response: 0.45, dampingFraction: 0.8), value: photo)
+        .sensoryFeedback(.selection, trigger: dragMode == nil && pinchStart == nil)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 1).repeatForever(autoreverses: true)) { pulse = true }
+        }
+    }
+
+    private func photoLayer(_ photo: UIImage, draw: CGSize, origin: CGPoint) -> some View {
+        Image(uiImage: photo)
+            .resizable()
+            .frame(width: draw.width, height: draw.height)
+            .position(x: origin.x + draw.width / 2, y: origin.y + draw.height / 2)
+            .contrast(1.1)
+            .allowsHitTesting(false)
+    }
+
+    private var placeholder: some View {
+        VStack(spacing: 10) {
+            if isLoading {
+                ProgressView().tint(Theme.pink).controlSize(.large)
+            } else {
+                Image(systemName: "person.crop.square.badge.camera")
+                    .font(.system(size: 54))
+                    .foregroundStyle(Theme.pink.opacity(0.7))
+                Text("Choose or take a photo")
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.7))
+                Text("Faces looking straight at the camera work best")
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.4))
+            }
+        }
     }
 
     private func maskLine(side: CGFloat) -> some View {
-        let y = side * visible
-        return ZStack {
+        ZStack {
             Rectangle()
-                .fill(.white)
-                .frame(width: side, height: 2.5)
+                .fill(.white.opacity(dragMode == .mask ? 1 : 0.7))
+                .frame(width: side, height: 2)
                 .shadow(color: Theme.pink.opacity(0.8), radius: 6)
             Circle()
                 .fill(.white)
@@ -355,41 +471,50 @@ private struct CropPreview: View {
                 .shadow(color: .black.opacity(0.4), radius: 4)
                 .overlay(Image(systemName: "arrow.up.and.down").font(.system(size: 11, weight: .black)).foregroundStyle(Theme.night))
         }
-        .position(x: side / 2, y: y)
+        .position(x: side / 2, y: side * visible)
         .animation(.spring(response: 0.25, dampingFraction: 0.7), value: dragMode)
         .allowsHitTesting(false)
     }
 
-    private func drawSize(_ size: CGSize, side: CGFloat) -> CGSize {
-        guard size.width > 0, size.height > 0 else { return CGSize(width: side, height: side) }
-        let scale = side / min(size.width, size.height)
-        return CGSize(width: size.width * scale, height: size.height * scale)
+    private var pinchGesture: some Gesture {
+        MagnifyGesture()
+            .onChanged { value in
+                guard photo != nil else { return }
+                if pinchStart == nil { pinchStart = zoom }
+                let next = (pinchStart ?? zoom) * value.magnification
+                zoom = min(max(next, CustomForehead.zoomRange.lowerBound), CustomForehead.zoomRange.upperBound)
+            }
+            .onEnded { _ in pinchStart = nil }
     }
 
     private func dragGesture(side: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 2)
             .onChanged { value in
+                guard let photo else { return }
                 if dragMode == nil {
-                    let lineY = side * visible
-                    if abs(value.startLocation.y - lineY) < 36 {
+                    if pinchStart == nil, abs(value.startLocation.y - side * visible) < 36 {
                         dragMode = .mask
-                        startValue = visible
+                        maskStart = visible
                     } else {
                         dragMode = .pan
-                        startValue = offset
+                        panStart = CGPoint(x: offsetX, y: offsetY)
                     }
                 }
                 switch dragMode {
                 case .mask:
-                    let next = startValue + value.translation.height / side
+                    let next = maskStart + value.translation.height / side
                     visible = min(max(next, CustomForehead.visibleRange.lowerBound), CustomForehead.visibleRange.upperBound)
                 case .pan:
-                    guard let photo else { return }
-                    let overflow = drawSize(photo.size, side: side).height - side
-                    guard overflow > 1 else { return }
-                    // Dragging the photo down reveals more of its top, so the window moves up.
-                    let next = startValue - value.translation.height / overflow
-                    offset = min(max(next, 0), 1)
+                    let draw = CustomForehead.coverSize(photo.size, side: side, zoom: zoom)
+                    // Dragging the photo right reveals more of its left side, so the window moves left.
+                    let overflowX = draw.width - side
+                    if overflowX > 1 {
+                        offsetX = min(max(panStart.x - value.translation.width / overflowX, 0), 1)
+                    }
+                    let overflowY = draw.height - side
+                    if overflowY > 1 {
+                        offsetY = min(max(panStart.y - value.translation.height / overflowY, 0), 1)
+                    }
                 case nil:
                     break
                 }

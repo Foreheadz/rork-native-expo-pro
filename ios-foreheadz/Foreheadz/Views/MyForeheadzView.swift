@@ -161,7 +161,7 @@ private struct CustomForeheadTile: View {
         .task(id: item.updatedAt) {
             let store = CustomForeheadStore.shared
             guard let photo = store.photo(for: item) else { return }
-            image = CustomForehead.renderSquare(photo, offset: item.cropOffset, side: 360)
+            image = CustomForehead.renderSquare(photo, offset: item.cropOffset, x: item.cropX, zoom: item.zoom, side: 360)
         }
     }
 }
