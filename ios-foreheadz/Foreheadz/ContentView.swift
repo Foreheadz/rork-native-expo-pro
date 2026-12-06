@@ -90,6 +90,8 @@ struct ContentView: View {
             DailyGameView().toolbar(.hidden, for: .tabBar)
         case .dailyResult:
             DailyResultRouteView().toolbar(.hidden, for: .tabBar)
+        case .myForeheadz:
+            MyForeheadzView().toolbar(.hidden, for: .tabBar)
         }
     }
 }

@@ -5,6 +5,7 @@ struct HomeView: View {
     @Environment(ScoreStore.self) private var store
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var purchases = StoreService.shared
+    @State private var customs = CustomForeheadStore.shared
     @State private var appeared: Bool = false
     @State private var contentHeight: CGFloat = 0
     @State private var monitor = ExternalDisplayMonitor.shared
@@ -214,6 +215,8 @@ struct HomeView: View {
                 }
                 .buttonStyle(PressableStyle())
 
+                myForeheadzButton(height: m.secondaryHeight, compact: true)
+
                 Button {
                     Haptics.tap()
                     router.push(.store)
@@ -234,6 +237,37 @@ struct HomeView: View {
             // Sits under the other buttons instead of stretching across the footer.
             DailyChallengeButton(height: m.chipHeight * 1.05, compact: true, mini: m.buttonColumnWidth < 320)
         }
+    }
+
+    /// Opens the player's own faces; the badge shows how many they have made.
+    private func myForeheadzButton(height: CGFloat, compact: Bool) -> some View {
+        Button {
+            Haptics.tap()
+            router.push(.myForeheadz)
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "person.crop.square.badge.camera")
+                Text(compact ? "Mine" : "My Foreheadz")
+                if customs.items.count > 0 {
+                    Text("\(customs.items.count)")
+                        .font(.system(size: 12, weight: .black, design: .rounded))
+                        .foregroundStyle(Theme.night)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Theme.pink.mix(with: .white, by: 0.35), in: .capsule)
+                }
+            }
+            .font(.system(size: compact ? 15 : 17, weight: .heavy, design: .rounded))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(Theme.pink.mix(with: .white, by: 0.3))
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .background(Theme.pink.opacity(0.1), in: .rect(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.pink.opacity(0.4)))
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel("My Foreheadz")
     }
 
     private func widePills(compact: Bool) -> some View {
@@ -300,6 +334,8 @@ struct HomeView: View {
                 Label("Single Player", systemImage: "play.fill")
             }
             .buttonStyle(ArcadeButtonStyle.arcadePurple.height(metrics.buttonHeight))
+
+            myForeheadzButton(height: max(metrics.buttonHeight * 0.8, 46), compact: false)
         }
         .offset(y: appeared ? 0 : 30)
         .opacity(appeared ? 1 : 0)

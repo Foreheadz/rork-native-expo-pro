@@ -1,0 +1,173 @@
+import SwiftUI
+
+/// The player's own Foreheadz: the mix-in toggle, a grid of their faces and an add button.
+struct MyForeheadzView: View {
+    @State private var store = CustomForeheadStore.shared
+    @State private var editing: EditorTarget?
+
+    private let columns = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
+    private let borders: [Color] = [Theme.pink, Theme.amber, Theme.purple]
+
+    var body: some View {
+        ZStack {
+            GameBackground()
+            ScrollView {
+                VStack(spacing: 18) {
+                    Text("MY FOREHEADZ")
+                        .font(Theme.display(32))
+                        .tracking(2)
+                        .foregroundStyle(Theme.titleGradient)
+                        .shadow(color: Theme.pink.opacity(0.7), radius: 18)
+                        .minimumScaleFactor(0.7)
+                        .lineLimit(1)
+
+                    toggleCard
+
+                    if store.items.isEmpty {
+                        emptyState
+                    } else {
+                        LazyVGrid(columns: columns, spacing: 14) {
+                            ForEach(Array(store.items.enumerated()), id: \.element.id) { index, item in
+                                Button {
+                                    Haptics.tap()
+                                    editing = EditorTarget(item: item)
+                                } label: {
+                                    CustomForeheadTile(item: item, border: borders[index % borders.count])
+                                }
+                                .buttonStyle(PressableStyle())
+                                .contextMenu {
+                                    Button("Edit", systemImage: "pencil") { editing = EditorTarget(item: item) }
+                                    Button("Delete", systemImage: "trash", role: .destructive) {
+                                        withAnimation(.snappy) { store.delete(item) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 18)
+                .padding(.bottom, 110)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button {
+                Haptics.tap()
+                editing = EditorTarget(item: nil)
+            } label: {
+                Label("Add a Forehead", systemImage: "plus")
+            }
+            .buttonStyle(ArcadeButtonStyle.arcadePink)
+            .padding(.horizontal, 22)
+            .padding(.bottom, 10)
+            .frame(maxWidth: 520)
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .sheet(item: $editing) { target in
+            ForeheadEditorView(existing: target.item)
+        }
+    }
+
+    private var toggleCard: some View {
+        Toggle(isOn: $store.mixIn) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Mix my Foreheadz into games")
+                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+                Text("Up to \(CustomForeheadStore.maxPerGame) of yours appear in each Single Player or Head to Head game")
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .tint(Theme.emerald)
+        .padding(16)
+        .background(.white.opacity(0.06), in: .rect(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.12)))
+        .sensoryFeedback(.selection, trigger: store.mixIn)
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "person.crop.square.badge.camera")
+                .font(.system(size: 50))
+                .foregroundStyle(Theme.pink.opacity(0.7))
+                .shadow(color: Theme.pink.opacity(0.5), radius: 14)
+            Text("Put your people in the game")
+                .font(.system(size: 19, weight: .heavy, design: .rounded))
+                .foregroundStyle(.white)
+            Text("Snap a friend, the family dog or your boss, add four clues, and they'll pop up in your games.")
+                .font(.system(size: 14, weight: .medium, design: .rounded))
+                .foregroundStyle(.white.opacity(0.5))
+                .multilineTextAlignment(.center)
+        }
+        .padding(.top, 50)
+        .padding(.horizontal, 20)
+    }
+}
+
+/// Wraps the editor's target so a sheet can open for "new" (nil) as well as an existing face.
+private struct EditorTarget: Identifiable {
+    let id = UUID()
+    let item: CustomForehead?
+}
+
+/// One face in the grid: its forehead crop with the name over the fade.
+private struct CustomForeheadTile: View {
+    let item: CustomForehead
+    let border: Color
+    @State private var image: UIImage?
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Color.white.opacity(0.05)
+                .overlay {
+                    if let image {
+                        Image(uiImage: image)
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .mask(alignment: .top) {
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: .black, location: 0),
+                                        .init(color: .black, location: max(0, item.visibleFraction - 0.08)),
+                                        .init(color: .black.opacity(0.15), location: item.visibleFraction),
+                                    ],
+                                    startPoint: .top, endPoint: .bottom
+                                )
+                            }
+                    } else {
+                        ProgressView().tint(border)
+                    }
+                }
+                .clipped()
+
+            Text(item.name)
+                .font(.system(size: 16, weight: .heavy, design: .rounded))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .shadow(color: .black.opacity(0.7), radius: 4)
+                .padding(.horizontal, 8)
+                .padding(.bottom, 12)
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .clipShape(.rect(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(border, lineWidth: 2.5))
+        .shadow(color: border.opacity(0.45), radius: 12)
+        .task(id: item.updatedAt) {
+            let store = CustomForeheadStore.shared
+            guard let photo = store.photo(for: item) else { return }
+            image = CustomForehead.renderSquare(photo, offset: item.cropOffset, side: 360)
+        }
+    }
+}
+
+extension ButtonStyle where Self == ArcadeButtonStyle {
+    static var arcadePink: ArcadeButtonStyle {
+        ArcadeButtonStyle(top: Color(hex: 0xFF3D8B), bottom: Theme.pink, lip: Color(hex: 0x9D0043), glow: Theme.pink)
+    }
+}

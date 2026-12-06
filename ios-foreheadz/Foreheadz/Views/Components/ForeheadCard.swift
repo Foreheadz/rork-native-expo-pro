@@ -6,6 +6,8 @@ struct ForeheadCard: View {
     var look: ForeheadLook = .original
     var isLoading: Bool = false
     var label: String = "WHO IS IT?"
+    /// Shows the amber "My Foreheadz" tag for a player-made face.
+    var isCustom: Bool = false
 
     @State private var pulse: Bool = false
 
@@ -66,6 +68,20 @@ struct ForeheadCard: View {
                         .strokeBorder(.white.opacity(0.12), lineWidth: 2)
                 }
                 .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
+                .overlay(alignment: .topLeading) {
+                    if isCustom && portrait != nil {
+                        Label("MY FOREHEADZ", systemImage: "star.fill")
+                            .font(.system(size: 11, weight: .black, design: .rounded))
+                            .tracking(1)
+                            .foregroundStyle(Theme.night)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Theme.amber, in: .capsule)
+                            .shadow(color: Theme.amber.opacity(0.6), radius: 8)
+                            .padding(12)
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                }
 
             Text(label)
                 .font(.system(size: 12, weight: .heavy, design: .rounded))

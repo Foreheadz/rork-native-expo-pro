@@ -20,6 +20,10 @@ nonisolated struct Celebrity: Identifiable, Hashable, Sendable {
     let imageVersion: Int
     /// Purchasable pack id from the admin feed ("pack_toons", …). Nil = free content or bundled copy.
     let pack: String?
+    /// True for a player-made forehead from My Foreheadz (photo stored on the phone).
+    var isCustom: Bool = false
+    /// Vertical position (0 top … 1 bottom) of the square crop window inside a custom photo.
+    var cropOffset: Double = 0.05
 }
 
 /// Raw Base44 record. Every field is optional so a partially filled row never breaks decoding.

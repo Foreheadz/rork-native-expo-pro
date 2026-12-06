@@ -163,7 +163,7 @@ struct SoloGameView: View {
     }
 
     private var card: some View {
-        ForeheadCard(portrait: viewModel.round?.portrait, look: viewModel.round?.look ?? .original, isLoading: viewModel.phase == .loading)
+        ForeheadCard(portrait: viewModel.round?.portrait, look: viewModel.round?.look ?? .original, isLoading: viewModel.phase == .loading, isCustom: viewModel.round?.celebrity.isCustom ?? false)
             .id(viewModel.round?.id)
             .transition(.asymmetric(insertion: .scale(scale: 0.85).combined(with: .opacity), removal: .opacity))
     }

@@ -10,6 +10,7 @@ nonisolated enum AppRoute: Hashable, Sendable {
     case store
     case dailyGame
     case dailyResult
+    case myForeheadz
 }
 
 @Observable
