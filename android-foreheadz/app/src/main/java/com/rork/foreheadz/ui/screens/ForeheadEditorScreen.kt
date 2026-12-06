@@ -94,6 +94,7 @@ import com.rork.foreheadz.model.CustomForehead
 import com.rork.foreheadz.services.CustomForeheadStore
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.ui.components.ArcadeButton
+import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.components.ArcadeStyle
 import com.rork.foreheadz.ui.components.CircleIconButton
 import com.rork.foreheadz.ui.components.pressable
@@ -184,7 +185,8 @@ fun ForeheadEditorScreen(existing: CustomForehead?, onClose: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF140C28)).imePadding()) {
+    Box(Modifier.fillMaxSize().imePadding()) {
+        GameBackground()
         Column(
             Modifier
                 .fillMaxSize()
