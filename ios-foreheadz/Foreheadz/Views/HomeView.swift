@@ -95,8 +95,6 @@ struct HomeView: View {
                                 StatPill(text: "Best: \(store.highScore) pts", icon: "trophy.fill", tint: Theme.amber)
                                     .scaleEffect(metrics.scale)
                             }
-                            StatPill(text: "\(purchases.unlockedCount) / \(purchases.rosterCount) Foreheadz", icon: "person.2.fill", tint: Theme.emerald)
-                                .scaleEffect(metrics.scale)
                         }
                         .padding(.top, metrics.sectionGap * 0.6)
 
@@ -276,11 +274,6 @@ struct HomeView: View {
             if store.highScore > 0 {
                 StatPill(text: compact ? "Best \(store.highScore)" : "Best: \(store.highScore) pts", icon: "trophy.fill", tint: Theme.amber)
             }
-            StatPill(
-                text: compact ? "\(purchases.unlockedCount) / \(purchases.rosterCount)" : "\(purchases.unlockedCount) / \(purchases.rosterCount) Foreheadz",
-                icon: "person.2.fill",
-                tint: Theme.emerald
-            )
         }
         .fixedSize()
     }
