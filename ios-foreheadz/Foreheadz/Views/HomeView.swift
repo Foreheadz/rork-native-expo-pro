@@ -258,7 +258,7 @@ struct HomeView: View {
                         .background(Theme.pink.mix(with: .white, by: 0.35), in: .capsule)
                 }
             }
-            .font(.system(size: compact ? 15 : 17, weight: .heavy, design: .rounded))
+            .font(.system(size: compact ? 15 : 15.5, weight: .heavy, design: .rounded))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .foregroundStyle(Theme.pink.mix(with: .white, by: 0.3))
@@ -337,7 +337,8 @@ struct HomeView: View {
             }
             .buttonStyle(ArcadeButtonStyle.arcadePurple.height(metrics.buttonHeight))
 
-            myForeheadzButton(height: max(metrics.buttonHeight * 0.8, 46), compact: false)
+            myForeheadzButton(height: max(metrics.buttonHeight * 0.66, 40), compact: false)
+                .padding(.horizontal, 28 * metrics.scale)
         }
         .offset(y: appeared ? 0 : 30)
         .opacity(appeared ? 1 : 0)
