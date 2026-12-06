@@ -228,8 +228,10 @@ private fun RemoveAdsCard(store: StoreState) {
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Color.White.copy(alpha = 0.05f), shape)
-            .border(1.dp, Color.White.copy(alpha = 0.1f), shape)
+            .shadow(20.dp, shape, ambientColor = Palette.Coral.copy(alpha = 0.3f), spotColor = Palette.Coral.copy(alpha = 0.3f))
+            .background(Palette.Night, shape)
+            .background(Brush.linearGradient(listOf(Palette.Coral.copy(alpha = 0.38f), hex(0xE11D48, 0.22f))), shape)
+            .border(1.5.dp, Palette.Coral.copy(alpha = 0.5f), shape)
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

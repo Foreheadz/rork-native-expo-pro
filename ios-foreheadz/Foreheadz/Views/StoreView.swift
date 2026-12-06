@@ -162,8 +162,12 @@ struct StoreView: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white.opacity(0.05), in: .rect(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.1)))
+        .background {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(LinearGradient(colors: [Theme.coral.opacity(0.38), Color(hex: 0xE11D48).opacity(0.22)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.coral.opacity(0.5), lineWidth: 1.5))
+                .shadow(color: Theme.coral.opacity(0.3), radius: 20)
+        }
     }
 
     private func benefitRow(_ text: String) -> some View {
