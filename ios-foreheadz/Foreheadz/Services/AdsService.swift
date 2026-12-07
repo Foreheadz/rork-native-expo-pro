@@ -32,7 +32,9 @@ final class AdsService: NSObject, FullScreenContentDelegate {
     private(set) var extraLivesUsedToday = 0
     private var interstitial: InterstitialAd?
     private var rewarded: RewardedAd?
-    private var gamesSinceAd = 0
+    private(set) var gamesSinceAd = 0
+    private var interstitialRetries = 0
+    private var rewardedRetries = 0
     private var lastAdAt: Date?
     private var afterDismiss: (() -> Void)?
     private var rewardEarned = false
@@ -73,6 +75,12 @@ final class AdsService: NSObject, FullScreenContentDelegate {
         canForceAds = await StoreService.isTestingBuild()
         preloadInterstitial()
         preloadRewarded()
+    }
+
+    /// Testing-only status for the Store screen: what the interstitial is doing.
+    var interstitialStatus: String {
+        if !isReady { return "ads not started" }
+        return interstitial == nil ? "not loaded yet" : "ready"
     }
 
     /// True when Remove Ads ownership should suppress ads right now.
@@ -174,10 +182,18 @@ final class AdsService: NSObject, FullScreenContentDelegate {
             Task { @MainActor in
                 guard let self else { return }
                 if let ad {
+                    self.interstitialRetries = 0
                     ad.fullScreenContentDelegate = self
                     self.interstitial = ad
                 } else if let error {
-                    print("Interstitial failed to load: \(error.localizedDescription)")
+                    // New AdMob units can take hours to fill; keep retrying.
+                    self.interstitialRetries += 1
+                    print("Interstitial failed to load (attempt \(self.interstitialRetries)): \(error.localizedDescription)")
+                    guard self.interstitialRetries <= 6 else { return }
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(30))
+                        self.preloadInterstitial()
+                    }
                 }
             }
         }
@@ -188,10 +204,17 @@ final class AdsService: NSObject, FullScreenContentDelegate {
             Task { @MainActor in
                 guard let self else { return }
                 if let ad {
+                    self.rewardedRetries = 0
                     ad.fullScreenContentDelegate = self
                     self.rewarded = ad
                 } else if let error {
-                    print("Rewarded failed to load: \(error.localizedDescription)")
+                    self.rewardedRetries += 1
+                    print("Rewarded failed to load (attempt \(self.rewardedRetries)): \(error.localizedDescription)")
+                    guard self.rewardedRetries <= 6 else { return }
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(30))
+                        self.preloadRewarded()
+                    }
                 }
             }
         }

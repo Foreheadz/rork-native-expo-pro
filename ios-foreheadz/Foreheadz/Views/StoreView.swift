@@ -310,6 +310,7 @@ struct StoreView: View {
             if store.canResetPurchases {
                 resetButton
                 forceAdsToggle
+                adsStatusLine
             }
         }
         .padding(.top, 6)
@@ -367,6 +368,20 @@ struct StoreView: View {
         .tint(Theme.emerald)
         .frame(minHeight: 32)
         .padding(.horizontal, 16)
+    }
+
+    /// Testing-only: tells the tester whether the interstitial has actually loaded,
+    /// and where the frequency cap stands, so "no ad appeared" is diagnosable.
+    private var adsStatusLine: some View {
+        let ads = AdsService.shared
+        let gamesLeft = max(0, AdConfig.interstitialEveryGames - ads.gamesSinceAd)
+        return Text(gamesLeft == 0
+                    ? "Interstitial: \(ads.interstitialStatus) · ad due on next game end"
+                    : "Interstitial: \(ads.interstitialStatus) · \(gamesLeft) more game\(gamesLeft == 1 ? "" : "s") until an ad")
+            .font(.system(size: 11, weight: .medium, design: .monospaced))
+            .foregroundStyle(.white.opacity(0.35))
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 16)
     }
 
     private var unavailable: some View {
