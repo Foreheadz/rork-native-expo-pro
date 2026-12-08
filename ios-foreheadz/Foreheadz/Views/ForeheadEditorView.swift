@@ -20,6 +20,8 @@ struct ForeheadEditorView: View {
     /// Photo handed back by the camera; applied while the camera cover is still up, with one
     /// forced re-render when it closes (updates there can otherwise be swallowed until a tap).
     @State private var pendingCapture: UIImage?
+    /// The region the camera's guide frame covered, applied with the photo.
+    @State private var pendingFrame: CameraFrame?
     /// Bumped when the camera cover closes; resets the card's identity to force a fresh render.
     @State private var cardNudge = 0
     @State private var confirmDelete: Bool = false
@@ -121,7 +123,8 @@ struct ForeheadEditorView: View {
             Task { await loadPicked(item) }
         }
         .fullScreenCover(isPresented: $showCamera) {
-            CameraCaptureView { captured in
+            CameraCaptureView { captured, frame in
+                pendingFrame = frame
                 pendingCapture = captured
             }
         }
@@ -129,7 +132,8 @@ struct ForeheadEditorView: View {
             // Apply while the camera cover is still up: the editor stays mounted behind it,
             // so the photo is in place before the dismissal starts.
             guard let captured else { return }
-            applyNewPhoto(captured)
+            applyNewPhoto(captured, framed: pendingFrame)
+            pendingFrame = nil
             pendingCapture = nil
         }
         .onChange(of: showCamera) { _, showing in
@@ -405,7 +409,7 @@ struct ForeheadEditorView: View {
         applyNewPhoto(image)
     }
 
-    private func applyNewPhoto(_ image: UIImage) {
+    private func applyNewPhoto(_ image: UIImage, framed frame: CameraFrame? = nil) {
         let scaled = CustomForehead.downscaled(image)
         studioTask?.cancel()
         studioPhoto = nil
@@ -415,12 +419,36 @@ struct ForeheadEditorView: View {
         // until the next interaction, so the photo appeared only after a drag.
         photo = scaled
         photoChanged = true
-        cropOffset = 0.1
-        cropX = 0.5
-        zoom = 1
+        if let frame {
+            crop(to: frame, in: scaled)
+        } else {
+            cropOffset = 0.1
+            cropX = 0.5
+            zoom = 1
+        }
         visible = 0.42
         Haptics.tap()
         if useStudio { makeStudioPhoto() }
+    }
+
+    /// Sets zoom and crop so the card shows the region the camera's guide frame covered. The
+    /// full photo is kept, so the player can still pinch or drag to reframe. If the frame needs
+    /// more zoom than the slider allows, the closest zoom wins and the frame stays on screen.
+    private func crop(to frame: CameraFrame, in photo: UIImage) {
+        let w = photo.size.width, h = photo.size.height
+        let minDim = min(w, h)
+        let wanted = 1 / max(frame.fFrac, 0.0001)
+        zoom = min(max(wanted, CustomForehead.zoomRange.lowerBound), CustomForehead.zoomRange.upperBound)
+        let cardScale = zoom / minDim
+        let drawW = w * cardScale, drawH = h * cardScale
+        let fx = frame.xFrac * w * cardScale
+        let fy = frame.yFrac * h * cardScale
+        cropX = clampUnit(drawW > 1 ? fx / (drawW - 1) : 0.5)
+        cropOffset = clampUnit(drawH > 1 ? fy / (drawH - 1) : 0.5)
+    }
+
+    private func clampUnit(_ value: Double) -> Double {
+        min(max(value, 0), 1)
     }
 
     /// Swaps in the studio-backdrop version, making it on the phone the first time.

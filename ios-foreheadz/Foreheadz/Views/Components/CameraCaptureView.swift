@@ -2,15 +2,26 @@
 import SwiftUI
 import UIKit
 
+/// The part of a captured photo that sat inside the guide frame, as fractions of the photo's
+/// upright, unmirrored dimensions (`fFrac` is the frame's side over the photo's smaller side).
+struct CameraFrame {
+    let xFrac: Double
+    let yFrac: Double
+    let fFrac: Double
+}
+
 /// Full-screen camera for snapping a new forehead. Uses AVFoundation directly (front camera
-/// first, then back, then an external one) and hands back the captured photo.
+/// first, then back, then an external one) and hands back the captured photo plus the region
+/// the guide frame covered.
 struct CameraCaptureView: View {
-    let onCapture: (UIImage) -> Void
+    let onCapture: (UIImage, CameraFrame) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var camera = CameraController()
     @State private var flash: Bool = false
+    @State private var screenSize: CGSize?
+    @State private var guideFrame: CGRect?
 
     var body: some View {
         ZStack {
@@ -20,6 +31,13 @@ struct CameraCaptureView: View {
             case .running:
                 CameraPreviewLayer(session: camera.session)
                     .ignoresSafeArea()
+                    .background {
+                        GeometryReader { g in
+                            Color.clear
+                                .onAppear { screenSize = g.size }
+                                .onChange(of: g.size) { _, _ in screenSize = g.size }
+                        }
+                    }
                     .overlay(guide)
             case .starting:
                 ProgressView().tint(.white).controlSize(.large)
@@ -98,15 +116,45 @@ struct CameraCaptureView: View {
         .onDisappear { camera.stop() }
         .onChange(of: camera.capturedImage) { _, image in
             guard let image else { return }
-            onCapture(image)
+            onCapture(image, visibleFrame(of: image))
             dismiss()
         }
     }
 
-    /// A rounded square showing roughly where the card's crop will sit.
+    /// The part of the captured photo that sat inside the guide frame, in the photo's upright,
+    /// unmirrored coordinates. The preview fills the screen and crops the sensor's frame, and
+    /// the front camera's preview is mirrored while the saved photo is not — both undone here.
+    private func visibleFrame(of image: UIImage) -> CameraFrame {
+        let rotated = image.imageOrientation == .left || image.imageOrientation == .right
+        let upW = rotated ? image.size.height : image.size.width
+        let upH = rotated ? image.size.width : image.size.height
+        guard let screen = screenSize else {
+            return CameraFrame(xFrac: 0.1, yFrac: 0.1, fFrac: 0.8)
+        }
+        let scale = max(screen.width / upW, screen.height / upH)
+        let visibleW = screen.width / scale
+        let visibleH = screen.height / scale
+        let originX = (upW - visibleW) / 2
+        let originY = (upH - visibleH) / 2
+        guard let guide = guideFrame else {
+            // No frame recorded: everything the preview showed.
+            return CameraFrame(xFrac: originX / upW, yFrac: originY / upH,
+                               fFrac: min(visibleW, visibleH) / min(upW, upH))
+        }
+        let side = guide.width / scale
+        var x = originX + guide.minX / scale
+        let y = originY + guide.minY / scale
+        if camera.isMirrored { x = upW - x - side }
+        return CameraFrame(xFrac: x / upW, yFrac: y / upH, fFrac: side / min(upW, upH))
+    }
+
+    /// A rounded square showing where the card's crop will sit; its position on the preview is
+    /// recorded so the editor can open showing exactly this region.
     private var guide: some View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height) * 0.82
+            let rect = CGRect(x: (geo.size.width - side) / 2, y: (geo.size.height - side) / 2,
+                              width: side, height: side)
             RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .strokeBorder(.white.opacity(0.7), style: StrokeStyle(lineWidth: 2, dash: [10, 8]))
                 .frame(width: side, height: side)
@@ -120,6 +168,8 @@ struct CameraCaptureView: View {
                         .offset(y: -40)
                 }
                 .position(x: geo.size.width / 2, y: geo.size.height / 2)
+                .onAppear { guideFrame = rect }
+                .onChange(of: geo.size) { _, _ in guideFrame = rect }
         }
         .allowsHitTesting(false)
     }
@@ -161,6 +211,8 @@ final class CameraController: NSObject {
     @ObservationIgnored private let output = AVCapturePhotoOutput()
     @ObservationIgnored private let queue = DispatchQueue(label: "foreheadz.camera")
     @ObservationIgnored private var input: AVCaptureDeviceInput?
+    /// The front camera's preview is mirrored on screen; the saved photo is not.
+    @ObservationIgnored var isMirrored: Bool { input?.device.position == .front }
     @ObservationIgnored private var devices: [AVCaptureDevice] = []
 
     func start() async {
