@@ -310,6 +310,7 @@ struct StoreView: View {
             if store.canResetPurchases {
                 resetButton
                 forceAdsToggle
+                testUnitsToggle
                 adsStatusLine
             }
         }
@@ -362,6 +363,22 @@ struct StoreView: View {
             set: { AdsService.shared.setForceAdsForTesting($0) }
         )) {
             Text("Force ads while Remove Ads is owned (Testing only)")
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.3))
+        }
+        .tint(Theme.emerald)
+        .frame(minHeight: 32)
+        .padding(.horizontal, 16)
+    }
+
+    /// Testing-only: swap to Google's sample ad units, which always fill. If these show,
+    /// the app's ad code works and any gap is on the AdMob account side.
+    private var testUnitsToggle: some View {
+        Toggle(isOn: Binding(
+            get: { AdsService.shared.useTestUnits },
+            set: { AdsService.shared.setUseTestUnits($0) }
+        )) {
+            Text("Use Google test ads (Testing only)")
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(.white.opacity(0.3))
         }

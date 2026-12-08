@@ -29,6 +29,11 @@ final class AdsService: NSObject, FullScreenContentDelegate {
     private(set) var canForceAds = false
     /// Testing-only: show ads even though Remove Ads is owned. Never settable on the App Store.
     private(set) var forceAdsForTesting = UserDefaults.standard.bool(forKey: "ads.forceForTesting")
+    /// Testing-only: load Google's always-filling sample units instead of the live ones.
+    private(set) var useTestUnits = UserDefaults.standard.bool(forKey: "ads.useTestUnits")
+    /// Last reason AdMob gave for not filling the interstitial (shown on the Store testing line).
+    private(set) var lastInterstitialError: String?
+    private(set) var consentBlocked = false
     private(set) var extraLivesUsedToday = 0
     private var interstitial: InterstitialAd?
     private var rewarded: RewardedAd?
@@ -64,6 +69,7 @@ final class AdsService: NSObject, FullScreenContentDelegate {
             _ = try? await ConsentForm.loadAndPresentIfRequired(from: root)
         }
         guard consent.canRequestAds else {
+            consentBlocked = true
             print("AdMob: consent state disallows ad requests; ads disabled")
             return
         }
@@ -79,8 +85,33 @@ final class AdsService: NSObject, FullScreenContentDelegate {
 
     /// Testing-only status for the Store screen: what the interstitial is doing.
     var interstitialStatus: String {
+        if consentBlocked { return "blocked by privacy consent" }
         if !isReady { return "ads not started" }
-        return interstitial == nil ? "not loaded yet" : "ready"
+        if interstitial != nil { return useTestUnits ? "ready (test ad)" : "ready" }
+        if let lastInterstitialError { return "not loaded — \(lastInterstitialError)" }
+        return "loading…"
+    }
+
+    private var interstitialUnitID: String {
+        useTestUnits && canForceAds ? "ca-app-pub-3940256099942544/4411468910" : AdConfig.interstitialUnitID
+    }
+
+    private var rewardedUnitID: String {
+        useTestUnits && canForceAds ? "ca-app-pub-3940256099942544/1712485313" : AdConfig.rewardedUnitID
+    }
+
+    /// Testing-only toggle: swap to Google's sample units and reload both ads.
+    func setUseTestUnits(_ on: Bool) {
+        useTestUnits = on
+        UserDefaults.standard.set(on, forKey: "ads.useTestUnits")
+        guard isReady else { return }
+        interstitial = nil
+        rewarded = nil
+        lastInterstitialError = nil
+        interstitialRetries = 0
+        rewardedRetries = 0
+        preloadInterstitial()
+        preloadRewarded()
     }
 
     /// True when Remove Ads ownership should suppress ads right now.
@@ -153,6 +184,11 @@ final class AdsService: NSObject, FullScreenContentDelegate {
     /// Counts a finished game towards the interstitial frequency cap.
     func registerGameOver() {
         gamesSinceAd += 1
+        // Retries may have run out; try again after every game.
+        if isReady && interstitial == nil {
+            interstitialRetries = 0
+            preloadInterstitial()
+        }
     }
 
     /// Shows an interstitial (if the cap allows) and runs `then` afterwards —
@@ -178,16 +214,19 @@ final class AdsService: NSObject, FullScreenContentDelegate {
     // MARK: - Internals
 
     private func preloadInterstitial() {
-        InterstitialAd.load(with: AdConfig.interstitialUnitID, request: Request()) { [weak self] ad, error in
+        InterstitialAd.load(with: interstitialUnitID, request: Request()) { [weak self] ad, error in
             Task { @MainActor in
                 guard let self else { return }
                 if let ad {
+                    self.lastInterstitialError = nil
                     self.interstitialRetries = 0
                     ad.fullScreenContentDelegate = self
                     self.interstitial = ad
                 } else if let error {
                     // New AdMob units can take hours to fill; keep retrying.
                     self.interstitialRetries += 1
+                    let ns = error as NSError
+                    self.lastInterstitialError = "code \(ns.code): \(ns.localizedDescription)"
                     print("Interstitial failed to load (attempt \(self.interstitialRetries)): \(error.localizedDescription)")
                     guard self.interstitialRetries <= 6 else { return }
                     Task { @MainActor in
@@ -200,7 +239,7 @@ final class AdsService: NSObject, FullScreenContentDelegate {
     }
 
     private func preloadRewarded() {
-        RewardedAd.load(with: AdConfig.rewardedUnitID, request: Request()) { [weak self] ad, error in
+        RewardedAd.load(with: rewardedUnitID, request: Request()) { [weak self] ad, error in
             Task { @MainActor in
                 guard let self else { return }
                 if let ad {
