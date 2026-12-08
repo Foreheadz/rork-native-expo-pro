@@ -17,6 +17,9 @@ struct ForeheadEditorView: View {
     @State private var gender: String?
     @State private var pickerItem: PhotosPickerItem?
     @State private var showCamera: Bool = false
+    /// Photo handed back by the camera; applied after the camera cover is fully gone
+    /// (updating the card while the cover is dismissing can be swallowed until the next tap).
+    @State private var pendingCapture: UIImage?
     @State private var confirmDelete: Bool = false
     @State private var saveFailed: Bool = false
     @State private var loadingPhoto: Bool = false
@@ -116,7 +119,16 @@ struct ForeheadEditorView: View {
         }
         .fullScreenCover(isPresented: $showCamera) {
             CameraCaptureView { captured in
+                pendingCapture = captured
+            }
+        }
+        .onChange(of: pendingCapture) { _, captured in
+            guard let captured else { return }
+            Task { @MainActor in
+                // Let the camera cover finish its dismissal first.
+                try? await Task.sleep(for: .seconds(0.45))
                 applyNewPhoto(captured)
+                pendingCapture = nil
             }
         }
         .confirmationDialog("Delete this Forehead?", isPresented: $confirmDelete, titleVisibility: .visible) {
