@@ -7,6 +7,7 @@ struct ContentView: View {
     @State private var daily = DailyChallengeService.shared
     @State private var launch = DailyLaunch.shared
     @Environment(\.scenePhase) private var scenePhase
+    @State private var incomingShare: IncomingForehead?
 
     init() {
         UITabBarItem.appearance().badgeColor = UIColor(Theme.amber)
@@ -62,6 +63,27 @@ struct ContentView: View {
         .onChange(of: launch.requestCount) { _, _ in
             Task { await openDailyIfRequested() }
         }
+        .onOpenURL { url in
+            // A Foreheadz file tapped in AirDrop, Messages or Files.
+            guard url.pathExtension.lowercased() == ForeheadShare.fileExtension,
+                  let shared = ForeheadShare.read(from: url) else { return }
+            incomingShare = IncomingForehead(item: shared.item, photo: shared.photo)
+        }
+        .sheet(item: $incomingShare) { incoming in
+            ForeheadImportView(item: incoming.item, photo: incoming.photo) {
+                _ = CustomForeheadStore.shared.save(incoming.item, photo: incoming.photo)
+                incomingShare = nil
+            } onCancel: {
+                incomingShare = nil
+            }
+        }
+    }
+
+    /// A forehead sent by someone else, awaiting the player's confirmation.
+    private struct IncomingForehead: Identifiable {
+        let id = UUID()
+        let item: CustomForehead
+        let photo: UIImage
     }
 
     /// Acts on a remembered reminder tap once the tabs are on screen.

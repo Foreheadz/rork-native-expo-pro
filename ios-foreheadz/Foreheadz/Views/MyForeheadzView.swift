@@ -4,6 +4,7 @@ import SwiftUI
 struct MyForeheadzView: View {
     @State private var store = CustomForeheadStore.shared
     @State private var editing: EditorTarget?
+    @State private var sharePackage: SharePackage?
 
     private let columns = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
     private let borders: [Color] = [Theme.pink, Theme.amber, Theme.purple]
@@ -37,6 +38,9 @@ struct MyForeheadzView: View {
                                 .buttonStyle(PressableStyle())
                                 .contextMenu {
                                     Button("Edit", systemImage: "pencil") { editing = EditorTarget(item: item) }
+                                    Button("Share", systemImage: "square.and.arrow.up") {
+                                        shareForehead(item)
+                                    }
                                     Button("Delete", systemImage: "trash", role: .destructive) {
                                         withAnimation(.snappy) { store.delete(item) }
                                     }
@@ -68,6 +72,18 @@ struct MyForeheadzView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .sheet(item: $editing) { target in
             ForeheadEditorView(existing: target.item)
+        }
+        .sheet(item: $sharePackage) { package in
+            ShareSheet(url: package.url)
+        }
+    }
+
+    /// Packages the face (photo, name, clues) into one file and opens the share sheet.
+    private func shareForehead(_ item: CustomForehead) {
+        Task { @MainActor in
+            guard let photo = store.photo(for: item),
+                  let url = ForeheadShare.file(for: item, photo: photo) else { return }
+            sharePackage = SharePackage(url: url)
         }
     }
 
@@ -117,6 +133,23 @@ struct MyForeheadzView: View {
 private struct EditorTarget: Identifiable {
     let id = UUID()
     let item: CustomForehead?
+}
+
+/// A packaged forehead ready for the share sheet.
+private struct SharePackage: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+/// The standard iOS share sheet, pointed at the share file.
+private struct ShareSheet: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
 /// One face in the grid: a thumbnail of the saved photo with the name over a soft fade.
