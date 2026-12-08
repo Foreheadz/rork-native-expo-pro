@@ -404,14 +404,14 @@ struct ForeheadEditorView: View {
         studioPhoto = nil
         studioState = .idle
         originalPhoto = scaled
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-            photo = scaled
-            photoChanged = true
-            cropOffset = 0.1
-            cropX = 0.5
-            zoom = 1
-            visible = 0.42
-        }
+        // Plain assignment on purpose: an animation here let the old frame survive
+        // until the next interaction, so the photo appeared only after a drag.
+        photo = scaled
+        photoChanged = true
+        cropOffset = 0.1
+        cropX = 0.5
+        zoom = 1
+        visible = 0.42
         Haptics.tap()
         if useStudio { makeStudioPhoto() }
     }
@@ -530,6 +530,9 @@ private struct GameCardEditor: View {
                         .strokeBorder(.white.opacity(0.12), lineWidth: 2)
                 }
                 .contentShape(.rect)
+                // Fresh identity per photo: no stale diffing can leave the new
+                // photo unrendered until the next touch.
+                .id(photo)
                 .gesture(dragGesture(side: side).simultaneously(with: pinchGesture), including: photo == nil ? .subviews : .all)
             }
             .aspectRatio(1, contentMode: .fit)
@@ -550,7 +553,6 @@ private struct GameCardEditor: View {
         .aspectRatio(1, contentMode: .fit)
         .padding(.bottom, 14)
         .animation(.easeInOut(duration: 0.2), value: framing)
-        .animation(.spring(response: 0.45, dampingFraction: 0.8), value: photo)
         .sensoryFeedback(.selection, trigger: dragMode == nil && pinchStart == nil)
         .onAppear {
             withAnimation(.easeInOut(duration: 1).repeatForever(autoreverses: true)) { pulse = true }

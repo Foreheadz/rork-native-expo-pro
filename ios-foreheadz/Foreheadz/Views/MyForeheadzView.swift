@@ -31,7 +31,7 @@ struct MyForeheadzView: View {
                             ForEach(Array(store.items.enumerated()), id: \.element.id) { index, item in
                                 Button {
                                     Haptics.tap()
-                                    editing = EditorTarget(item: item)
+                                    shareForehead(item)
                                 } label: {
                                     CustomForeheadTile(item: item, border: borders[index % borders.count])
                                 }
@@ -152,44 +152,54 @@ private struct ShareSheet: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
-/// One face in the grid: a thumbnail of the saved photo with the name over a soft fade.
+/// One face in the grid, drawn like the card in a game: square crop with the face's own framing,
+/// the mask hiding everything below the line, a "?" in the dark zone, the name at the bottom.
 private struct CustomForeheadTile: View {
     let item: CustomForehead
     let border: Color
-    @State private var image: UIImage?
+    @State private var card: UIImage?
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Color.white.opacity(0.05)
-                .overlay {
-                    if let image {
-                        Image(uiImage: image)
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                            .allowsHitTesting(false)
-                            .overlay {
-                                LinearGradient(
-                                    stops: [
-                                        .init(color: .clear, location: 0.6),
-                                        .init(color: Color(hex: 0x0F0A1E).opacity(0.85), location: 1),
-                                    ],
-                                    startPoint: .top, endPoint: .bottom
-                                )
-                            }
-                    } else {
-                        ProgressView().tint(border)
-                    }
-                }
-                .clipped()
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(LinearGradient(colors: [Theme.purple, Theme.indigo], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .blur(radius: 18)
+                .opacity(0.35)
 
-            Text(item.name)
-                .font(.system(size: 16, weight: .heavy, design: .rounded))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .shadow(color: .black.opacity(0.7), radius: 4)
-                .padding(.horizontal, 8)
-                .padding(.bottom, 12)
+            if let card {
+                Image(uiImage: card)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .mask(alignment: .top) {
+                        LinearGradient(
+                            stops: [
+                                .init(color: .black, location: 0),
+                                .init(color: .black, location: max(0, item.visibleFraction - 0.08)),
+                                .init(color: .clear, location: item.visibleFraction),
+                            ],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                    }
+                    .allowsHitTesting(false)
+            } else {
+                ProgressView().tint(border)
+            }
+
+            VStack(spacing: 0) {
+                Spacer()
+                Text("?")
+                    .font(Theme.display(34))
+                    .foregroundStyle(.white.opacity(0.08))
+                Text(item.name)
+                    .font(.system(size: 16, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .shadow(color: .black.opacity(0.7), radius: 4)
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 10)
+            }
+            .allowsHitTesting(false)
         }
         .aspectRatio(1, contentMode: .fit)
         .clipShape(.rect(cornerRadius: 20, style: .continuous))
@@ -198,9 +208,9 @@ private struct CustomForeheadTile: View {
         .task(id: item.updatedAt) {
             let store = CustomForeheadStore.shared
             guard let photo = store.photo(for: item) else { return }
-            let width: CGFloat = 480
-            let height = width * photo.size.height / max(photo.size.width, 1)
-            image = await photo.byPreparingThumbnail(ofSize: CGSize(width: width, height: height)) ?? photo
+            card = await Task.detached(priority: .utility) {
+                CustomForehead.renderSquare(photo, offset: item.cropOffset, x: item.cropX, zoom: item.zoom, side: 480)
+            }.value
         }
     }
 }
