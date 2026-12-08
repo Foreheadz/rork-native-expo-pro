@@ -408,7 +408,7 @@ private struct HomeMetrics {
         logoSize = 128 * scale
         titleSize = min(56 * scale, size.width * 0.14)
         buttonHeight = 60 * min(max(scale, 0.9), 1.12)
-        buttonSpacing = 20 * scale
+        buttonSpacing = 30 * scale
         sectionGap = 32 * scale
         topGap = 12 * scale
         featureHeight = 108 * scale
