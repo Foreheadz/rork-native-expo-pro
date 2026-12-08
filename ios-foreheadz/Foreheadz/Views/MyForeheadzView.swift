@@ -27,6 +27,12 @@ struct MyForeheadzView: View {
                     if store.items.isEmpty {
                         emptyState
                     } else {
+                        Text("Tap a Forehead to share it with friends via Messages or AirDrop")
+                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.5))
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                            .padding(.horizontal, 12)
                         LazyVGrid(columns: columns, spacing: 14) {
                             ForEach(Array(store.items.enumerated()), id: \.element.id) { index, item in
                                 Button {

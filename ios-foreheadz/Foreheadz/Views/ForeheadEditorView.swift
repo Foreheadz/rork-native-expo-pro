@@ -17,9 +17,11 @@ struct ForeheadEditorView: View {
     @State private var gender: String?
     @State private var pickerItem: PhotosPickerItem?
     @State private var showCamera: Bool = false
-    /// Photo handed back by the camera; applied after the camera cover is fully gone
-    /// (updating the card while the cover is dismissing can be swallowed until the next tap).
+    /// Photo handed back by the camera; applied while the camera cover is still up, with one
+    /// forced re-render when it closes (updates there can otherwise be swallowed until a tap).
     @State private var pendingCapture: UIImage?
+    /// Bumped when the camera cover closes; resets the card's identity to force a fresh render.
+    @State private var cardNudge = 0
     @State private var confirmDelete: Bool = false
     @State private var saveFailed: Bool = false
     @State private var loadingPhoto: Bool = false
@@ -56,6 +58,7 @@ struct ForeheadEditorView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         GameCardEditor(photo: photo, visible: $visible, offsetY: $cropOffset, offsetX: $cropX,
                                        zoom: $zoom, isLoading: loadingPhoto)
+                            .id(cardNudge)
                             .padding(.top, 8)
                         zoomControls
                         photoButtons
@@ -123,13 +126,17 @@ struct ForeheadEditorView: View {
             }
         }
         .onChange(of: pendingCapture) { _, captured in
+            // Apply while the camera cover is still up: the editor stays mounted behind it,
+            // so the photo is in place before the dismissal starts.
             guard let captured else { return }
-            Task { @MainActor in
-                // Let the camera cover finish its dismissal first.
-                try? await Task.sleep(for: .seconds(0.45))
-                applyNewPhoto(captured)
-                pendingCapture = nil
-            }
+            applyNewPhoto(captured)
+            pendingCapture = nil
+        }
+        .onChange(of: showCamera) { _, showing in
+            // When the cover has closed, bump the card's identity once. That forces a fresh
+            // render even if the update made behind the cover was dropped — the bug where the
+            // photo only appeared after the next touch.
+            if !showing { cardNudge += 1 }
         }
         .confirmationDialog("Delete this Forehead?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
