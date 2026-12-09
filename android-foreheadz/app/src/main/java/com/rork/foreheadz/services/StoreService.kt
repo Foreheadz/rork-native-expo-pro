@@ -63,7 +63,7 @@ object StoreService {
     const val REMOVE_ADS = "remove_ads"
     const val BUNDLE = "everything_bundle"
     val PACK_ENTITLEMENTS = listOf(
-        "pack_music_1", "pack_music_2", "pack_sports_1", "pack_sports_2",
+        "pack_music_1", "pack_sports_1",
         "pack_toons", "pack_creators", "pack_movies",
     )
     /** Entitlement ids from before the 2026 repack, kept for grandfathering. */
@@ -129,10 +129,11 @@ object StoreService {
     private fun apply(info: CustomerInfo) {
         fun active(id: String) = info.entitlements[id]?.isActive == true
         val owned = PACK_ENTITLEMENTS.filterTo(mutableSetOf()) { active(it) }
-        // Grandfathered purchases: the old full packs unlock both of their halves,
-        // and the old bundle (or owning all four legacy packs) unlocks every current pack.
-        if (active("pack_music")) owned += setOf("pack_music_1", "pack_music_2")
-        if (active("pack_sports")) owned += setOf("pack_sports_1", "pack_sports_2")
+        // Grandfathered purchases: the pre-2026 full packs and the retired second halves
+        // (pack_music_2, pack_sports_2) unlock the merged pack, and the old bundle
+        // (or owning all four legacy packs) unlocks every current pack.
+        if (active("pack_music") || active("pack_music_2")) owned += "pack_music_1"
+        if (active("pack_sports") || active("pack_sports_2")) owned += "pack_sports_1"
         if (active(BUNDLE) || LEGACY_ALL_PACKS.all { active(it) }) {
             owned.clear()
             owned += PACK_ENTITLEMENTS

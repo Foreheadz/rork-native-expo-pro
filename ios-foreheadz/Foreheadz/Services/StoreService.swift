@@ -12,7 +12,7 @@ final class StoreService {
 
     static let removeAdsEntitlement = "remove_ads"
     static let packEntitlements = [
-        "pack_music_1", "pack_music_2", "pack_sports_1", "pack_sports_2",
+        "pack_music_1", "pack_sports_1",
         "pack_toons", "pack_creators", "pack_movies",
     ]
 
@@ -70,16 +70,14 @@ final class StoreService {
     private func apply(_ info: CustomerInfo) {
         hasRemoveAds = info.entitlements[Self.removeAdsEntitlement]?.isActive == true
         var owned = Set(Self.packEntitlements.filter { info.entitlements[$0]?.isActive == true })
-        // Grandfathered purchases from before the 2026 repack: the old full packs
-        // unlock both of their halves, and the old bundle (or owning all four
-        // legacy pack entitlements) unlocks every current pack.
-        if info.entitlements["pack_music"]?.isActive == true {
+        // Grandfathered purchases: the pre-2026 full packs and the retired second
+        // halves (pack_music_2, pack_sports_2) unlock the merged pack, and the old
+        // bundle (or owning all four legacy pack entitlements) unlocks every pack.
+        if ["pack_music", "pack_music_2"].contains(where: { info.entitlements[$0]?.isActive == true }) {
             owned.insert("pack_music_1")
-            owned.insert("pack_music_2")
         }
-        if info.entitlements["pack_sports"]?.isActive == true {
+        if ["pack_sports", "pack_sports_2"].contains(where: { info.entitlements[$0]?.isActive == true }) {
             owned.insert("pack_sports_1")
-            owned.insert("pack_sports_2")
         }
         if info.entitlements["everything_bundle"]?.isActive == true
             || ["pack_music", "pack_sports", "pack_toons", "pack_creators"]

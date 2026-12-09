@@ -34,10 +34,8 @@ export type CelebPatch = Partial<
 export type Pack = { id: string; title: string; emoji: string; tagline: string };
 
 export const PACKS: Pack[] = [
-  { id: "pack_music_1", title: "Music Icons Pack 1", emoji: "🎤", tagline: "Chart-toppers & legends" },
-  { id: "pack_music_2", title: "Music Icons Pack 2", emoji: "🎸", tagline: "Anthems & headliners" },
-  { id: "pack_sports_1", title: "Sports Legends Pack 1", emoji: "🏆", tagline: "GOATs of every game" },
-  { id: "pack_sports_2", title: "Sports Legends Pack 2", emoji: "🥇", tagline: "Champions & rising stars" },
+  { id: "pack_music_1", title: "Music Icons", emoji: "🎤", tagline: "Chart-toppers & legends" },
+  { id: "pack_sports_1", title: "Sports Legends", emoji: "🏆", tagline: "GOATs of every game" },
   { id: "pack_toons", title: "Toon Universe", emoji: "🎨", tagline: "Cartoons & anime faces" },
   { id: "pack_creators", title: "Reality & Web", emoji: "📺", tagline: "Creators & TV faces" },
   { id: "pack_movies", title: "Movie Icons", emoji: "🎬", tagline: "Blockbuster legends" },

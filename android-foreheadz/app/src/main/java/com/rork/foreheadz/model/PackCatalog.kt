@@ -18,33 +18,20 @@ data class Pack(
  */
 object PackCatalog {
     val packs: List<Pack> = listOf(
-        Pack("pack_music_1", "Music Icons Pack 1", "🎤", "Chart-toppers & legends", setOf(
-            "Adele", "Avril Lavigne", "Benson Boone", "Billie Eilish", "Bruno Mars", "Carrie Underwood",
-            "Celine Dion", "Drake", "Dua Lipa", "Harry Styles", "Ice Cube", "Jay-Z", "Jennifer Lopez",
-            "Kendrick Lamar", "Miley Cyrus", "Morgan Wallen", "Nicki Minaj", "Olivia Rodrigo",
-            "Ozzy Osbourne", "Paul McCartney", "Pink", "Post Malone", "Sabrina Carpenter", "Snoop Dogg",
-            "Taylor Swift",
+        // Music and Sports were each two packs until 2026-12-09; pack_music_2 and pack_sports_2
+        // are retired (owners grandfathered in StoreService). Less famous names moved to free play.
+        Pack("pack_music_1", "Music Icons", "🎤", "Chart-toppers & legends", setOf(
+            "Taylor Swift", "Beyoncé", "Rihanna", "Adele", "Billie Eilish", "Ariana Grande", "Drake",
+            "Ed Sheeran", "Justin Bieber", "Bruno Mars", "Harry Styles", "The Weeknd", "Sabrina Carpenter",
+            "Olivia Rodrigo", "Dua Lipa", "Miley Cyrus", "Post Malone", "Kendrick Lamar", "Jay-Z",
+            "Snoop Dogg", "Nicki Minaj", "Jennifer Lopez", "Paul McCartney", "Celine Dion", "Cardi B",
         )),
-        Pack("pack_music_2", "Music Icons Pack 2", "🎸", "Anthems & headliners", setOf(
-            "50 Cent", "Ariana Grande", "Beyoncé", "Blue Ivy Carter", "Cardi B", "Charlie Puth",
-            "Doja Cat", "Ed Sheeran", "Gwen Stefani", "Hayley Williams", "John Legend", "Jon Bon Jovi",
-            "Justin Bieber", "Kesha", "Lenny Kravitz", "Lil Wayne", "Luke Combs", "Megan Thee Stallion",
-            "Mick Jagger", "Reba McEntire", "Rihanna", "Sam Smith", "Sting", "The Kid LAROI", "The Weeknd",
-        )),
-        Pack("pack_sports_1", "Sports Legends Pack 1", "🏆", "GOATs of every game", setOf(
-            "Aaron Rodgers", "Alex Morgan", "Bronny James", "Charles Leclerc", "Coco Gauff",
-            "Conor McGregor", "Endrick", "Giannis Antetokounmpo", "Jude Bellingham",
-            "Khabib Nurmagomedov", "Lamar Jackson", "Lewis Hamilton", "Max Verstappen",
-            "Michael Jordan", "Neymar Jr.", "Nikola Jokić", "Peyton Manning", "Phil Mickelson",
-            "Rafael Nadal", "Ronda Rousey", "Simone Biles", "Stephen Curry", "Tiger Woods",
-            "Usain Bolt", "Victor Wembanyama",
-        )),
-        Pack("pack_sports_2", "Sports Legends Pack 2", "🥇", "Champions & rising stars", setOf(
-            "A'ja Wilson", "Angel Reese", "Breanna Stewart", "Carlos Alcaraz",
-            "Cooper Flagg", "Cristiano Ronaldo Jr.", "David Beckham", "David Ortiz", "Eli Manning",
-            "Ja Morant", "Joel Embiid", "Jon Jones", "Josh Allen", "Lamine Yamal", "Lando Norris",
-            "LeBron James", "Luka Dončić", "Megan Rapinoe", "Mike Tyson", "Novak Djokovic",
-            "Ronald Acuña Jr.", "Rory McIlroy", "Scottie Scheffler", "Kobe Bryant", "Shohei Ohtani",
+        Pack("pack_sports_1", "Sports Legends", "🏆", "GOATs of every game", setOf(
+            "Michael Jordan", "LeBron James", "Kobe Bryant", "Tiger Woods", "Stephen Curry", "Simone Biles",
+            "Usain Bolt", "Mike Tyson", "David Beckham", "Shohei Ohtani", "Peyton Manning", "Conor McGregor",
+            "Rafael Nadal", "Novak Djokovic", "Neymar Jr.", "Lewis Hamilton", "Aaron Rodgers", "Josh Allen",
+            "Lamar Jackson", "Giannis Antetokounmpo", "Angel Reese", "Coco Gauff", "Eli Manning",
+            "Ronda Rousey", "Luka Dončić",
         )),
         Pack("pack_toons", "Toon Universe", "🎨", "Cartoons & anime faces", setOf(
             "Ash Ketchum", "Bender", "Bugs Bunny", "Charizard", "Daffy Duck", "Dora the Explorer",
