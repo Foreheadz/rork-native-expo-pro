@@ -1,6 +1,7 @@
 package com.rork.foreheadz.services
 
 import com.rork.foreheadz.model.Celebrity
+import com.rork.foreheadz.model.PackCatalog
 import com.rork.foreheadz.model.Round
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,12 @@ object RoundProvider {
     /** Chance that a round becomes one of the player's own faces while the cap allows it. */
     private const val CUSTOM_CHANCE = 0.3
 
+    /** Sneak peek state for the current game (see [SneakPeekPolicy]). */
+    private var sneakPlanned = false
+    private var sneakDealt = false
+    /** Rounds handed to gameplay this session, so makeRound knows each round's position. */
+    private var dealt = 0
+
     /** The player's own faces, when the mix-in toggle is on. */
     private val customPool: List<Celebrity> get() = CustomForeheadStore.playable
 
@@ -41,10 +48,13 @@ object RoundProvider {
 
     /** Starts a new game. Cross-session no-repeat memory lives in [RotationStore].
      *  Custom rounds left over from an earlier game are dropped so the per-game cap and the
-     *  toggle always apply to this game. */
-    fun beginSession() {
+     *  toggle always apply to this game. `sneakPeeks` lets solo modes deal one round from an
+     *  unowned pack (never team games). */
+    fun beginSession(sneakPeeks: Boolean = false) {
         queue.removeAll { it.celebrity.isCustom }
         customsDealt.clear()
+        sneakDealt = false
+        sneakPlanned = sneakPeeks && SneakPeekPolicy.planGame()
         prefetch()
     }
 
@@ -52,12 +62,15 @@ object RoundProvider {
         val owned = StoreService.state.value.ownedPacks
         while (queue.isNotEmpty()) {
             val round = queue.removeFirst()
-            if (StoreService.isUnlocked(round.celebrity, owned)) {
+            // A sneak peek round is from an unowned pack on purpose: hand it out anyway.
+            if (round.sneakPack != null || StoreService.isUnlocked(round.celebrity, owned)) {
+                dealt++
                 prefetch()
                 return round
             }
         }
         val round = makeRound()
+        dealt++
         prefetch()
         return round
     }
@@ -85,6 +98,7 @@ object RoundProvider {
                 }
             }
         }
+        makeSneakPeekRound()?.let { return it }
         var celebrity = RotationStore.pickCelebrity(pool) ?: return null
         var portrait = PortraitService.portrait(celebrity)
         var attempts = 0
@@ -96,6 +110,22 @@ object RoundProvider {
         val look = RotationStore.nextLook(celebrity)
         val hints = RotationStore.hintSlice(celebrity) ?: celebrity.hints
         return Round(celebrity, look, hints, options(celebrity), portrait)
+    }
+
+    /** At most one peek per game, never in the first 5 rounds, from a pack the player
+     *  doesn't own (see [SneakPeekPolicy]). Falls through to a normal round when the
+     *  pack faces can't be dealt. */
+    private suspend fun makeSneakPeekRound(): Round? {
+        if (!sneakPlanned || sneakDealt || dealt + queue.size < SneakPeekPolicy.MIN_ROUND_INDEX) return null
+        val pack = SneakPeekPolicy.packToShow(StoreService.state.value.ownedPacks) ?: return null
+        val locked = CelebrityCatalog.celebrities.value.filter { PackCatalog.packContaining(it.name)?.id == pack.id }
+        val celebrity = RotationStore.pickCelebrity(locked) ?: return null
+        val portrait = PortraitService.portrait(celebrity) ?: return null
+        sneakDealt = true
+        SneakPeekPolicy.recordShown(pack.id)
+        val look = RotationStore.nextLook(celebrity)
+        val hints = RotationStore.hintSlice(celebrity) ?: celebrity.hints
+        return Round(celebrity, look, hints, options(celebrity), portrait, sneakPack = pack)
     }
 
     /** Wrong options for a custom face: same-gender faces first, then anyone. */

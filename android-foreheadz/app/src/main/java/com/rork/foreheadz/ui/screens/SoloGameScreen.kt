@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SportsKabaddi
 import androidx.compose.material.icons.filled.Timer
@@ -59,11 +60,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rork.foreheadz.model.ForeheadLook
 import com.rork.foreheadz.model.GameMode
+import com.rork.foreheadz.model.Pack
+import com.rork.foreheadz.model.Round
 import com.rork.foreheadz.services.AdsService
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.ScoreStore
+import com.rork.foreheadz.services.SneakPeekPolicy
 import com.rork.foreheadz.services.SoundEngine
 import com.rork.foreheadz.services.StoreService
+import com.rork.foreheadz.services.StoreState
 import com.rork.foreheadz.ui.components.AnswerFlashView
 import com.rork.foreheadz.ui.components.AnswerGrid
 import com.rork.foreheadz.ui.components.ArcadeButton
@@ -83,6 +88,7 @@ import com.rork.foreheadz.ui.components.HintGrid
 import com.rork.foreheadz.ui.components.MilestoneBanner
 import com.rork.foreheadz.ui.components.RollingNumber
 import com.rork.foreheadz.ui.components.StatPill
+import com.rork.foreheadz.ui.components.pressable
 import com.rork.foreheadz.ui.components.TimerBar
 import com.rork.foreheadz.ui.components.UrgencyVignette
 import com.rork.foreheadz.ui.theme.Palette
@@ -122,6 +128,9 @@ fun SoloGameScreen(mode: GameMode, playerName: String, onHome: () -> Unit, onHea
                     s = s,
                     playerName = vm.playerName,
                     isWide = isWide,
+                    sneakPeek = s.sneakPeek,
+                    store = store,
+                    onSneakDecline = { vm.declineSneakPeek() },
                     onPlayAgain = { Haptics.thump(); AdsService.maybeShowInterstitial { vm.restart() } },
                     onHeadToHead = { AdsService.maybeShowInterstitial(onHeadToHead) },
                     onHome = { AdsService.maybeShowInterstitial(onHome) },
@@ -354,12 +363,22 @@ private fun Heart(filled: Boolean) {
 }
 
 @Composable
-private fun SoloGameOver(s: SoloUiState, playerName: String, isWide: Boolean, onPlayAgain: () -> Unit, onHeadToHead: () -> Unit, onHome: () -> Unit) {
+private fun SoloGameOver(
+    s: SoloUiState,
+    playerName: String,
+    isWide: Boolean,
+    sneakPeek: Round?,
+    store: StoreState,
+    onSneakDecline: () -> Unit,
+    onPlayAgain: () -> Unit,
+    onHeadToHead: () -> Unit,
+    onHome: () -> Unit,
+) {
     val highScore by ScoreStore.highScore.collectAsStateWithLifecycle()
     val bounce = rememberBounce()
     val shape = RoundedCornerShape(24.dp)
     if (isWide) {
-        WideSoloGameOver(s, playerName, highScore, bounce, onPlayAgain, onHeadToHead, onHome)
+        WideSoloGameOver(s, playerName, highScore, bounce, sneakPeek, store, onSneakDecline, onPlayAgain, onHeadToHead, onHome)
         return
     }
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
@@ -412,6 +431,7 @@ private fun SoloGameOver(s: SoloUiState, playerName: String, isWide: Boolean, on
                 } else if (highScore > 0) {
                     Text("Best: $highScore pts", style = rounded(13f, FontWeight.Bold), color = Color.White.copy(alpha = 0.4f))
                 }
+                sneakPeek?.sneakPack?.let { SneakPeekCard(it, sneakPeek.celebrity.name, store, onSneakDecline) }
 
                 Column(
                     Modifier.padding(top = 10.dp),
@@ -441,6 +461,9 @@ private fun WideSoloGameOver(
     playerName: String,
     highScore: Int,
     bounce: Float,
+    sneakPeek: Round?,
+    store: StoreState,
+    onSneakDecline: () -> Unit,
     onPlayAgain: () -> Unit,
     onHeadToHead: () -> Unit,
     onHome: () -> Unit,
@@ -488,10 +511,64 @@ private fun WideSoloGameOver(
                 } else if (highScore > 0) {
                     Text("Best: $highScore pts", style = rounded(13f, FontWeight.Bold), color = Color.White.copy(alpha = 0.4f))
                 }
+                sneakPeek?.sneakPack?.let { SneakPeekCard(it, sneakPeek.celebrity.name, store, onSneakDecline) }
                 ArcadeButton("Play Again", onClick = onPlayAgain, icon = Icons.Filled.Refresh)
                 ArcadeButton("Head to Head", onClick = onHeadToHead, style = ArcadeStyle.Coral, icon = Icons.Filled.SportsKabaddi)
                 HomeLink(onClick = onHome)
             }
         }
+    }
+}
+
+/** Game-over unlock card for the round's sneak peek: which pack, who they met, and the
+ *  one-tap unlock. Quiet on purpose — no interruption during play. */
+@Composable
+private fun SneakPeekCard(pack: Pack, metName: String, store: StoreState, onDecline: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    val owned = pack.id in store.ownedPacks
+    LaunchedEffect(pack.id) { Haptics.tap() }
+    LaunchedEffect(owned) { if (owned) SneakPeekPolicy.recordPurchase() }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Color.White.copy(alpha = 0.05f), shape)
+            .border(1.dp, Palette.Amber.copy(alpha = 0.55f), shape)
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            "SNEAK PEEK · ${pack.emoji} ${pack.title}",
+            style = rounded(11f, FontWeight.Black, 2f),
+            color = Palette.Amber,
+        )
+        Text(
+            "You met $metName",
+            style = rounded(18f, FontWeight.Black, 1f),
+            color = Color.White,
+            maxLines = 1,
+        )
+        if (owned) {
+            Text("Unlocked ✓", style = rounded(16f, FontWeight.Black, 2f), color = Palette.Emerald)
+        } else {
+            ArcadeButton(
+                "Unlock all ${pack.names.size} faces",
+                onClick = { StoreService.purchase(pack.id) },
+                style = ArcadeStyle.Coral,
+                icon = Icons.Filled.Lock,
+                enabled = !store.isPurchasing,
+            )
+            Text(
+                StoreService.priceText(pack.id, store.offerings, "$0.99"),
+                style = rounded(12f, FontWeight.Bold, 1f),
+                color = Color.White.copy(alpha = 0.45f),
+            )
+        }
+        Text(
+            "Not now",
+            style = rounded(13f, FontWeight.Bold),
+            color = Color.White.copy(alpha = 0.45f),
+            modifier = Modifier.pressable { onDecline() }.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
     }
 }

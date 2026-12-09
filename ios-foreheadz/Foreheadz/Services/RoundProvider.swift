@@ -17,22 +17,35 @@ final class RoundProvider {
     /// The player's own faces, when the mix-in toggle is on.
     private var customPool: [Celebrity] { CustomForeheadStore.shared.playable }
 
+    /// Sneak peek state for the current game (see SneakPeekPolicy).
+    private var sneakEnabled = false
+    private var sneakPlanned = false
+    private var sneakDealt = false
+    /// Rounds handed to gameplay this session, so makeRound knows each round's position.
+    private var roundsDealt = 0
+
     /// Starts a new game. Cross-session no-repeat memory lives in RotationStore.
     /// Custom rounds left over from an earlier game are dropped so the per-game cap and the
-    /// toggle always apply to this game.
-    func beginSession() {
+    /// toggle always apply to this game. `sneakPeeks` lets solo modes deal one round from
+    /// an unowned pack (never team games).
+    func beginSession(sneakPeeks: Bool = false) {
         queue.removeAll { $0.celebrity.isCustom }
         customsThisGame = []
+        sneakEnabled = sneakPeeks
+        sneakDealt = false
+        sneakPlanned = sneakPeeks && SneakPeekPolicy.shared.planGame()
         prefetch()
     }
 
     func next() async -> Round? {
         if !queue.isEmpty {
             let round = queue.removeFirst()
+            roundsDealt += 1
             prefetch()
             return round
         }
         let round = await makeRound()
+        roundsDealt += 1
         prefetch()
         return round
     }
@@ -55,6 +68,7 @@ final class RoundProvider {
             let look = RotationStore.shared.nextLook(for: custom)
             return Round(celebrity: custom, look: look, hints: custom.hints, options: customOptions(for: custom), portrait: portrait)
         }
+        if let peek = await makeSneakPeekRound() { return peek }
         guard var celebrity = RotationStore.shared.pickCelebrity(from: pool) else { return nil }
         var portrait = await PortraitService.shared.portrait(for: celebrity)
         var attempts = 0
@@ -67,6 +81,22 @@ final class RoundProvider {
         let look = RotationStore.shared.nextLook(for: celebrity)
         let hints = RotationStore.shared.hintSlice(for: celebrity) ?? celebrity.hints
         return Round(celebrity: celebrity, look: look, hints: hints, options: options(for: celebrity), portrait: portrait)
+    }
+
+    /// At most one peek per game, never in the first 5 rounds, from a pack the player
+    /// doesn't own (see SneakPeekPolicy). Falls through to a normal round when the pack
+    /// faces can't be dealt.
+    private func makeSneakPeekRound() async -> Round? {
+        guard sneakPlanned, !sneakDealt, roundsDealt + queue.count >= SneakPeekPolicy.minRoundIndex,
+              let pack = SneakPeekPolicy.shared.packToShow(ownedPacks: StoreService.shared.ownedPacks) else { return nil }
+        let locked = CelebrityCatalog.shared.celebrities.filter { PackCatalog.pack(containing: $0.name)?.id == pack.id }
+        guard let celebrity = RotationStore.shared.pickCelebrity(from: locked),
+              let portrait = await PortraitService.shared.portrait(for: celebrity) else { return nil }
+        sneakDealt = true
+        SneakPeekPolicy.shared.recordShown(packID: pack.id)
+        let look = RotationStore.shared.nextLook(for: celebrity)
+        let hints = RotationStore.shared.hintSlice(for: celebrity) ?? celebrity.hints
+        return Round(celebrity: celebrity, look: look, hints: hints, options: options(for: celebrity), portrait: portrait, sneakPackID: pack.id)
     }
 
     /// Now and then deals one of the player's own faces: at most 3 per game, never the same twice.

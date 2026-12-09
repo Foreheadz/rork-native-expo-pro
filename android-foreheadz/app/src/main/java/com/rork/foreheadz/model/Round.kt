@@ -20,6 +20,8 @@ class Round(
     val options: List<String>,
     val portrait: Portrait?,
     val id: String = UUID.randomUUID().toString(),
+    /** Set when this round sneak peeks a pack the player doesn't own (solo modes only). */
+    val sneakPack: Pack? = null,
 )
 
 enum class FlashKind { Correct, Wrong, Timeout }

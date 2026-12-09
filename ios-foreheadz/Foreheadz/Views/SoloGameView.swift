@@ -1,4 +1,5 @@
 import SwiftUI
+import RevenueCat
 
 struct SoloGameView: View {
     @Environment(Router.self) private var router
@@ -266,6 +267,7 @@ private struct SoloGameOverView: View {
                     .frame(maxWidth: .infinity)
                     VStack(spacing: 16) {
                         stats
+                        sneakPeekCard
                         buttons
                     }
                     .frame(maxWidth: 380)
@@ -280,6 +282,7 @@ private struct SoloGameOverView: View {
                         title
                         scoreCard
                         stats
+                        sneakPeekCard
                         buttons.padding(.top, 10)
                     }
                     .padding(.horizontal, 24)
@@ -292,6 +295,29 @@ private struct SoloGameOverView: View {
             withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { trophyBounce = true }
             AdsService.shared.registerGameOver()
         }
+    }
+
+    private var sneakPeekCard: some View {
+        Group {
+            if let peek = viewModel.sneakPeek,
+               let pack = peek.sneakPackID.flatMap({ PackCatalog.pack(withID: $0) }) {
+                SneakPeekUnlockCard(
+                    pack: pack,
+                    metName: peek.celebrity.name,
+                    price: Self.sneakPrice(for: pack.id),
+                    isPurchasing: StoreService.shared.isPurchasing,
+                    onUnlock: { Task { await viewModel.purchaseSneakPeekPack() } },
+                    onDecline: { viewModel.declineSneakPeek() }
+                )
+            }
+        }
+    }
+
+    /// US-style price with a period decimal separator; falls back to the list price.
+    private static func sneakPrice(for packID: String) -> String {
+        guard let offering = StoreService.shared.offerings?.current,
+              let pkg = offering.availablePackages.first(where: { $0.identifier == packID }) else { return "$0.99" }
+        return pkg.storeProduct.localizedPriceString
     }
 
     private var trophy: some View {
@@ -379,5 +405,60 @@ private struct SoloGameOverView: View {
                         .foregroundStyle(.white.opacity(0.6))
                         .frame(minHeight: 44)
                 }
+    }
+}
+
+/// The game-over offer to unlock the pack the round's sneak peek came from.
+private struct SneakPeekUnlockCard: View {
+    let pack: PackCatalog.Pack
+    let metName: String
+    let price: String
+    let isPurchasing: Bool
+    let onUnlock: () -> Void
+    let onDecline: () -> Void
+    @State private var greeted = false
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Text("SNEAK PEEK \u{2022} \(pack.title.uppercased()) \(pack.emoji)")
+                .font(.system(size: 11, weight: .black, design: .rounded))
+                .tracking(1.5)
+                .foregroundStyle(Theme.amber)
+            Text("You met \(metName)")
+                .font(.system(size: 17, weight: .black, design: .rounded))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text("Unlock all \(pack.names.count) faces for \(price)")
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.6))
+
+            Button {
+                Haptics.thump()
+                onUnlock()
+            } label: {
+                Label("Unlock", systemImage: "lock.open.fill")
+            }
+            .buttonStyle(.arcadeCoral)
+            .disabled(isPurchasing)
+
+            Button("Not now") {
+                Haptics.tick(heavy: false)
+                onDecline()
+            }
+            .font(.system(size: 13, weight: .bold, design: .rounded))
+            .foregroundStyle(.white.opacity(0.4))
+            .frame(minHeight: 32)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity)
+        .background(.white.opacity(0.05), in: .rect(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.amber.opacity(0.35)))
+        .onAppear {
+            guard !greeted else { return }
+            greeted = true
+            Haptics.tick(heavy: false)
+        }
     }
 }

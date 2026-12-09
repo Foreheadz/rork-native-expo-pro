@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import RevenueCat
 
 /// Single-player rules ported from the web `Game.jsx`.
 @Observable
@@ -33,6 +34,8 @@ final class SoloGameViewModel {
     private(set) var selectedOption: String?
     private(set) var offerSecondsLeft: Int = 0
     private(set) var isWatchingAd: Bool = false
+    /// The sneak peek round dealt this game, if any (drives the game-over unlock card).
+    private(set) var sneakPeek: Round?
     private var offerTask: Task<Void, Never>?
 
     private var store: ScoreStore?
@@ -72,7 +75,7 @@ final class SoloGameViewModel {
         self.store = store
         previousHighScore = store.highScore
         SoundEngine.shared.warmUp()
-        RoundProvider.shared.beginSession()
+        RoundProvider.shared.beginSession(sneakPeeks: mode.allowsSneakPeeks)
         loadNext()
     }
 
@@ -83,8 +86,9 @@ final class SoloGameViewModel {
         timeLeft = mode.roundTime
         isWatchingAd = false
         flash = nil; milestone = nil; showHighScoreBanner = false
+        sneakPeek = nil
         previousHighScore = store?.highScore ?? 0
-        RoundProvider.shared.beginSession()
+        RoundProvider.shared.beginSession(sneakPeeks: mode.allowsSneakPeeks)
         loadNext()
     }
 
@@ -104,6 +108,7 @@ final class SoloGameViewModel {
             let next = await RoundProvider.shared.next()
             guard let self, let next, !Task.isCancelled else { return }
             self.round = next
+            if next.sneakPackID != nil { self.sneakPeek = next }
             self.roundNumber += 1
             self.elapsed = 0
             if self.mode != .beatTheClock { self.timeLeft = self.mode.roundTime }
@@ -297,6 +302,24 @@ final class SoloGameViewModel {
     func declineExtraLife() {
         guard phase == .continueOffer, !isWatchingAd else { return }
         finish()
+    }
+
+    /// "Not now" on the game-over unlock card: one tap closer to the 3-day pause.
+    func declineSneakPeek() {
+        SneakPeekPolicy.shared.recordDeclined()
+        sneakPeek = nil
+    }
+
+    /// Unlock right from the game-over card; the card clears once the pack is owned.
+    func purchaseSneakPeekPack() async {
+        guard let packID = sneakPeek?.sneakPackID,
+              let offering = StoreService.shared.offerings?.current,
+              let pkg = offering.availablePackages.first(where: { $0.identifier == packID }) else { return }
+        await StoreService.shared.purchase(pkg)
+        if StoreService.shared.ownedPacks.contains(packID) {
+            SneakPeekPolicy.shared.recordPurchase()
+            sneakPeek = nil
+        }
     }
 
     private func finish() {

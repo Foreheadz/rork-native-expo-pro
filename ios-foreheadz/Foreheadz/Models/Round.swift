@@ -24,6 +24,17 @@ struct Round: Identifiable {
     let hints: [String]
     let options: [String]
     let portrait: Portrait?
+    /// Set when this round sneak peeks a pack the player doesn't own (solo modes only).
+    var sneakPackID: String?
+
+    init(celebrity: Celebrity, look: ForeheadLook, hints: [String], options: [String], portrait: Portrait?, sneakPackID: String? = nil) {
+        self.celebrity = celebrity
+        self.look = look
+        self.hints = hints
+        self.options = options
+        self.portrait = portrait
+        self.sneakPackID = sneakPackID
+    }
 }
 
 /// Full-screen feedback after an answer (name only — the face never leaks).

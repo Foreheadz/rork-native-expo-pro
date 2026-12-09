@@ -21,6 +21,9 @@ enum class GameMode(
     val usesLives: Boolean get() = this != BeatTheClock
     val urgentThreshold: Int get() = if (this == BeatTheClock) 8 else 3
     val hapticThreshold: Int get() = if (this == BeatTheClock) 10 else 3
+    /** Only these solo modes deal a "sneak peek" round from an unowned pack;
+     *  the Daily is one shared puzzle and Gauntlet/Head to Head shouldn't pitch. */
+    val allowsSneakPeeks: Boolean get() = this == Infinite || this == BeatTheClock
 
     companion object {
         fun fromRaw(raw: String): GameMode = entries.firstOrNull { it.raw == raw } ?: Infinite

@@ -13,6 +13,7 @@ import com.rork.foreheadz.services.AdsService
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.RoundProvider
 import com.rork.foreheadz.services.ScoreStore
+import com.rork.foreheadz.services.SneakPeekPolicy
 import com.rork.foreheadz.services.SoundEngine
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -47,6 +48,8 @@ data class SoloUiState(
     val selectedOption: String? = null,
     val offerSecondsLeft: Int = 0,
     val isWatchingAd: Boolean = false,
+    /** The sneak peek round dealt this game, if any (drives the game-over unlock card). */
+    val sneakPeek: Round? = null,
 )
 
 /** Single-player rules, a straight port of the iOS game. */
@@ -69,7 +72,7 @@ class SoloGameViewModel(val mode: GameMode, val playerName: String) : ViewModel(
     val totalTime: Int get() = mode.roundTime
 
     init {
-        RoundProvider.beginSession()
+        RoundProvider.beginSession(mode.allowsSneakPeeks)
         loadNext()
     }
 
@@ -88,7 +91,7 @@ class SoloGameViewModel(val mode: GameMode, val playerName: String) : ViewModel(
         stop()
         previousHighScore = ScoreStore.highScore.value
         _state.value = SoloUiState(timeLeft = mode.roundTime, confettiTrigger = _state.value.confettiTrigger)
-        RoundProvider.beginSession()
+        RoundProvider.beginSession(mode.allowsSneakPeeks)
         loadNext()
     }
 
@@ -103,6 +106,12 @@ class SoloGameViewModel(val mode: GameMode, val playerName: String) : ViewModel(
 
     fun dismissMilestone() = _state.update { it.copy(milestone = null) }
     fun dismissHighScoreBanner() = _state.update { it.copy(showHighScoreBanner = false) }
+
+    /** "Not now" on the game-over unlock card: one tap closer to the 3-day pause. */
+    fun declineSneakPeek() {
+        SneakPeekPolicy.recordDeclined()
+        _state.update { it.copy(sneakPeek = null) }
+    }
 
     private fun loadNext() {
         _state.update { it.copy(phase = SoloPhase.Loading, selectedOption = null) }
@@ -119,6 +128,7 @@ class SoloGameViewModel(val mode: GameMode, val playerName: String) : ViewModel(
                     elapsed = 0,
                     timeLeft = if (mode != GameMode.BeatTheClock) mode.roundTime else it.timeLeft,
                     phase = SoloPhase.Playing,
+                    sneakPeek = if (next.sneakPack != null) next else it.sneakPeek,
                 )
             }
             startTimer()

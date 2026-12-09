@@ -50,6 +50,9 @@ nonisolated enum GameMode: String, CaseIterable, Identifiable, Codable, Hashable
     }
 
     var maxRounds: Int? { self == .gauntlet ? 30 : nil }
+    /// Only these solo modes deal a "sneak peek" round from an unowned pack;
+    /// the Daily is one shared puzzle and Gauntlet/Head to Head shouldn't pitch.
+    var allowsSneakPeeks: Bool { self == .infinite || self == .beatTheClock }
     var usesLives: Bool { self != .beatTheClock }
     var urgentThreshold: Int { self == .beatTheClock ? 8 : 3 }
     var hapticThreshold: Int { self == .beatTheClock ? 10 : 3 }
