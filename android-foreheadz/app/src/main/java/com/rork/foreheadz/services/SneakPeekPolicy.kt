@@ -28,6 +28,7 @@ object SneakPeekPolicy {
     private const val KEY_DECLINED = "sneak.declinedStreak"
     private const val KEY_PAUSED_UNTIL = "sneak.pausedUntil"
     private const val KEY_LAST_PACK = "sneak.lastPack"
+    private const val KEY_FORCE_NEXT_GAME = "sneak.forceNextGame"
 
     private var prefs: SharedPreferences? = null
 
@@ -43,6 +44,11 @@ object SneakPeekPolicy {
     fun planGame(): Boolean = withPrefs(false) { p ->
         val games = p.getInt(KEY_GAMES, 0) + 1
         p.edit().putInt(KEY_GAMES, games).apply()
+        // Testing-only: the force switch makes the next eligible solo game deal a peek.
+        if (p.getBoolean(KEY_FORCE_NEXT_GAME, false)) {
+            p.edit().putBoolean(KEY_FORCE_NEXT_GAME, false).apply()
+            return@withPrefs true
+        }
         val paused = p.getLong(KEY_PAUSED_UNTIL, 0L) > System.currentTimeMillis()
         val planned = games > FIRST_GAMES_FREE &&
             p.getInt(KEY_LAST_SHOWN_GAME, -1) != games - 1 &&
@@ -86,5 +92,13 @@ object SneakPeekPolicy {
         withPrefs(Unit) { p ->
             p.edit().putInt(KEY_DECLINED, 0).putLong(KEY_PAUSED_UNTIL, 0L).apply()
         }
+    }
+
+    /** Testing-only (debug + TestFlight): what the store screen's switch shows. */
+    fun isForceNextGame(): Boolean = withPrefs(false) { it.getBoolean(KEY_FORCE_NEXT_GAME, false) }
+
+    /** Testing-only: force the next eligible solo game to deal a sneak peek. */
+    fun setForceNextGame(on: Boolean) {
+        withPrefs(Unit) { it.edit().putBoolean(KEY_FORCE_NEXT_GAME, on).apply() }
     }
 }

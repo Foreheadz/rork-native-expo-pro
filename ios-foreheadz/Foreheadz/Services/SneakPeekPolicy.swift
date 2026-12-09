@@ -26,6 +26,7 @@ nonisolated final class SneakPeekPolicy {
         case declinedStreak = "sneak.declinedStreak"
         case pausedUntil = "sneak.pausedUntil"
         case lastPack = "sneak.lastPack"
+        case forceNextGame = "sneak.forceNextGame"
     }
 
     private init(defaults: UserDefaults = .standard) {
@@ -52,12 +53,29 @@ nonisolated final class SneakPeekPolicy {
         get { defaults.string(forKey: Key.lastPack.rawValue) }
         set { defaults.set(newValue, forKey: Key.lastPack.rawValue) }
     }
+    /// Testing-only: forces the next solo game that allows peeks to deal one.
+    private var forceNextGame: Bool {
+        get { defaults.bool(forKey: Key.forceNextGame.rawValue) }
+        set { defaults.set(newValue, forKey: Key.forceNextGame.rawValue) }
+    }
+
+    /// Testing-only (debug + TestFlight): what the Store screen's switch shows.
+    var forceNextGameEnabled: Bool { forceNextGame }
+
+    /// Testing-only: force the next eligible solo game to deal a sneak peek.
+    func setForceNextGame(_ on: Bool) {
+        forceNextGame = on
+    }
 
     /// Rolls whether this game may include a peek. Called once when a solo game
     /// that allows peeks starts; the provider honors the answer for the whole game.
     @discardableResult
     func planGame() -> Bool {
         gamesStarted += 1
+        if forceNextGame {
+            forceNextGame = false
+            return true
+        }
         let paused = pausedUntil.map { $0 > Date() } ?? false
         let plan = gamesStarted > Self.firstGamesFree
             && lastShownGame != gamesStarted - 1

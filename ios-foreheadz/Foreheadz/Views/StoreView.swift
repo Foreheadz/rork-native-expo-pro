@@ -318,6 +318,7 @@ struct StoreView: View {
             if store.canResetPurchases {
                 resetButton
                 forceAdsToggle
+                sneakPeekForceToggle
                 testUnitsToggle
                 adsStatusLine
             }
@@ -371,6 +372,22 @@ struct StoreView: View {
             set: { AdsService.shared.setForceAdsForTesting($0) }
         )) {
             Text("Force ads while Remove Ads is owned (Testing only)")
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.3))
+        }
+        .tint(Theme.emerald)
+        .frame(minHeight: 32)
+        .padding(.horizontal, 16)
+    }
+
+    /// Testing-only (debug + TestFlight): make the next solo game deal a pack sneak peek
+    /// so the game-over unlock card can be verified without waiting for the roll.
+    private var sneakPeekForceToggle: some View {
+        Toggle(isOn: Binding(
+            get: { SneakPeekPolicy.shared.forceNextGameEnabled },
+            set: { SneakPeekPolicy.shared.setForceNextGame($0) }
+        )) {
+            Text("Force sneak peek next game (Testing only)")
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(.white.opacity(0.3))
         }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Refresh
@@ -56,6 +57,7 @@ import com.rork.foreheadz.model.PackCatalog
 import com.rork.foreheadz.services.AdsService
 import com.rork.foreheadz.services.CelebrityCatalog
 import com.rork.foreheadz.services.Haptics
+import com.rork.foreheadz.services.SneakPeekPolicy
 import com.rork.foreheadz.services.StoreService
 import com.rork.foreheadz.services.StoreState
 import com.rork.foreheadz.ui.components.ArcadeButton
@@ -427,6 +429,29 @@ private fun RestoreSection(store: StoreState) {
                 }
                 Spacer(Modifier.size(6.dp))
                 Text(resetFeedback ?: "Reset Test Purchases (Testing only)", style = rounded(12f, FontWeight.SemiBold), color = color)
+            }
+            // Testing-only: the next solo Infinite/Beat the Clock game always deals a peek,
+            // then the switch clears itself.
+            var forcePeek by remember { mutableStateOf(SneakPeekPolicy.isForceNextGame()) }
+            Row(
+                Modifier
+                    .heightIn(min = 32.dp)
+                    .pressable { forcePeek = !forcePeek; SneakPeekPolicy.setForceNextGame(forcePeek) }
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Filled.Bolt,
+                    null,
+                    tint = if (forcePeek) Palette.Emerald else Color.White.copy(alpha = 0.3f),
+                    modifier = Modifier.size(15.dp),
+                )
+                Spacer(Modifier.size(6.dp))
+                Text(
+                    if (forcePeek) "Force sneak peek armed ✓ (Testing only)" else "Force sneak peek next game (Testing only)",
+                    style = rounded(12f, FontWeight.SemiBold),
+                    color = if (forcePeek) Palette.Emerald else Color.White.copy(alpha = 0.3f),
+                )
             }
         }
     }
