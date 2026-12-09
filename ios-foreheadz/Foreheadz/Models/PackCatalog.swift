@@ -35,15 +35,15 @@ nonisolated enum PackCatalog {
             "Usain Bolt", "Victor Wembanyama"
         ]),
         Pack(id: "pack_sports_2", title: "Sports Legends Pack 2", emoji: "🥇", tagline: "Champions & rising stars", names: [
-            "A'ja Wilson", "Angel Reese", "Anthony Edwards", "Breanna Stewart", "Carlos Alcaraz",
+            "A'ja Wilson", "Angel Reese", "Breanna Stewart", "Carlos Alcaraz",
             "Cooper Flagg", "Cristiano Ronaldo Jr.", "David Beckham", "David Ortiz", "Eli Manning",
             "Ja Morant", "Joel Embiid", "Jon Jones", "Josh Allen", "Lamine Yamal", "Lando Norris",
             "LeBron James", "Luka Dončić", "Megan Rapinoe", "Mike Tyson", "Novak Djokovic",
-            "Ronald Acuña Jr.", "Rory McIlroy", "Scottie Scheffler", "Kobe Bryant"
+            "Ronald Acuña Jr.", "Rory McIlroy", "Scottie Scheffler", "Kobe Bryant", "Shohei Ohtani"
         ]),
         Pack(id: "pack_toons", title: "Toon Universe", emoji: "🎨", tagline: "Cartoons & anime faces", names: [
             "Ash Ketchum", "Bender", "Bugs Bunny", "Charizard", "Daffy Duck", "Dora the Explorer",
-            "Elmo", "Eric Cartman", "Garfield", "Goku", "Gru", "Kermit the Frog", "Minion",
+            "Elmo", "Eric Cartman", "Garfield", "Goku", "Minion", "Ryder", "Vegeta",
             "Monkey D. Luffy", "Mr. Krabs", "Naruto Uzumaki", "Patrick Star", "Perry the Platypus",
             "Pikachu", "Po", "Scrooge McDuck", "Shrek", "Squidward", "SpongeBob SquarePants", "Woody"
         ]),
