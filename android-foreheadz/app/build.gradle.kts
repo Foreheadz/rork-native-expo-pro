@@ -18,7 +18,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.rork.foreheadz"
+        applicationId = "app.rork.foreheadz"
         minSdk = 24
         targetSdk = 36
         versionCode = 1

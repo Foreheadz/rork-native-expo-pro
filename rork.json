@@ -20,6 +20,11 @@
       "name": "Foreheadz",
       "path": "android-foreheadz",
       "framework": "kotlin"
+    },
+    {
+      "name": "Foreheadz Website",
+      "path": "web",
+      "framework": "web"
     }
   ]
 }

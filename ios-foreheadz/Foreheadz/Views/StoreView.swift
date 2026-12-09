@@ -307,6 +307,14 @@ struct StoreView: View {
                 .foregroundStyle(.white.opacity(0.3))
                 .multilineTextAlignment(.center)
 
+            HStack(spacing: 18) {
+                Link("Terms of Use", destination: URL(string: "https://foreheadz.rork.app/terms")!)
+                Link("Privacy Policy", destination: URL(string: "https://foreheadz.rork.app/privacy")!)
+            }
+            .font(.system(size: 12, weight: .semibold, design: .rounded))
+            .foregroundStyle(.white.opacity(0.5))
+            .frame(minHeight: 32)
+
             if store.canResetPurchases {
                 resetButton
                 forceAdsToggle

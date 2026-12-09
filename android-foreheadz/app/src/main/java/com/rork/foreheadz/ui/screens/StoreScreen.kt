@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -393,6 +394,23 @@ private fun RestoreSection(store: StoreState) {
             color = Color.White.copy(alpha = 0.3f),
             textAlign = TextAlign.Center,
         )
+        val uriHandler = LocalUriHandler.current
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            listOf(
+                "Terms of Use" to "https://foreheadz.rork.app/terms",
+                "Privacy Policy" to "https://foreheadz.rork.app/privacy",
+            ).forEach { (label, url) ->
+                Text(
+                    label,
+                    style = rounded(12f, FontWeight.SemiBold),
+                    color = Color.White.copy(alpha = 0.5f),
+                    modifier = Modifier
+                        .heightIn(min = 32.dp)
+                        .pressable { uriHandler.openUri(url) }
+                        .padding(vertical = 6.dp),
+                )
+            }
+        }
         if (store.canResetPurchases) {
             Row(
                 Modifier
