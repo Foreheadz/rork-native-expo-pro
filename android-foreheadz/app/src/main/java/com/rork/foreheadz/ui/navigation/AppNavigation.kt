@@ -45,6 +45,8 @@ import androidx.navigation.navArgument
 import com.rork.foreheadz.model.GameMode
 import com.rork.foreheadz.services.DailyChallengeService
 import com.rork.foreheadz.services.DailyLaunch
+import com.rork.foreheadz.services.ForeheadImport
+import com.rork.foreheadz.ui.components.ForeheadImportOverlay
 import com.rork.foreheadz.ui.components.TvModeToast
 import com.rork.foreheadz.ui.screens.DailyGameScreen
 import com.rork.foreheadz.ui.screens.DailyResultScreen
@@ -135,6 +137,14 @@ fun AppNavigation() {
         }
     }
 
+    // A forehead someone sent was just added: show it in My Foreheadz.
+    LaunchedEffect(Unit) {
+        ForeheadImport.openRequests.collect {
+            if (!ForeheadImport.consumeOpen()) return@collect
+            if (nav.currentDestination?.route != Routes.MY_FOREHEADZ) nav.go(Routes.MY_FOREHEADZ)
+        }
+    }
+
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().background(Palette.Night)) {
             NavHost(
@@ -219,6 +229,7 @@ fun AppNavigation() {
             }
         }
         TvModeToast()
+        ForeheadImportOverlay()
     }
 }
 

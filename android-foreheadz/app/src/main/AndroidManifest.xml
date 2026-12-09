@@ -31,9 +31,40 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- .foreheadz files from an iPhone or another Android (Mail, WhatsApp, Drive, Files).
+                 Most apps hand them over as generic binary data; the app checks the contents. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="application/x-foreheadz" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.foreheadz" />
+                <data android:pathPattern=".*\\..*\\.foreheadz" />
+                <data android:pathPattern=".*\\..*\\..*\\.foreheadz" />
+            </intent-filter>
+            <!-- "Share to Foreheadz" from apps that send the file instead of opening it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/x-foreheadz" />
+            </intent-filter>
         </activity>
 
-        <!-- Shares the temporary camera photo with the system camera app. -->
+        <!-- Shares the temporary camera photo with the camera app, and .foreheadz files with the share sheet. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

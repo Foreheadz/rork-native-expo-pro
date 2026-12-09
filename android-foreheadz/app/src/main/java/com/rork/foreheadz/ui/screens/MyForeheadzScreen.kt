@@ -19,6 +19,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.rememberCoroutineScope
+import android.widget.Toast
+import com.rork.foreheadz.services.ForeheadShare
+import com.rork.foreheadz.ui.components.pressable
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Switch
@@ -66,6 +73,8 @@ fun MyForeheadzScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var editing by remember { mutableStateOf<CustomForehead?>(null) }
     var editorOpen by remember { mutableStateOf(false) }
+    var sharingId by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     val borders = listOf(Palette.Pink, Palette.Amber, Palette.Purple)
 
     if (editorOpen) {
@@ -122,6 +131,20 @@ fun MyForeheadzScreen(onBack: () -> Unit) {
                                     border = borders[(rowIndex * 2 + index) % borders.size],
                                     modifier = Modifier.weight(1f),
                                     onClick = { Haptics.tap(); editing = item; editorOpen = true },
+                                    sharing = sharingId == item.id,
+                                    onShare = {
+                                        if (sharingId == null) {
+                                            Haptics.tap()
+                                            sharingId = item.id
+                                            scope.launch {
+                                                val ok = ForeheadShare.share(context, item)
+                                                sharingId = null
+                                                if (!ok) {
+                                                    Toast.makeText(context, "Couldn't share ${item.name}", Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
+                                        }
+                                    },
                                 )
                             }
                             if (rowItems.size == 1) Spacer(Modifier.weight(1f))
@@ -213,6 +236,8 @@ private fun ForeheadTile(
     border: Color,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    sharing: Boolean,
+    onShare: () -> Unit,
 ) {
     val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = item.updatedAt) {
         value = withContext(Dispatchers.IO) {
@@ -256,6 +281,34 @@ private fun ForeheadTile(
                 .padding(start = 8.dp, end = 8.dp, bottom = 12.dp)
                 .shadow(4.dp, CircleShape, ambientColor = Color.Black, spotColor = Color.Black),
         )
+        // Sends this face as a .foreheadz file (opens on iPhone and Android).
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(6.dp)
+                .size(40.dp)
+                .pressable(enabled = !sharing, onClick = onShare),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier
+                    .size(32.dp)
+                    .background(Color(0xFF0F0A1E).copy(alpha = 0.6f), CircleShape)
+                    .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (sharing) {
+                    CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
+                } else {
+                    Icon(
+                        Icons.Filled.Share,
+                        contentDescription = "Share ${item.name}",
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
     }
 }
 

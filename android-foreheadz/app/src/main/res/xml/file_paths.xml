@@ -2,4 +2,6 @@
 <paths>
     <!-- Temporary photos taken with the camera before they are copied into storage. -->
     <cache-path name="camera" path="camera/" />
+    <!-- .foreheadz files handed to the share sheet. -->
+    <cache-path name="share" path="share/" />
 </paths>
