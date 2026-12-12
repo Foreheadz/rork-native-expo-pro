@@ -69,7 +69,7 @@ fun BigScreenEffect() {
         view.keepScreenOn = true
         OrientationController.enterGame()
         onDispose {
-            // While a TV is connected, TvDisplayMonitor keeps the window awake and landscape app-wide.
+            // While a TV is connected, TvDisplayMonitor keeps the window awake; setup screens return to portrait.
             view.keepScreenOn = false
             OrientationController.exitGame()
         }

@@ -2,8 +2,12 @@ import UIKit
 import UserNotifications
 
 /// Locks the interface to landscape for big-screen (TV mirroring) play and releases it again.
+/// The lock only applies inside games: setup and typing screens stay upright even while mirroring.
 enum OrientationController {
     private(set) static var mask: UIInterfaceOrientationMask = .allButUpsideDown
+
+    /// True while a game screen is on screen (set by `BigScreenSupport`).
+    static var isInGame: Bool = false
 
     static var isLandscapeLocked: Bool { mask == .landscape }
 

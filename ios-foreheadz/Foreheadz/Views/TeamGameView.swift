@@ -6,7 +6,7 @@ struct TeamGameView: View {
     @State private var confirmQuit: Bool = false
     @State private var shake: CGFloat = 0
     @State private var isWide: Bool = false
-    @State private var isBigScreenLocked: Bool = OrientationController.isLandscapeLocked
+    @State private var isBigScreenLocked: Bool = ExternalDisplayMonitor.shared.isConnected || OrientationController.isLandscapeLocked
     @State private var tvMonitor = ExternalDisplayMonitor.shared
 
     private let teamColors: [Color] = [Theme.purple, Color(hex: 0xEC4899)]

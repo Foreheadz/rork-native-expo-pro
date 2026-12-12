@@ -92,13 +92,20 @@ struct BigScreenSupport: ViewModifier {
                 didShowMirrorTip = true
                 withAnimation(.spring(response: 0.45, dampingFraction: 0.8).delay(0.4)) { showTip = true }
             }
-            .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+            .onAppear {
+                UIApplication.shared.isIdleTimerDisabled = true
+                OrientationController.isInGame = true
+                // Mirroring: the game flips sideways for the TV the moment it starts.
+                if ExternalDisplayMonitor.shared.isConnected && !OrientationController.isLandscapeLocked {
+                    OrientationController.setLandscape(true)
+                }
+            }
             .onDisappear {
-                // While a TV is connected the whole app stays landscape and awake.
-                let tvConnected = ExternalDisplayMonitor.shared.isConnected
-                UIApplication.shared.isIdleTimerDisabled = tvConnected
-                if OrientationController.isLandscapeLocked != tvConnected {
-                    OrientationController.setLandscape(tvConnected)
+                // Back to setup or Home: upright again so names are easy to type; stay awake while mirroring.
+                OrientationController.isInGame = false
+                UIApplication.shared.isIdleTimerDisabled = ExternalDisplayMonitor.shared.isConnected
+                if OrientationController.isLandscapeLocked {
+                    OrientationController.setLandscape(false)
                 }
             }
     }

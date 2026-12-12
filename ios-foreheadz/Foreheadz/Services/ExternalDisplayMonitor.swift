@@ -3,7 +3,8 @@ import AVFoundation
 import Observation
 
 /// Watches for a TV / external screen (AirPlay Screen Mirroring, HDMI adapter) and drives TV mode:
-/// the whole app turns landscape and stays awake while connected, and returns to portrait on disconnect.
+/// the app stays awake while connected, games turn landscape, and everything returns to portrait on disconnect.
+/// Setup screens stay upright while connected so names are easy to type.
 @Observable
 final class ExternalDisplayMonitor {
     static let shared = ExternalDisplayMonitor()
@@ -51,7 +52,10 @@ final class ExternalDisplayMonitor {
     private func applyTVMode(_ isOn: Bool) {
         if isOn { connectCount += 1 }
         UIApplication.shared.isIdleTimerDisabled = isOn
-        OrientationController.setLandscape(isOn)
+        // Only a game on screen flips sideways; a disconnect always releases the lock.
+        if !isOn || OrientationController.isInGame {
+            OrientationController.setLandscape(isOn)
+        }
     }
 
     private var activeScene: UIWindowScene? {

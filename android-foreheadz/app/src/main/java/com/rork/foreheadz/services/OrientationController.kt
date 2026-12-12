@@ -7,7 +7,8 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Orientation rules for big-screen (TV) play:
- * - TV connected: the whole app is landscape (games can still unlock via the TV button).
+ * - TV connected: games start landscape (the TV button can still unlock them); setup and
+ *   typing screens stay portrait so names are easy to type.
  * - No TV: portrait everywhere, games follow the sensor, and the TV button locks a game to landscape.
  */
 object OrientationController {
@@ -19,12 +20,13 @@ object OrientationController {
 
     fun enterGame() {
         inGame = true
+        _isLandscapeLocked.value = tvConnected
         apply()
     }
 
     fun exitGame() {
         inGame = false
-        _isLandscapeLocked.value = tvConnected
+        _isLandscapeLocked.value = false
         apply()
     }
 
@@ -35,7 +37,7 @@ object OrientationController {
 
     fun setTvConnected(connected: Boolean) {
         tvConnected = connected
-        _isLandscapeLocked.value = connected
+        _isLandscapeLocked.value = connected && inGame
         apply()
     }
 

@@ -7,7 +7,7 @@ struct SoloGameView: View {
     @State private var viewModel: SoloGameViewModel
     @State private var shake: CGFloat = 0
     @State private var isWide: Bool = false
-    @State private var isBigScreenLocked: Bool = OrientationController.isLandscapeLocked
+    @State private var isBigScreenLocked: Bool = ExternalDisplayMonitor.shared.isConnected || OrientationController.isLandscapeLocked
     @State private var tvMonitor = ExternalDisplayMonitor.shared
     @State private var confirmQuit: Bool = false
 
