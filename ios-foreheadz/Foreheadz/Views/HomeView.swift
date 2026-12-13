@@ -161,7 +161,7 @@ struct HomeView: View {
             FloatingLogo(size: m.logoSize)
                 .frame(height: m.logoSize * 1.35)
 
-            Text("★ GUESS THE FOREHEAD ★")
+            Text("★ GUESS THAT FOREHEAD ★")
                 .font(.system(size: m.taglineSize, weight: .black, design: .rounded))
                 .tracking(5)
                 .foregroundStyle(Theme.purple.opacity(0.8))
@@ -310,7 +310,7 @@ struct HomeView: View {
             FloatingLogo(size: metrics.logoSize)
                 .frame(height: metrics.logoSize * 1.45)
 
-            Text("★ GUESS THE FOREHEAD ★")
+            Text("★ GUESS THAT FOREHEAD ★")
                 .font(.system(size: 13 * metrics.scale, weight: .black, design: .rounded))
                 .tracking(5)
                 .foregroundStyle(Theme.purple.opacity(0.8))

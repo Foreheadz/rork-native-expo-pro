@@ -183,7 +183,7 @@ fun HomeScreen(
                         modifier = Modifier.padding(top = m.sectionGap * 0.35f),
                     )
                     Text(
-                        "★ GUESS THE FOREHEAD ★",
+                        "★ GUESS THAT FOREHEAD ★",
                         style = rounded(13f * m.scale, FontWeight.Black, 5f).copy(shadow = glow(Palette.Purple.copy(alpha = 0.5f), 8f)),
                         color = Palette.Purple.copy(alpha = 0.8f),
                         modifier = Modifier.padding(top = 6.dp),
@@ -356,7 +356,7 @@ private fun WideHome(
                         modifier = Modifier.padding(top = m.gap * 0.4f),
                     )
                     Text(
-                        "★ GUESS THE FOREHEAD ★",
+                        "★ GUESS THAT FOREHEAD ★",
                         style = rounded(m.taglineSize, FontWeight.Black, 5f).copy(shadow = glow(Palette.Purple.copy(alpha = 0.5f), 8f)),
                         color = Palette.Purple.copy(alpha = 0.8f),
                         modifier = Modifier.padding(top = 4.dp),
