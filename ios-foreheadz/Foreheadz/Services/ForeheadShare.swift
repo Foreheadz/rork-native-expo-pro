@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 nonisolated enum ForeheadShare {
     static let fileExtension = "foreheadz"
     /// The type Foreheadz owns (declared in Foreheadz-Info.plist under UTExportedTypeDeclarations).
-    static let contentType = UTType(exportedAs: "com.foreheadz.share", conformingTo: .data)
+    static let contentType = UTType(exportedAs: "app.rork.k9t2t1zfewvhyjbxrxscb.forehead", conformingTo: .data)
     private static let formatVersion = 1
     private static let unsafeFilenameCharacters = CharacterSet(charactersIn: "/\\?%*|\"<>:")
 

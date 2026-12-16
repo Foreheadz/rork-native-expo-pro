@@ -7,15 +7,13 @@
 		<dict>
 			<key>CFBundleTypeName</key>
 			<string>Foreheadz Forehead</string>
-			<key>CFBundleTypeIconFiles</key>
-			<array/>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.foreheadz.share</string>
+				<string>app.rork.k9t2t1zfewvhyjbxrxscb.forehead</string>
 			</array>
 		</dict>
 	</array>
@@ -25,16 +23,13 @@
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.foreheadz.share</string>
+			<string>app.rork.k9t2t1zfewvhyjbxrxscb.forehead</string>
 			<key>UTTypeDescription</key>
 			<string>Foreheadz Forehead</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.data</string>
-				<string>public.content</string>
 			</array>
-			<key>UTTypeIconFiles</key>
-			<array/>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
