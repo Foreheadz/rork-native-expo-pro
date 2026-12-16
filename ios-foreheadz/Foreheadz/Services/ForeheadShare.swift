@@ -1,10 +1,13 @@
 import UIKit
+import UniformTypeIdentifiers
 
 /// Packages one of the player's Foreheadz into a single `.foreheadz` file that can be sent
 /// over AirDrop, Messages or Mail and opened by another Foreheadz player. No server involved:
 /// the file carries the photo, name and clues together.
 nonisolated enum ForeheadShare {
     static let fileExtension = "foreheadz"
+    /// The type Foreheadz owns (declared in Foreheadz-Info.plist under UTExportedTypeDeclarations).
+    static let contentType = UTType(exportedAs: "com.foreheadz.share", conformingTo: .data)
     private static let formatVersion = 1
     private static let unsafeFilenameCharacters = CharacterSet(charactersIn: "/\\?%*|\"<>:")
 
@@ -56,7 +59,7 @@ nonisolated enum ForeheadShare {
     static func read(from url: URL) -> (item: CustomForehead, photo: UIImage)? {
         let secured = url.startAccessingSecurityScopedResource()
         defer { if secured { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url),
+        guard let data = coordinatedData(at: url),
               let payload = try? JSONDecoder().decode(Payload.self, from: data),
               payload.format == formatVersion,
               let photo = UIImage(data: payload.photoData) else { return nil }
@@ -73,5 +76,16 @@ nonisolated enum ForeheadShare {
             gender: payload.gender,
             updatedAt: Date())
         return (item, photo)
+    }
+
+    /// Reads through a file coordinator so files from iCloud Drive or another app's
+    /// storage are fully available; falls back to a plain read.
+    private static func coordinatedData(at url: URL) -> Data? {
+        var result: Data?
+        var coordinationError: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: url, options: [.withoutChanges], error: &coordinationError) { readURL in
+            result = try? Data(contentsOf: readURL)
+        }
+        return result ?? (try? Data(contentsOf: url))
     }
 }

@@ -7,7 +7,7 @@ struct ContentView: View {
     @State private var daily = DailyChallengeService.shared
     @State private var launch = DailyLaunch.shared
     @Environment(\.scenePhase) private var scenePhase
-    @State private var incomingShare: IncomingForehead?
+    @State private var inbox = ShareInbox.shared
 
     init() {
         UITabBarItem.appearance().badgeColor = UIColor(Theme.amber)
@@ -63,27 +63,26 @@ struct ContentView: View {
         .onChange(of: launch.requestCount) { _, _ in
             Task { await openDailyIfRequested() }
         }
-        .onOpenURL { url in
-            // A Foreheadz file tapped in AirDrop, Messages or Files.
-            guard url.pathExtension.lowercased() == ForeheadShare.fileExtension,
-                  let shared = ForeheadShare.read(from: url) else { return }
-            incomingShare = IncomingForehead(item: shared.item, photo: shared.photo)
-        }
-        .sheet(item: $incomingShare) { incoming in
-            ForeheadImportView(item: incoming.item, photo: incoming.photo) {
-                _ = CustomForeheadStore.shared.save(incoming.item, photo: incoming.photo)
-                incomingShare = nil
-            } onCancel: {
-                incomingShare = nil
+        .overlay(alignment: .top) {
+            if let message = inbox.errorMessage {
+                ShareErrorBanner(message: message)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .onTapGesture { inbox.errorMessage = nil }
             }
         }
-    }
-
-    /// A forehead sent by someone else, awaiting the player's confirmation.
-    private struct IncomingForehead: Identifiable {
-        let id = UUID()
-        let item: CustomForehead
-        let photo: UIImage
+        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: inbox.errorMessage)
+        .sheet(item: $inbox.pending) { incoming in
+            ForeheadImportView(item: incoming.item, photo: incoming.photo) {
+                if CustomForeheadStore.shared.save(incoming.item, photo: incoming.photo) {
+                    Haptics.success()
+                } else {
+                    inbox.showError("Couldn't save that forehead")
+                }
+                inbox.pending = nil
+            } onCancel: {
+                inbox.pending = nil
+            }
+        }
     }
 
     /// Acts on a remembered reminder tap once the tabs are on screen.
@@ -121,6 +120,24 @@ struct ContentView: View {
         case .myForeheadz:
             MyForeheadzView().toolbar(.hidden, for: .tabBar)
         }
+    }
+}
+
+/// Short banner for a received file that couldn't be added.
+private struct ShareErrorBanner: View {
+    let message: String
+
+    var body: some View {
+        Label(message, systemImage: "exclamationmark.triangle.fill")
+            .font(.system(size: 15, weight: .bold, design: .rounded))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .background(Theme.pink.opacity(0.92), in: .capsule)
+            .shadow(color: Theme.pink.opacity(0.4), radius: 14)
+            .padding(.top, 8)
+            .padding(.horizontal, 20)
+            .accessibilityAddTraits(.isStaticText)
     }
 }
 

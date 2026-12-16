@@ -31,6 +31,9 @@ struct ForeheadzApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                // A Foreheadz file opened from AirDrop, Messages, Mail or Files, including on
+                // a cold launch. The inbox holds it until the Add sheet can show.
+                .onOpenURL { url in ShareInbox.shared.receive(url) }
         }
     }
 }

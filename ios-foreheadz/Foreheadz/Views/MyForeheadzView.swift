@@ -1,10 +1,12 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The player's own Foreheadz: the mix-in toggle, a grid of their faces and an add button.
 struct MyForeheadzView: View {
     @State private var store = CustomForeheadStore.shared
     @State private var editing: EditorTarget?
     @State private var sharePackage: SharePackage?
+    @State private var importing = false
 
     private let columns = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
     private let borders: [Color] = [Theme.pink, Theme.amber, Theme.purple]
@@ -76,6 +78,24 @@ struct MyForeheadzView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    Haptics.tap()
+                    importing = true
+                } label: {
+                    Label("Import a forehead", systemImage: "square.and.arrow.down")
+                }
+            }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [ForeheadShare.contentType, .data]) { result in
+            switch result {
+            case let .success(url):
+                ShareInbox.shared.receive(url)
+            case .failure:
+                ShareInbox.shared.showError("Couldn't open that file")
+            }
+        }
         .sheet(item: $editing) { target in
             ForeheadEditorView(existing: target.item)
         }
