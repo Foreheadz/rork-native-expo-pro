@@ -35,7 +35,7 @@ final class PreviewViewController: UIViewController, QLPreviewingController {
         hintLabel.textColor = UIColor(red: 1, green: 0.96, blue: 0.9, alpha: 0.9)
         hintLabel.textAlignment = .center
         hintLabel.numberOfLines = 0
-        hintLabel.text = "Tap the Share arrow, then Foreheadz to add it"
+        hintLabel.text = "Click on the share button to add your forehead to the game"
 
         let stack = UIStackView(arrangedSubviews: [titleLabel, hintLabel])
         stack.axis = .vertical
