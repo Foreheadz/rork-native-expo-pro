@@ -6,12 +6,11 @@ plugins {
 }
 
 /**
- * Store test mode: every build (preview included) uses RevenueCat's Test Store, so purchases are
- * instant fakes with no real charges. RevenueCat only accepts the Test Store key in debuggable
- * builds, so test mode also marks release as debuggable — Google Play rejects debuggable uploads,
- * which keeps a test build from ever shipping. Flip to false (and add the Play key) for launch.
+ * Store test mode: when true, release builds are debuggable and use RevenueCat's Test Store
+ * (instant fake purchases). Google Play rejects debuggable uploads, so it stays false for any
+ * build sent to Play; release builds then buy through Google Play.
  */
-val storeTestMode = true
+val storeTestMode = false
 
 android {
     namespace = "com.rork.foreheadz"
