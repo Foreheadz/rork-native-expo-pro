@@ -43,6 +43,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -63,6 +64,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rork.foreheadz.R
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.ui.theme.Palette
@@ -176,11 +178,24 @@ fun ArcadeButton(
                     Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                 }
                 if (icon != null || leading != null) Box(Modifier.width(8.dp))
+                // Shrink long labels (e.g. "Add to My Foreheadz") to fit instead of
+                // ellipsizing them when the button is narrow or the font scale is large.
+                var textScale by remember(text) { mutableFloatStateOf(1f) }
                 Text(
                     text = text.uppercase(),
                     color = Color.White,
-                    style = display(18f, 2.5f).copy(shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 2f), 4f)),
+                    style = display(18f, 2.5f).copy(
+                        fontSize = (18f * textScale).sp,
+                        letterSpacing = (2.5f * textScale).sp,
+                        shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 2f), 4f),
+                    ),
                     maxLines = 1,
+                    softWrap = false,
+                    onTextLayout = { layout ->
+                        if (layout.hasVisualOverflow && textScale > 0.55f) {
+                            textScale = (textScale * 0.92f).coerceAtLeast(0.55f)
+                        }
+                    },
                 )
             }
         }
