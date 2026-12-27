@@ -46,7 +46,10 @@ object OrientationController {
 
     private fun apply() {
         ActivityHolder.current?.requestedOrientation = when {
-            _isLandscapeLocked.value -> ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
+            // Plain LANDSCAPE, not USER_LANDSCAPE: the _USER_ forms follow the phone's
+            // auto-rotate setting and stay portrait when rotation is locked, which is
+            // exactly when a mirrored TV needs the forced turn.
+            _isLandscapeLocked.value -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             inGame -> ActivityInfo.SCREEN_ORIENTATION_FULL_USER
             else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }

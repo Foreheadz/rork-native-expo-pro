@@ -59,10 +59,16 @@ object TvDisplayMonitor {
         @Suppress("DEPRECATION")
         val liveRoute = router?.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_VIDEO)
         val routeDisplay = liveRoute?.presentationDisplay
-        val connected = externalDisplay != null || routeDisplay != null
+        // Some casting methods (e.g. Google Cast screen cast) mirror onto a virtual display
+        // that is not in the presentation category, so any extra display counts too.
+        val anyExtraDisplay = displays
+            ?.getDisplays()
+            ?.firstOrNull { it.displayId != Display.DEFAULT_DISPLAY }
+        val connected = externalDisplay != null || routeDisplay != null || anyExtraDisplay != null
 
         _deviceName.value = if (connected) {
-            liveRoute?.takeIf { routeDisplay != null }?.name?.toString() ?: externalDisplay?.name
+            liveRoute?.takeIf { routeDisplay != null }?.name?.toString()
+                ?: externalDisplay?.name ?: anyExtraDisplay?.name
         } else null
 
         if (connected == _isConnected.value) return
