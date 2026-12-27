@@ -101,18 +101,53 @@ object ForeheadShare {
         }.onFailure { Log.i("ForeheadShare", "Share write failed: ${it.message}") }.getOrNull()
     }
 
-    /** Opens the Android share sheet with the forehead's file. */
+    /** The finished forehead card as a standalone picture, so messaging and mail apps
+     *  show the actual forehead while sending instead of a generic "?" tile for the
+     *  data file. Preview only — the .foreheadz file is the one to open in the game. */
+    private suspend fun previewFile(context: Context, item: CustomForehead): File? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val photo = CustomForeheadStore.photoFile(item.id)
+                if (!photo.exists()) return@runCatching null
+                val bitmap = BitmapFactory.decodeFile(photo.absolutePath) ?: return@runCatching null
+                val card = CustomForehead.renderGameCard(
+                    bitmap,
+                    item.cropOffset,
+                    item.visibleFraction,
+                    MAX_PHOTO_SIDE,
+                    item.cropX,
+                    item.zoom,
+                )
+                val dir = File(context.cacheDir, "share").apply { mkdirs() }
+                val file = File(dir, "${safeFilename(item.name)} forehead preview.jpg")
+                file.outputStream().use { card.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+                file
+            }.getOrNull()
+        }
+
+    /** Opens the Android share sheet with the forehead's file plus its preview picture. */
     suspend fun share(context: Context, item: CustomForehead): Boolean {
         val file = file(context, item) ?: return false
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = "application/octet-stream"
-            putExtra(Intent.EXTRA_STREAM, uri)
+        val authority = "${context.packageName}.fileprovider"
+        val uri = FileProvider.getUriForFile(context, authority, file)
+        val uris = mutableListOf(uri)
+        previewFile(context, item)?.let { preview ->
+            uris += FileProvider.getUriForFile(context, authority, preview)
+        }
+        val clip = android.content.ClipData.newUri(
+            context.contentResolver, "Foreheadz forehead", uris.first(),
+        )
+        uris.drop(1).forEach { clip.addItem(android.content.ClipData.Item(it)) }
+        val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "*/*"
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+            clipData = clip
             putExtra(Intent.EXTRA_SUBJECT, "${item.name} — a Foreheadz forehead")
             putExtra(
                 Intent.EXTRA_TEXT,
                 "Click on the share button to add your forehead to the game — this is " +
-                    "${item.name}'s forehead in Foreheadz. Open the file in Foreheadz to play it.",
+                    "${item.name}'s forehead in Foreheadz. Open the .foreheadz file in " +
+                    "Foreheadz to play it; the picture is just a preview.",
             )
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
