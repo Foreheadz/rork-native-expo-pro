@@ -40,10 +40,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -229,7 +234,8 @@ private fun EmptyState() {
     }
 }
 
-/** One face in the grid: a thumbnail of the saved photo with the name over a soft fade. */
+/** One face in the grid, drawn like the card in a game: the square crop with the face's own
+ *  framing, the mask hiding everything below the line, a "?" in the dark zone, the name at the bottom. */
 @Composable
 private fun ForeheadTile(
     item: CustomForehead,
@@ -241,7 +247,9 @@ private fun ForeheadTile(
 ) {
     val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = item.updatedAt) {
         value = withContext(Dispatchers.IO) {
-            CustomForeheadStore.photo(item.id, 480)?.asImageBitmap()
+            CustomForeheadStore.photo(item.id, 480)?.let {
+                CustomForehead.renderSquare(it, item.cropOffset, 480, item.cropX, item.zoom)
+            }?.asImageBitmap()
         }
     }
     Box(
@@ -254,17 +262,35 @@ private fun ForeheadTile(
     ) {
         val image = bitmap
         if (image != null) {
+            val visible = item.visibleFraction.toFloat()
             Image(
                 bitmap = image,
                 contentDescription = item.name,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-            // Keeps the name readable over any photo.
-            Box(
-                Modifier
+                modifier = Modifier
                     .fillMaxSize()
-                    .background(nameFade),
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                0f to Color.Black,
+                                (visible - 0.08f).coerceAtLeast(0f) to Color.Black,
+                                visible to Color.Transparent,
+                            ),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    },
+            )
+            Text(
+                "?",
+                style = display(34f),
+                color = Color.White.copy(alpha = 0.08f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 34.dp)
+                    .fillMaxWidth(),
             )
         } else {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -312,9 +338,3 @@ private fun ForeheadTile(
     }
 }
 
-/** Darkens the bottom of a tile so the name stays legible. */
-private val nameFade = androidx.compose.ui.graphics.Brush.verticalGradient(
-    0f to Color.Transparent,
-    0.6f to Color.Transparent,
-    1f to Color(0xFF0F0A1E).copy(alpha = 0.85f),
-)
