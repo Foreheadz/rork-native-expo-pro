@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rork.foreheadz.model.CustomForehead
 import com.rork.foreheadz.services.ForeheadImport
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.ui.theme.Palette
@@ -63,7 +64,18 @@ fun ForeheadImportOverlay() {
     val notice by ForeheadImport.notice.collectAsStateWithLifecycle()
 
     pending?.let { incoming ->
-        val image = remember(incoming) { incoming.photo.asImageBitmap() }
+        // Show only the forehead as it appears in the game — never the sender's full
+        // photo, even when an older build or iPhone sent it.
+        val image = remember(incoming) {
+            CustomForehead.renderGameCard(
+                incoming.photo,
+                incoming.item.cropOffset,
+                incoming.item.visibleFraction,
+                480,
+                incoming.item.cropX,
+                incoming.item.zoom,
+            ).asImageBitmap()
+        }
         Dialog(
             onDismissRequest = { ForeheadImport.cancel() },
             properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -126,7 +138,14 @@ fun ForeheadImportOverlay() {
                         }
                     }
                 }
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    "Tap Add to My Foreheadz to add this forehead to your game.",
+                    style = rounded(13f, FontWeight.SemiBold),
+                    color = Color.White.copy(alpha = 0.65f),
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(16.dp))
                 ArcadeButton(
                     "Add to My Foreheadz",
                     onClick = { Haptics.tap(); ForeheadImport.confirm() },

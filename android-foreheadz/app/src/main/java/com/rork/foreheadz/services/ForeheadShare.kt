@@ -25,8 +25,10 @@ import java.util.UUID
 
 /**
  * Packages one of the player's Foreheadz into a single `.foreheadz` file, byte-compatible
- * with the iPhone app's ForeheadShare, so faces travel both ways over Mail, WhatsApp,
- * Drive or Quick Share. No server: the file carries the photo, name and clues together.
+ * with the iPhone app's ForeheadShare, so foreheads travel both ways over Mail, WhatsApp,
+ * Drive or Quick Share. No server: the file carries the finished forehead card, name and
+ * clues together. Only the forehead as it appears in the game is sent — never the full
+ * photo — so the crop values in the file are reset to show that card as-is.
  */
 object ForeheadShare {
     const val FILE_EXTENSION = "foreheadz"
@@ -63,9 +65,19 @@ object ForeheadShare {
             val photo = CustomForeheadStore.photoFile(item.id)
             if (!photo.exists()) return@runCatching null
             val bitmap = BitmapFactory.decodeFile(photo.absolutePath) ?: return@runCatching null
-            val scaled = CustomForehead.downscale(bitmap, MAX_PHOTO_SIDE)
+            // Only the forehead as it appears in the game travels: the fitted square with
+            // the bottom fade baked in, never the whole face. Crop resets because the card
+            // is already fitted; the visible fraction still drives the game's fade.
+            val card = CustomForehead.renderGameCard(
+                bitmap,
+                item.cropOffset,
+                item.visibleFraction,
+                MAX_PHOTO_SIDE,
+                item.cropX,
+                item.zoom,
+            )
             val jpeg = ByteArrayOutputStream().use {
-                scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it)
+                card.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it)
                 it.toByteArray()
             }
             val payload = Payload(
@@ -73,9 +85,9 @@ object ForeheadShare {
                 name = item.name,
                 clues = item.clues,
                 visibleFraction = item.visibleFraction,
-                cropOffset = item.cropOffset,
-                cropX = item.cropX,
-                zoom = item.zoom,
+                cropOffset = 0.0,
+                cropX = 0.5,
+                zoom = 1.0,
                 gender = item.gender,
                 photoData = Base64.encodeToString(jpeg, Base64.NO_WRAP),
             )
@@ -96,10 +108,11 @@ object ForeheadShare {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "application/octet-stream"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "${item.name} — a Foreheadz face")
+            putExtra(Intent.EXTRA_SUBJECT, "${item.name} — a Foreheadz forehead")
             putExtra(
                 Intent.EXTRA_TEXT,
-                "Open this in Foreheadz to add ${item.name} to your games.",
+                "Click on the share button to add your forehead to the game — this is " +
+                    "${item.name}'s forehead in Foreheadz. Open the file in Foreheadz to play it.",
             )
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
@@ -200,7 +213,22 @@ object ForeheadImport {
         val incoming = _pending.value ?: return
         _pending.value = null
         scope.launch {
-            val ok = CustomForeheadStore.save(incoming.item, incoming.photo)
+            // Keep only the forehead as it appears in the game: the fitted, faded card.
+            // A forehead sent from an older build or iPhone still carries its full photo;
+            // it is never saved — the face stays with the sender.
+            val saved = withContext(Dispatchers.IO) {
+                val item = incoming.item
+                val card = CustomForehead.renderGameCard(
+                    incoming.photo,
+                    item.cropOffset,
+                    item.visibleFraction,
+                    1000,
+                    item.cropX,
+                    item.zoom,
+                )
+                item.copy(cropOffset = 0.0, cropX = 0.5, zoom = 1.0) to card
+            }
+            val ok = CustomForeheadStore.save(saved.first, saved.second)
             if (ok) {
                 RoundProvider.refreshCustoms()
                 Haptics.success()

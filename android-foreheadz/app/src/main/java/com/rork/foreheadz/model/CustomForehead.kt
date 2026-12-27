@@ -2,8 +2,12 @@ package com.rork.foreheadz.model
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
+import android.graphics.Shader
 import kotlinx.serialization.Serializable
 import kotlin.math.max
 import kotlin.math.min
@@ -85,6 +89,45 @@ data class CustomForehead(
                 drawBitmap(image, null, RectF(left, top, left + drawWidth, top + drawHeight), Paint(Paint.FILTER_BITMAP_FLAG))
             }
             return output
+        }
+
+        /** The finished forehead card as it appears in the game: the square crop with the
+         *  same bottom fade, baked onto the card background so a JPEG can carry it. This is
+         *  the only image that travels when a forehead is shared — never the full photo. */
+        fun renderGameCard(
+            image: Bitmap,
+            offset: Double,
+            visibleFraction: Double,
+            side: Int = 1000,
+            x: Double = 0.5,
+            zoom: Double = 1.0,
+        ): Bitmap {
+            val square = renderSquare(image, offset, side, x, zoom)
+            val visible = visibleFraction.coerceIn(VISIBLE_RANGE).toFloat()
+            val fadeStart = (visible - 0.08f).coerceAtLeast(0f) * side
+            val fadeEnd = visible * side
+            val masked = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(masked)
+            val fade = Paint().apply {
+                shader = LinearGradient(
+                    0f, fadeStart, 0f, fadeEnd,
+                    intArrayOf(0xFF000000.toInt(), 0x00000000),
+                    null,
+                    Shader.TileMode.CLAMP,
+                )
+            }
+            // Same DstIn fade the game card and My Foreheadz tiles draw live:
+            // keep the square where the gradient is opaque, fade it out below.
+            canvas.drawBitmap(square, 0f, 0f, null)
+            fade.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+            canvas.drawRect(0f, 0f, side.toFloat(), side.toFloat(), fade)
+            // Composite the fade over a solid card background so JPEG keeps the look.
+            val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+            Canvas(out).apply {
+                drawColor(0xFF0F0A1F.toInt())
+                drawBitmap(masked, 0f, 0f, null)
+            }
+            return out
         }
     }
 }
