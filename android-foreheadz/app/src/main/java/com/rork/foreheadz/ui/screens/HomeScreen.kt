@@ -60,7 +60,6 @@ import com.rork.foreheadz.services.CustomForeheadStore
 import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.RoundProvider
 import com.rork.foreheadz.services.ScoreStore
-import com.rork.foreheadz.services.StoreService
 import com.rork.foreheadz.services.TvDisplayMonitor
 import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.ArcadeStyle
@@ -109,10 +108,7 @@ fun HomeScreen(
     onDaily: () -> Unit,
 ) {
     val highScore by ScoreStore.highScore.collectAsStateWithLifecycle()
-    val roster by CelebrityCatalog.celebrities.collectAsStateWithLifecycle()
-    val store by StoreService.state.collectAsStateWithLifecycle()
     val customs by CustomForeheadStore.items.collectAsStateWithLifecycle()
-    val unlocked = remember(roster, store.ownedPacks) { roster.count { StoreService.isUnlocked(it, store.ownedPacks) } }
     var showPromo by remember { mutableStateOf(false) }
     val prefs = LocalContext.current.getSharedPreferences("foreheadz", Context.MODE_PRIVATE)
 
@@ -144,8 +140,6 @@ fun HomeScreen(
                 WideHome(
                     m = WideHomeMetrics(maxWidth, maxHeight),
                     highScore = highScore,
-                    unlocked = unlocked,
-                    rosterSize = roster.size,
                     heroIn = featuresIn.value,
                     buttonsIn = buttonsIn.value,
                     onSolo = onSolo,
@@ -200,11 +194,6 @@ fun HomeScreen(
                                 tint = Palette.Amber,
                             )
                         }
-                        StatPill(
-                            "$unlocked / ${roster.size} Foreheadz",
-                            icon = Icons.Filled.Groups,
-                            tint = Palette.Emerald,
-                        )
                     }
 
                     Column(
@@ -305,8 +294,6 @@ private class WideHomeMetrics(maxWidth: Dp, maxHeight: Dp) {
 private fun WideHome(
     m: WideHomeMetrics,
     highScore: Int,
-    unlocked: Int,
-    rosterSize: Int,
     heroIn: Float,
     buttonsIn: Float,
     onSolo: () -> Unit,
@@ -383,11 +370,6 @@ private fun WideHome(
                                 tint = Palette.Amber,
                             )
                         }
-                        StatPill(
-                            if (m.compactPills) "$unlocked / $rosterSize" else "$unlocked / $rosterSize Foreheadz",
-                            icon = Icons.Filled.Groups,
-                            tint = Palette.Emerald,
-                        )
                     }
                     ArcadeButton(
                         "Head to Head",
