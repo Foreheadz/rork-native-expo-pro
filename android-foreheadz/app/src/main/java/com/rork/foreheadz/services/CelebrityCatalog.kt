@@ -32,6 +32,11 @@ object CelebrityCatalog {
     private const val FALLBACK_BACKEND = "https://native-expo-pro-backend.rork.app"
 
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; isLenient = true }
+
+    /** Dedup/hide key: some roster names carry a leading "*" ("* Pikachu"); the feed's
+     *  hidden list does not, so keys must ignore it or hidden names leak back in. */
+    private fun nameKeyOf(name: String): String =
+        name.trim().trimStart('*').trim().lowercase()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val _celebrities = MutableStateFlow<List<Celebrity>>(emptyList())
@@ -122,7 +127,7 @@ object CelebrityCatalog {
             trimmed.startsWith("{") -> {
                 val envelope = json.decodeFromString(FeedEnvelope.serializer(), text)
                 records = envelope.celebrities.orEmpty()
-                hidden = envelope.hidden.orEmpty().map { it.lowercase() }.toSet()
+                hidden = envelope.hidden.orEmpty().map { nameKeyOf(it) }.toSet()
             }
             trimmed.startsWith("[") -> {
                 records = json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(CelebrityRecord.serializer()), text)
@@ -131,21 +136,21 @@ object CelebrityCatalog {
             else -> return null
         }
         val seen = HashSet<String>()
-        val result = records.mapNotNull { it.toCelebrity() }.filter { seen.add(it.name.lowercase()) }
+        val result = records.mapNotNull { it.toCelebrity() }.filter { seen.add(nameKeyOf(it.name)) }
         if (result.size < minimum) null else Parsed(result, hidden)
     }.getOrNull()
 
     private fun merge(base: List<Celebrity>, admin: List<Celebrity>, hidden: Set<String>): List<Celebrity> {
-        val adminByName = admin.associateBy { it.name.lowercase() }.toMutableMap()
+        val adminByName = admin.associateBy { nameKeyOf(it.name) }.toMutableMap()
         val seen = HashSet<String>()
         val result = ArrayList<Celebrity>(base.size + admin.size)
         for (celebrity in base) {
-            val key = celebrity.name.lowercase()
+            val key = nameKeyOf(celebrity.name)
             if (key in hidden || !seen.add(key)) continue
             result.add(adminByName.remove(key) ?: celebrity)
         }
         for (celebrity in admin) {
-            val key = celebrity.name.lowercase()
+            val key = nameKeyOf(celebrity.name)
             if (key in hidden || !seen.add(key)) continue
             result.add(celebrity)
         }

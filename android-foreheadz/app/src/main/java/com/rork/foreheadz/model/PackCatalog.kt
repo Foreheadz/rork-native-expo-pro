@@ -31,7 +31,7 @@ object PackCatalog {
             "Usain Bolt", "Mike Tyson", "David Beckham", "Shohei Ohtani", "Peyton Manning", "Conor McGregor",
             "Rafael Nadal", "Novak Djokovic", "Neymar Jr.", "Lewis Hamilton", "Aaron Rodgers", "Josh Allen",
             "Lamar Jackson", "Giannis Antetokounmpo", "Angel Reese", "Coco Gauff", "Eli Manning",
-            "Ronda Rousey", "Luka Dončić",
+            "Ronda Rousey", "Luka Dončić", "Alex Morgan",
         )),
         Pack("pack_toons", "Toon Universe", "🎨", "Cartoons & anime faces", setOf(
             "Ash Ketchum", "Bender", "Bugs Bunny", "Charizard", "Daffy Duck", "Dora the Explorer",

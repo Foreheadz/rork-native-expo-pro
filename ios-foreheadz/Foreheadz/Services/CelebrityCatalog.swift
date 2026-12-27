@@ -104,13 +104,19 @@ final class CelebrityCatalog {
         let hidden: [String]?
     }
 
+    /// Dedup/hide key: some roster names carry a leading "*" ("* Pikachu"); the feed's
+    /// hidden list does not, so keys must ignore it or hidden names leak back in.
+    nonisolated private static func nameKey(of name: String) -> String {
+        name.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "*")).trimmingCharacters(in: .whitespaces).lowercased()
+    }
+
     /// Decodes rows, drops inactive ones and de-duplicates by name.
     nonisolated private static func parse(_ data: Data, minimum: Int) -> (list: [Celebrity], hidden: Set<String>)? {
         let records: [CelebrityRecord]
         let hidden: Set<String>
         if let envelope = try? JSONDecoder().decode(FeedEnvelope.self, from: data) {
             records = envelope.celebrities ?? []
-            hidden = Set((envelope.hidden ?? []).map { $0.lowercased() })
+            hidden = Set((envelope.hidden ?? []).map { nameKey(of: $0) })
         } else if let array = try? JSONDecoder().decode([CelebrityRecord].self, from: data) {
             records = array
             hidden = []
@@ -120,7 +126,7 @@ final class CelebrityCatalog {
         var seen: Set<String> = []
         var result: [Celebrity] = []
         for celebrity in records.compactMap({ $0.toCelebrity() }) {
-            let key = celebrity.name.lowercased()
+            let key = nameKey(of: celebrity.name)
             guard !seen.contains(key) else { continue }
             seen.insert(key)
             result.append(celebrity)
@@ -141,17 +147,17 @@ final class CelebrityCatalog {
     /// Local roster first; admin versions replace same-named entries in place, the rest are appended.
     nonisolated private static func merge(_ base: [Celebrity], _ admin: [Celebrity], hidden: Set<String>) -> [Celebrity] {
         var adminByName: [String: Celebrity] = [:]
-        for celebrity in admin { adminByName[celebrity.name.lowercased()] = celebrity }
+        for celebrity in admin { adminByName[nameKey(of: celebrity.name)] = celebrity }
         var seen: Set<String> = []
         var result: [Celebrity] = []
         for celebrity in base {
-            let key = celebrity.name.lowercased()
+            let key = nameKey(of: celebrity.name)
             guard !hidden.contains(key), !seen.contains(key) else { continue }
             seen.insert(key)
             result.append(adminByName.removeValue(forKey: key) ?? celebrity)
         }
         for celebrity in admin {
-            let key = celebrity.name.lowercased()
+            let key = nameKey(of: celebrity.name)
             guard !hidden.contains(key), !seen.contains(key) else { continue }
             seen.insert(key)
             result.append(celebrity)
