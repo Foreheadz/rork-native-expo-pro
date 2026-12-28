@@ -24,6 +24,42 @@ nonisolated enum ForeheadShare {
         var photoData: Data
     }
 
+    /// The forehead as it appears in the game (crop applied, face faded away), used as
+    /// the picture in the share sheet. Never the full photo.
+    static func card(for item: CustomForehead, photo: UIImage) -> UIImage? {
+        let w = photo.size.width, h = photo.size.height
+        guard w > 0, h > 0 else { return nil }
+        let side: CGFloat = 600
+        let scale = side / min(w, h) * CGFloat(min(max(item.zoom, 1), 3))
+        let rect = CGRect(
+            x: (side - w * scale) * CGFloat(min(max(item.cropX, 0), 1)),
+            y: (side - h * scale) * CGFloat(min(max(item.cropOffset, 0), 1)),
+            width: w * scale, height: h * scale)
+        let visible = CGFloat(min(max(item.visibleFraction, 0.2), 0.75))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let size = CGSize(width: side, height: side)
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            let cg = context.cgContext
+            UIColor(red: 15.0 / 255, green: 10.0 / 255, blue: 31.0 / 255, alpha: 1).setFill()
+            cg.fill(CGRect(origin: .zero, size: size))
+            cg.beginTransparencyLayer(auxiliaryInfo: nil)
+            photo.draw(in: rect)
+            if let gradient = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                colors: [UIColor.black.cgColor, UIColor.clear.cgColor] as CFArray,
+                locations: [0, 1]) {
+                cg.setBlendMode(.destinationIn)
+                cg.drawLinearGradient(
+                    gradient,
+                    start: CGPoint(x: 0, y: max(visible - 0.08, 0) * side),
+                    end: CGPoint(x: 0, y: visible * side),
+                    options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+            }
+            cg.endTransparencyLayer()
+        }
+    }
+
     /// Writes the share file to a temporary location and returns its URL.
     static func file(for item: CustomForehead, photo: UIImage?) -> URL? {
         guard let photo else { return nil }

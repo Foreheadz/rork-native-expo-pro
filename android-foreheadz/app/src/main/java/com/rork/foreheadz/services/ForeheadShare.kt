@@ -8,6 +8,7 @@ import android.net.Uri
 import android.util.Base64
 import android.util.Log
 import androidx.core.content.FileProvider
+import com.rork.foreheadz.R
 import com.rork.foreheadz.model.CustomForehead
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -101,57 +102,52 @@ object ForeheadShare {
         }.onFailure { Log.i("ForeheadShare", "Share write failed: ${it.message}") }.getOrNull()
     }
 
-    /** The finished forehead card as a standalone picture, so messaging and mail apps
-     *  show the actual forehead while sending instead of a generic "?" tile for the
-     *  data file. Preview only — the .foreheadz file is the one to open in the game. */
+    /** The picture shown while sending, named after the forehead: the masked card exactly
+     *  as in the game, or the game logo if that can't be made. Never the full photo. */
     private suspend fun previewFile(context: Context, item: CustomForehead): File? =
         withContext(Dispatchers.IO) {
             runCatching {
                 val photo = CustomForeheadStore.photoFile(item.id)
-                if (!photo.exists()) return@runCatching null
-                val bitmap = BitmapFactory.decodeFile(photo.absolutePath) ?: return@runCatching null
-                val card = CustomForehead.renderGameCard(
-                    bitmap,
-                    item.cropOffset,
-                    item.visibleFraction,
-                    MAX_PHOTO_SIDE,
-                    item.cropX,
-                    item.zoom,
-                )
+                val card = photo.takeIf { it.exists() }
+                    ?.let { BitmapFactory.decodeFile(it.absolutePath) }
+                    ?.let {
+                        CustomForehead.renderGameCard(
+                            it,
+                            item.cropOffset,
+                            item.visibleFraction,
+                            MAX_PHOTO_SIDE,
+                            item.cropX,
+                            item.zoom,
+                        )
+                    }
+                    ?: BitmapFactory.decodeResource(context.resources, R.drawable.logo)
                 val dir = File(context.cacheDir, "share").apply { mkdirs() }
-                val file = File(dir, "${safeFilename(item.name)} forehead preview.jpg")
+                val file = File(dir, "${safeFilename(item.name)}.jpg")
                 file.outputStream().use { card.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
                 file
             }.getOrNull()
         }
 
-    /** Opens the Android share sheet with the forehead's file plus its preview picture. */
+    /** Opens the Android share sheet with the forehead's picture and file, headed by the
+     *  name and with no message text, matching iPhone. */
     suspend fun share(context: Context, item: CustomForehead): Boolean {
         val file = file(context, item) ?: return false
         val authority = "${context.packageName}.fileprovider"
-        val uri = FileProvider.getUriForFile(context, authority, file)
-        val uris = mutableListOf(uri)
-        previewFile(context, item)?.let { preview ->
-            uris += FileProvider.getUriForFile(context, authority, preview)
-        }
-        val clip = android.content.ClipData.newUri(
-            context.contentResolver, "Foreheadz forehead", uris.first(),
-        )
+        val uris = ArrayList<Uri>()
+        // Picture first, so it is what the share sheet and message draft lead with.
+        previewFile(context, item)?.let { uris += FileProvider.getUriForFile(context, authority, it) }
+        uris += FileProvider.getUriForFile(context, authority, file)
+        val clip = android.content.ClipData.newUri(context.contentResolver, item.name, uris.first())
         uris.drop(1).forEach { clip.addItem(android.content.ClipData.Item(it)) }
         val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
             type = "*/*"
-            putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
             clipData = clip
-            putExtra(Intent.EXTRA_SUBJECT, "${item.name} — a Foreheadz forehead")
-            putExtra(
-                Intent.EXTRA_TEXT,
-                "Click on the share button to add your forehead to the game — this is " +
-                    "${item.name}'s forehead in Foreheadz. Open the .foreheadz file in " +
-                    "Foreheadz to play it; the picture is just a preview.",
-            )
+            putExtra(Intent.EXTRA_TITLE, item.name)
+            putExtra(Intent.EXTRA_SUBJECT, item.name)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        val chooser = Intent.createChooser(send, "Share ${item.name}").apply {
+        val chooser = Intent.createChooser(send, item.name).apply {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }

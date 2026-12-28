@@ -8,9 +8,12 @@
 
 /* Begin PBXBuildFile section */
 		XX001A9A474630DFA5AA2EXX /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = XX0C2F3BF62279B6A8D3C7XX /* GoogleUserMessagingPlatform */; };
+		TH001A9A474630DFA5AA2EXX /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = TH0C2F3BF62279B6A8D3C7XX /* GoogleUserMessagingPlatform */; };
 		XX2BD386AB6BDB3739C166XX /* ForeheadPreview.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = XX8BF3A3D15913B0D678EFXX /* ForeheadPreview.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		XX58A87C46960997EAFEF8XX /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = XX5EB48DBE87E012384FECXX /* GoogleMobileAds */; };
+		TH58A87C46960997EAFEF8XX /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = TH5EB48DBE87E012384FECXX /* GoogleMobileAds */; };
 		XXD63457E41125E77BACFDXX /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = XX8F6E1A701EA04CDCEA3DXX /* RevenueCat */; };
+		THD63457E41125E77BACFDXX /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = TH8F6E1A701EA04CDCEA3DXX /* RevenueCat */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -35,6 +38,13 @@
 			remoteGlobalIDString = XX886DFFF6A06999B131B2XX;
 			remoteInfo = ForeheadPreview;
 		};
+		TH7CF2547C20D50D970D2FXX /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 105FC5722E9EAD3100EA8BCF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = TH886DFFF6A06999B131B2XX;
+			remoteInfo = ForeheadThumbnail;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -49,6 +59,17 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 		};
+		TH8618DA762832199DA68BXX /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				TH2BD386AB6BDB3739C166XX /* ForeheadThumbnail.appex in Embed Foundation Extensions */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			name = "Embed Foundation Extensions";
+			dstPath = "";
+			dstSubfolderSpec = 13;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -56,6 +77,7 @@
 		105FC5892E9EAD3200EA8BCF /* ForeheadzTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ForeheadzTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		105FC5932E9EAD3200EA8BCF /* ForeheadzUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ForeheadzUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		XX8BF3A3D15913B0D678EFXX /* ForeheadPreview.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ForeheadPreview.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		TH8BF3A3D15913B0D678EFXX /* ForeheadThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ForeheadThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -65,6 +87,13 @@
 				Info.plist,
 			);
 			target = XX886DFFF6A06999B131B2XX /* ForeheadPreview */;
+		};
+		THE86878FF3284DC165B2EXX /* Exceptions for "ForeheadThumbnail" folder in "ForeheadThumbnail" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = TH886DFFF6A06999B131B2XX /* ForeheadThumbnail */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -92,6 +121,14 @@
 				XXE86878FF3284DC165B2EXX /* Exceptions for "ForeheadPreview" folder in "ForeheadPreview" target */,
 			);
 		};
+		THBE27076A3E1BCF6FB5E7XX /* ForeheadThumbnail */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ForeheadThumbnail;
+			sourceTree = "<group>";
+			exceptions = (
+				THE86878FF3284DC165B2EXX /* Exceptions for "ForeheadThumbnail" folder in "ForeheadThumbnail" target */,
+			);
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -100,8 +137,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				XX58A87C46960997EAFEF8XX /* GoogleMobileAds in Frameworks */,
+				TH58A87C46960997EAFEF8XX /* GoogleMobileAds in Frameworks */,
 				XXD63457E41125E77BACFDXX /* RevenueCat in Frameworks */,
+				THD63457E41125E77BACFDXX /* RevenueCat in Frameworks */,
 				XX001A9A474630DFA5AA2EXX /* GoogleUserMessagingPlatform in Frameworks */,
+				TH001A9A474630DFA5AA2EXX /* GoogleUserMessagingPlatform in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -126,6 +166,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		TH8D8B60A4663E1160E18BXX /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -137,6 +184,7 @@
 				105FC5962E9EAD3200EA8BCF /* ForeheadzUITests */,
 				105FC57B2E9EAD3100EA8BCF /* Products */,
 				XXBE27076A3E1BCF6FB5E7XX /* ForeheadPreview */,
+				THBE27076A3E1BCF6FB5E7XX /* ForeheadThumbnail */,
 			);
 			sourceTree = "<group>";
 		};
@@ -147,6 +195,7 @@
 				105FC5892E9EAD3200EA8BCF /* ForeheadzTests.xctest */,
 				105FC5932E9EAD3200EA8BCF /* ForeheadzUITests.xctest */,
 				XX8BF3A3D15913B0D678EFXX /* ForeheadPreview.appex */,
+				TH8BF3A3D15913B0D678EFXX /* ForeheadThumbnail.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -162,11 +211,13 @@
 				105FC5772E9EAD3100EA8BCF /* Frameworks */,
 				105FC5782E9EAD3100EA8BCF /* Resources */,
 				XX8618DA762832199DA68BXX /* Embed Foundation Extensions */,
+				TH8618DA762832199DA68BXX /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				XXD1F627502E8C411B13A1XX /* PBXTargetDependency */,
+				THD1F627502E8C411B13A1XX /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				105FC57C2E9EAD3100EA8BCF /* Foreheadz */,
@@ -174,8 +225,11 @@
 			name = Foreheadz;
 			packageProductDependencies = (
 				XX5EB48DBE87E012384FECXX /* GoogleMobileAds */,
+				TH5EB48DBE87E012384FECXX /* GoogleMobileAds */,
 				XX8F6E1A701EA04CDCEA3DXX /* RevenueCat */,
+				TH8F6E1A701EA04CDCEA3DXX /* RevenueCat */,
 				XX0C2F3BF62279B6A8D3C7XX /* GoogleUserMessagingPlatform */,
+				TH0C2F3BF62279B6A8D3C7XX /* GoogleUserMessagingPlatform */,
 			);
 			productName = Foreheadz;
 			productReference = 105FC57A2E9EAD3100EA8BCF /* Foreheadz.app */;
@@ -247,6 +301,26 @@
 				XXBE27076A3E1BCF6FB5E7XX /* ForeheadPreview */,
 			);
 		};
+		TH886DFFF6A06999B131B2XX /* ForeheadThumbnail */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = THB5D8DBDA223F961BD70DXX /* Build configuration list for PBXNativeTarget "ForeheadThumbnail" */;
+			buildPhases = (
+				TH9E697701958B272FD4BDXX /* Sources */,
+				TH8D8B60A4663E1160E18BXX /* Frameworks */,
+				THB7726D6B4FB715DD8626XX /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ForeheadThumbnail;
+			productName = ForeheadThumbnail;
+			productReference = TH8BF3A3D15913B0D678EFXX /* ForeheadThumbnail.appex */;
+			productType = "com.apple.product-type.app-extension";
+			fileSystemSynchronizedGroups = (
+				THBE27076A3E1BCF6FB5E7XX /* ForeheadThumbnail */,
+			);
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -288,11 +362,15 @@
 				105FC5882E9EAD3200EA8BCF /* ForeheadzTests */,
 				105FC5922E9EAD3200EA8BCF /* ForeheadzUITests */,
 				XX886DFFF6A06999B131B2XX /* ForeheadPreview */,
+				TH886DFFF6A06999B131B2XX /* ForeheadThumbnail */,
 			);
 			packageReferences = (
 				XX8F321EBFA973C6F11275XX /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+				TH8F321EBFA973C6F11275XX /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 				XX56D7F10BAEE1D3529BF9XX /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
+				TH56D7F10BAEE1D3529BF9XX /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
 				XXED238044A53FF97CDB7CXX /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */,
+				THED238044A53FF97CDB7CXX /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */,
 			);
 		};
 /* End PBXProject section */
@@ -320,6 +398,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		XXB7726D6B4FB715DD8626XX /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		THB7726D6B4FB715DD8626XX /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -357,6 +442,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		TH9E697701958B272FD4BDXX /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -374,6 +466,11 @@
 			isa = PBXTargetDependency;
 			target = XX886DFFF6A06999B131B2XX /* ForeheadPreview */;
 			targetProxy = XX7CF2547C20D50D970D2FXX /* PBXContainerItemProxy */;
+		};
+		THD1F627502E8C411B13A1XX /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = TH886DFFF6A06999B131B2XX /* ForeheadThumbnail */;
+			targetProxy = TH7CF2547C20D50D970D2FXX /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -677,6 +774,28 @@
 			};
 			name = Release;
 		};
+		TH6943AFF1CD07E65A2425XX /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = app.rork.k9t2t1zfewvhyjbxrxscb.foreheadthumbnail;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ForeheadThumbnail/Info.plist;
+				SWIFT_VERSION = 5.0;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 1.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				INFOPLIST_KEY_CFBundleDisplayName = "$(PRODUCT_NAME)";
+			};
+			name = Release;
+		};
 		XX9150840CFB8E16722C0CXX /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -687,6 +806,28 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ForeheadPreview/Info.plist;
+				SWIFT_VERSION = 5.0;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 1.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				INFOPLIST_KEY_CFBundleDisplayName = "$(PRODUCT_NAME)";
+			};
+			name = Debug;
+		};
+		TH9150840CFB8E16722C0CXX /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = app.rork.k9t2t1zfewvhyjbxrxscb.foreheadthumbnail;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ForeheadThumbnail/Info.plist;
 				SWIFT_VERSION = 5.0;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SKIP_INSTALL = YES;
@@ -747,10 +888,27 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		THB5D8DBDA223F961BD70DXX /* Build configuration list for PBXNativeTarget "ForeheadThumbnail" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				TH9150840CFB8E16722C0CXX /* Debug */,
+				TH6943AFF1CD07E65A2425XX /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
 		XX56D7F10BAEE1D3529BF9XX /* XCRemoteSwiftPackageReference "purchases-ios-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/RevenueCat/purchases-ios-spm.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.0.0;
+			};
+		};
+		TH56D7F10BAEE1D3529BF9XX /* XCRemoteSwiftPackageReference "purchases-ios-spm" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/RevenueCat/purchases-ios-spm.git";
 			requirement = {
@@ -766,7 +924,23 @@
 				minimumVersion = 13.0.0;
 			};
 		};
+		TH8F321EBFA973C6F11275XX /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.0.0;
+			};
+		};
 		XXED238044A53FF97CDB7CXX /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 3.1.0;
+			};
+		};
+		THED238044A53FF97CDB7CXX /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git";
 			requirement = {
@@ -782,14 +956,29 @@
 			package = XXED238044A53FF97CDB7CXX /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */;
 			productName = GoogleUserMessagingPlatform;
 		};
+		TH0C2F3BF62279B6A8D3C7XX /* GoogleUserMessagingPlatform */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = THED238044A53FF97CDB7CXX /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */;
+			productName = GoogleUserMessagingPlatform;
+		};
 		XX5EB48DBE87E012384FECXX /* GoogleMobileAds */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = XX8F321EBFA973C6F11275XX /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
 			productName = GoogleMobileAds;
 		};
+		TH5EB48DBE87E012384FECXX /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = TH8F321EBFA973C6F11275XX /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
+		};
 		XX8F6E1A701EA04CDCEA3DXX /* RevenueCat */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = XX56D7F10BAEE1D3529BF9XX /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = RevenueCat;
+		};
+		TH8F6E1A701EA04CDCEA3DXX /* RevenueCat */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = TH56D7F10BAEE1D3529BF9XX /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
 			productName = RevenueCat;
 		};
 /* End XCSwiftPackageProductDependency section */

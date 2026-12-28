@@ -1,4 +1,5 @@
 import SwiftUI
+import LinkPresentation
 import UniformTypeIdentifiers
 
 /// The player's own Foreheadz: the mix-in toggle, a grid of their faces and an add button.
@@ -100,7 +101,7 @@ struct MyForeheadzView: View {
             ForeheadEditorView(existing: target.item)
         }
         .sheet(item: $sharePackage) { package in
-            ShareSheet(url: package.url)
+            ShareSheet(package: package)
         }
     }
 
@@ -109,7 +110,9 @@ struct MyForeheadzView: View {
         Task { @MainActor in
             guard let photo = store.photo(for: item),
                   let url = ForeheadShare.file(for: item, photo: photo) else { return }
-            sharePackage = SharePackage(url: url)
+            // The same masked card the game draws; the logo only if it can't be made.
+            let picture = ForeheadShare.card(for: item, photo: photo) ?? UIImage(named: "Logo")
+            sharePackage = SharePackage(url: url, name: item.name, picture: picture)
         }
     }
 
@@ -165,17 +168,51 @@ private struct EditorTarget: Identifiable {
 private struct SharePackage: Identifiable {
     let id = UUID()
     let url: URL
+    let name: String
+    let picture: UIImage?
 }
 
 /// The standard iOS share sheet, pointed at the share file.
 private struct ShareSheet: UIViewControllerRepresentable {
-    let url: URL
+    let package: SharePackage
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        UIActivityViewController(activityItems: [ForeheadShareItem(package: package)], applicationActivities: nil)
     }
 
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
+
+/// Shares the file while heading the share sheet with just the name and the forehead
+/// picture (no file type or size line).
+private final class ForeheadShareItem: NSObject, UIActivityItemSource {
+    private let package: SharePackage
+
+    init(package: SharePackage) {
+        self.package = package
+    }
+
+    func activityViewControllerPlaceholderItem(_ controller: UIActivityViewController) -> Any {
+        package.url
+    }
+
+    func activityViewController(_ controller: UIActivityViewController, itemForActivityType type: UIActivity.ActivityType?) -> Any? {
+        package.url
+    }
+
+    func activityViewController(_ controller: UIActivityViewController, subjectForActivityType type: UIActivity.ActivityType?) -> String {
+        package.name
+    }
+
+    func activityViewControllerLinkMetadata(_ controller: UIActivityViewController) -> LPLinkMetadata? {
+        let metadata = LPLinkMetadata()
+        metadata.title = package.name
+        if let picture = package.picture {
+            metadata.iconProvider = NSItemProvider(object: picture)
+            metadata.imageProvider = NSItemProvider(object: picture)
+        }
+        return metadata
+    }
 }
 
 /// One face in the grid, drawn like the card in a game: square crop with the face's own framing,
