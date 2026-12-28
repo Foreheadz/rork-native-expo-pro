@@ -9,6 +9,7 @@ import com.rork.foreheadz.services.CelebrityCatalog
 import com.rork.foreheadz.services.CustomForeheadStore
 import com.rork.foreheadz.services.DailyChallengeService
 import com.rork.foreheadz.services.Haptics
+import com.rork.foreheadz.services.OfferCenter
 import com.rork.foreheadz.services.PortraitService
 import com.rork.foreheadz.services.RotationStore
 import com.rork.foreheadz.services.ScoreStore
@@ -28,6 +29,7 @@ class ForeheadzApp : Application() {
         PortraitService.init(this)
         CustomForeheadStore.init(this)
         SneakPeekPolicy.init(this)
+        OfferCenter.init(this)
         SoundEngine.init(this)
         StoreService.start(this)
         TvDisplayMonitor.init(this)

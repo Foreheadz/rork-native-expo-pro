@@ -295,6 +295,7 @@ private struct SoloGameOverView: View {
             withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { trophyBounce = true }
             AdsService.shared.registerGameOver()
         }
+        .task { await OfferCenter.shared.offerBundleAfterGame(hasSneakPeek: viewModel.sneakPeek != nil) }
     }
 
     private var sneakPeekCard: some View {

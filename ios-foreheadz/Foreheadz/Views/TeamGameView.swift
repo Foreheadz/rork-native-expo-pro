@@ -43,6 +43,7 @@ struct TeamGameView: View {
                 Group { if isWide { wideGameOver } else { gameOver } }
                     .transition(.scale(scale: 0.9).combined(with: .opacity))
                     .onAppear { AdsService.shared.registerGameOver() }
+                    .task { await OfferCenter.shared.offerBundleAfterGame(hasSneakPeek: false) }
             }
 
             if viewModel.isUrgent { UrgencyVignette() }

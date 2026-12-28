@@ -158,7 +158,7 @@ struct StoreView: View {
             }
             benefitRow("No ads between games")
             benefitRow("Extra lives without videos (still 2 a day)")
-            actionButton(owned: store.hasRemoveAds, price: priceText(for: "remove_ads", in: offering, fallback: "$3.99"), style: .arcadeCoral) {
+            actionButton(owned: store.hasRemoveAds, price: priceText(for: "remove_ads", in: offering, fallback: "$2.99"), style: .arcadeCoral) {
                 Task { await buy("remove_ads", in: offering) }
             }
         }

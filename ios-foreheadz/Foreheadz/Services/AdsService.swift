@@ -184,6 +184,7 @@ final class AdsService: NSObject, FullScreenContentDelegate {
     /// Counts a finished game towards the interstitial frequency cap.
     func registerGameOver() {
         gamesSinceAd += 1
+        OfferCenter.shared.gameEnded()
         // Retries may have run out; try again after every game.
         if isReady && interstitial == nil {
             interstitialRetries = 0
@@ -259,7 +260,7 @@ final class AdsService: NSObject, FullScreenContentDelegate {
         }
     }
 
-    private func handleDismiss(_ ad: FullScreenPresentingAd) {
+    private func handleDismiss(_ ad: FullScreenPresentingAd, adWasShown: Bool = true) {
         lastAdAt = Date()
         if let completion = rewardCompletion, ad === rewarded {
             let earned = rewardEarned
@@ -274,8 +275,10 @@ final class AdsService: NSObject, FullScreenContentDelegate {
         gamesSinceAd = 0
         interstitial = nil
         preloadInterstitial()
-        afterDismiss?()
+        let next = afterDismiss
         afterDismiss = nil
+        guard let next else { return }
+        if adWasShown { OfferCenter.shared.afterAd(then: next) } else { next() }
     }
 
     nonisolated private static func rootViewController() -> UIViewController? {
@@ -293,6 +296,6 @@ final class AdsService: NSObject, FullScreenContentDelegate {
     }
 
     nonisolated func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        Task { @MainActor in handleDismiss(ad) }
+        Task { @MainActor in handleDismiss(ad, adWasShown: false) }
     }
 }

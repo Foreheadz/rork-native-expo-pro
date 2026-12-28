@@ -249,7 +249,7 @@ private fun RemoveAdsCard(store: StoreState) {
         BenefitRow("Extra lives without videos (still 2 a day)")
         ActionButton(
             owned = store.hasRemoveAds,
-            price = StoreService.priceText(StoreService.REMOVE_ADS, store.offerings, "$3.99"),
+            price = StoreService.priceText(StoreService.REMOVE_ADS, store.offerings, "$2.99"),
             style = ArcadeStyle.Coral,
             isPurchasing = store.isPurchasing,
         ) { StoreService.purchase(StoreService.REMOVE_ADS) }

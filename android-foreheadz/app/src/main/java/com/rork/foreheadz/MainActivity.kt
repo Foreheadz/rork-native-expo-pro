@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import com.rork.foreheadz.services.ActivityHolder
 import com.rork.foreheadz.services.AdsService
 import com.rork.foreheadz.services.DailyLaunch
@@ -16,6 +17,7 @@ import com.rork.foreheadz.services.ForeheadImport
 import com.rork.foreheadz.services.OrientationController
 import com.rork.foreheadz.services.TvDisplayMonitor
 import com.rork.foreheadz.services.WorldBoardService
+import com.rork.foreheadz.ui.components.OfferPopup
 import com.rork.foreheadz.ui.navigation.AppNavigation
 import com.rork.foreheadz.ui.theme.AppTheme
 
@@ -38,7 +40,10 @@ class MainActivity : ComponentActivity() {
         OrientationController.reapply()
         setContent {
             AppTheme {
-                AppNavigation()
+                Box {
+                    AppNavigation()
+                    OfferPopup()
+                }
             }
         }
     }

@@ -160,6 +160,7 @@ object AdsService {
     /** Counts a finished game towards the interstitial frequency cap. */
     fun registerGameOver() {
         gamesSinceAd++
+        OfferCenter.gameEnded()
     }
 
     /** Shows an interstitial if the cap allows, then runs [action] — immediately when no ad shows. */
@@ -170,7 +171,7 @@ object AdsService {
         val activity = ActivityHolder.current
         if (gamesSinceAd < INTERSTITIAL_EVERY_GAMES || !cooled || ad == null || activity == null) return action()
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdDismissedFullScreenContent() = finishInterstitial(action)
+            override fun onAdDismissedFullScreenContent() = finishInterstitial { OfferCenter.afterAd(action) }
             override fun onAdFailedToShowFullScreenContent(error: AdError) = finishInterstitial(action)
         }
         ad.show(activity)

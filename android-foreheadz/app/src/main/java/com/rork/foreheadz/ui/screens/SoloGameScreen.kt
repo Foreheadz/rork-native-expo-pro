@@ -1,5 +1,6 @@
 package com.rork.foreheadz.ui.screens
 
+import com.rork.foreheadz.services.OfferCenter
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -374,6 +375,7 @@ private fun SoloGameOver(
     onHeadToHead: () -> Unit,
     onHome: () -> Unit,
 ) {
+    LaunchedEffect(Unit) { OfferCenter.offerBundleAfterGame(hasSneakPeek = sneakPeek != null) }
     val highScore by ScoreStore.highScore.collectAsStateWithLifecycle()
     val bounce = rememberBounce()
     val shape = RoundedCornerShape(24.dp)

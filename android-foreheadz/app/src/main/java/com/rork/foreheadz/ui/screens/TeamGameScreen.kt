@@ -1,5 +1,6 @@
 package com.rork.foreheadz.ui.screens
 
+import com.rork.foreheadz.services.OfferCenter
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -498,6 +499,7 @@ private fun WideTurnResult(vm: TeamGameViewModel, s: TeamUiState) {
 
 @Composable
 private fun GameOver(vm: TeamGameViewModel, s: TeamUiState, isWide: Boolean, onRematch: () -> Unit, onHome: () -> Unit) {
+    LaunchedEffect(Unit) { OfferCenter.offerBundleAfterGame(hasSneakPeek = false) }
     val winner = s.winnerIndex
     val bounce = rememberBounce()
     if (isWide) {

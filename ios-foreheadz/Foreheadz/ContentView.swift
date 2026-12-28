@@ -71,6 +71,13 @@ struct ContentView: View {
             }
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: inbox.errorMessage)
+        .overlay {
+            if let offer = OfferCenter.shared.current {
+                OfferPopup(offer: offer)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+        }
+        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: OfferCenter.shared.current)
         .sheet(item: $inbox.pending) { incoming in
             ForeheadImportView(item: incoming.item, photo: incoming.photo) {
                 if CustomForeheadStore.shared.save(incoming.item, photo: incoming.photo) {
