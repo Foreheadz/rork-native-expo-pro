@@ -1,4 +1,4 @@
-"""Sets the admin `pack` field on the 112 faces of the four newer packs.
+"""Sets the admin `pack` field on the 100 faces of the four newer packs.
 
 Run ONLY after builds containing those packs are on testers' phones: older builds
 would lock these faces with no way to buy them.
@@ -29,5 +29,5 @@ for pack_id, *_, names in PACKS:
             urllib.request.urlopen(request, timeout=30).read()
         except urllib.error.HTTPError as error:
             failed.append(f"{pack_id} {name}: {error.code} {error.read()[:200]!r}")
-print(f"assigned {112 - len(failed)}/112")
+print(f"assigned {100 - len(failed)}/100")
 print("\n".join(failed))

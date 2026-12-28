@@ -26,7 +26,7 @@ nonisolated enum PackCatalog {
             "Michael Jordan", "LeBron James", "Kobe Bryant", "Tiger Woods", "Stephen Curry", "Simone Biles",
             "Usain Bolt", "Mike Tyson", "David Beckham", "Shohei Ohtani", "Peyton Manning", "Conor McGregor",
             "Rafael Nadal", "Novak Djokovic", "Neymar Jr.", "Lewis Hamilton", "Aaron Rodgers", "Josh Allen",
-            "Lamar Jackson", "Giannis Antetokounmpo", "Angel Reese", "Coco Gauff", "Eli Manning",
+            "Lamar Jackson", "Giannis Antetokounmpo", "Angel Reese", "Coco Gauff",
             "Ronda Rousey", "Luka Dončić", "Alex Morgan"
         ]),
         Pack(id: "pack_toons", title: "Toon Universe", emoji: "🎨", tagline: "Cartoons & anime faces", names: [
@@ -56,7 +56,7 @@ nonisolated enum PackCatalog {
             emoji: "⭐",
             tagline: "Hollywood royalty",
             names: [
-                "Al Pacino", "Robert De Niro", "Jack Nicholson", "Meryl Streep", "Morgan Freeman", "Clint Eastwood", "Sean Connery", "Helen Mirren", "Jodie Foster", "Sigourney Weaver", "Diane Lane", "Sally Field", "Gary Oldman", "Christopher Walken", "Ed Harris", "Tommy Lee Jones", "Ian McKellen", "Michelle Yeoh", "Viola Davis", "Cate Blanchett", "Nicole Kidman", "Kevin Costner", "Mel Gibson", "Dennis Quaid", "Tim Robbins", "Annette Bening", "Emma Thompson", "Sam Elliott"
+                "Al Pacino", "Robert De Niro", "Jack Nicholson", "Meryl Streep", "Morgan Freeman", "Clint Eastwood", "Sean Connery", "Helen Mirren", "Jodie Foster", "Sigourney Weaver", "Diane Lane", "Sally Field", "Gary Oldman", "Christopher Walken", "Ed Harris", "Tommy Lee Jones", "Ian McKellen", "Michelle Yeoh", "Viola Davis", "Cate Blanchett", "Nicole Kidman", "Kevin Costner", "Mel Gibson", "Emma Thompson", "Sam Elliott"
             ]
         ),
         Pack(
@@ -65,7 +65,7 @@ nonisolated enum PackCatalog {
             emoji: "🛋️",
             tagline: "Binge-watch regulars",
             names: [
-                "Jennifer Aniston", "Courteney Cox", "Lisa Kudrow", "Bryan Cranston", "Jason Bateman", "Steve Carell", "Tina Fey", "Jon Hamm", "Neil Patrick Harris", "Jason Segel", "Kristen Bell", "Tom Selleck", "Bob Saget", "Claire Danes", "Sarah Paulson", "Giancarlo Esposito", "David Harbour", "Norman Reedus", "Jon Bernthal", "Quinta Brunson", "Jeremy Allen White", "Ayo Edebiri", "Aubrey Plaza", "Bill Hader", "Andy Samberg", "Jason Sudeikis", "Ken Jeong", "Kristen Wiig"
+                "Jennifer Aniston", "Courteney Cox", "Lisa Kudrow", "Bryan Cranston", "Jason Bateman", "Steve Carell", "Tina Fey", "Jon Hamm", "Neil Patrick Harris", "Kristen Bell", "Bob Saget", "Claire Danes", "Sarah Paulson", "Giancarlo Esposito", "David Harbour", "Norman Reedus", "Jon Bernthal", "Quinta Brunson", "Jeremy Allen White", "Ayo Edebiri", "Aubrey Plaza", "Bill Hader", "Andy Samberg", "Jason Sudeikis", "Kristen Wiig"
             ]
         ),
         Pack(
@@ -74,7 +74,7 @@ nonisolated enum PackCatalog {
             emoji: "🚀",
             tagline: "The new A-list",
             names: [
-                "Timothée Chalamet", "Jenna Ortega", "Sydney Sweeney", "Jacob Elordi", "Austin Butler", "Florence Pugh", "Anya Taylor-Joy", "Glen Powell", "Millie Bobby Brown", "Finn Wolfhard", "Gaten Matarazzo", "Noah Schnapp", "Joe Keery", "Bella Ramsey", "Ana de Armas", "Saoirse Ronan", "Elle Fanning", "Dakota Johnson", "Taron Egerton", "Nicholas Hoult", "Daisy Ridley", "John Boyega", "Dylan O'Brien", "Lily Collins", "Daniel Kaluuya", "Lee Jung-jae", "Dev Patel", "Shailene Woodley"
+                "Timothée Chalamet", "Jenna Ortega", "Sydney Sweeney", "Jacob Elordi", "Austin Butler", "Florence Pugh", "Anya Taylor-Joy", "Glen Powell", "Millie Bobby Brown", "Finn Wolfhard", "Gaten Matarazzo", "Noah Schnapp", "Joe Keery", "Bella Ramsey", "Ana de Armas", "Saoirse Ronan", "Elle Fanning", "Taron Egerton", "Nicholas Hoult", "Daisy Ridley", "John Boyega", "Dylan O'Brien", "Lily Collins", "Lee Jung-jae", "Dev Patel"
             ]
         ),
         Pack(
@@ -83,7 +83,7 @@ nonisolated enum PackCatalog {
             emoji: "💥",
             tagline: "Stunts, capes & car chases",
             names: [
-                "Harrison Ford", "Bruce Willis", "Bruce Lee", "Jason Statham", "Vin Diesel", "Jean-Claude Van Damme", "Jason Momoa", "Henry Cavill", "Gal Gadot", "Tom Hardy", "Idris Elba", "Liam Neeson", "Daniel Craig", "Pierce Brosnan", "Christian Bale", "Mark Wahlberg", "Matt Damon", "Kurt Russell", "Samuel L. Jackson", "Russell Crowe", "Charlize Theron", "Halle Berry", "Zoe Saldaña", "Orlando Bloom", "Tom Holland", "Tom Hiddleston", "Mark Ruffalo", "Sebastian Stan"
+                "Harrison Ford", "Bruce Willis", "Bruce Lee", "Jason Statham", "Vin Diesel", "Jason Momoa", "Henry Cavill", "Gal Gadot", "Tom Hardy", "Idris Elba", "Liam Neeson", "Daniel Craig", "Pierce Brosnan", "Christian Bale", "Mark Wahlberg", "Matt Damon", "Kurt Russell", "Samuel L. Jackson", "Russell Crowe", "Charlize Theron", "Halle Berry", "Zoe Saldaña", "Tom Holland", "Tom Hiddleston", "Mark Ruffalo"
             ]
         ),
     ]
