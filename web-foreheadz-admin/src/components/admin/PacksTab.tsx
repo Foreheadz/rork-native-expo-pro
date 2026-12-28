@@ -63,7 +63,7 @@ function PackCard({ pack, members, onOpen, index }: { pack: Pack; members: Celeb
         <p className="font-display text-lg font-bold">{pack.title}</p>
         <p className="text-xs text-muted-foreground">{pack.tagline}</p>
       </div>
-      <ProgressBar value={count} target={PACK_TARGET} />
+      <ProgressBar value={count} target={pack.target ?? PACK_TARGET} />
       <div className="flex -space-x-2">
         {roster.slice(0, 7).map((m) => (
           <img
@@ -187,7 +187,7 @@ function PackDetail({ pack, members, onBack }: { pack: Pack; members: Celeb[]; o
             <p className="text-sm text-muted-foreground">{pack.tagline}</p>
           </div>
           <div className="w-40">
-            <ProgressBar value={count} target={PACK_TARGET} />
+            <ProgressBar value={count} target={pack.target ?? PACK_TARGET} />
           </div>
         </div>
       </div>
@@ -341,7 +341,7 @@ export function PacksTab() {
       <div className="mb-6">
         <h2 className="font-display text-2xl font-black">Celebrity packs</h2>
         <p className="text-sm text-muted-foreground">
-          Fill each pack to {PACK_TARGET} foreheads. Players unlock packs in the app — new members appear on their next launch.
+          Fill each pack to its target number of foreheads. Players unlock packs in the app — new members appear on their next launch.
         </p>
       </div>
 

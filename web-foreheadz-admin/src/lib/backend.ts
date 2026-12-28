@@ -31,7 +31,7 @@ export type CelebPatch = Partial<
 >;
 
 /** The purchasable celebrity packs — ids must match the iOS app's PackCatalog. */
-export type Pack = { id: string; title: string; emoji: string; tagline: string };
+export type Pack = { id: string; title: string; emoji: string; tagline: string; target?: number };
 
 export const PACKS: Pack[] = [
   { id: "pack_music_1", title: "Music Icons", emoji: "🎤", tagline: "Chart-toppers & legends" },
@@ -39,6 +39,10 @@ export const PACKS: Pack[] = [
   { id: "pack_toons", title: "Toon Universe", emoji: "🎨", tagline: "Cartoons & anime faces" },
   { id: "pack_creators", title: "Reality & Web", emoji: "📺", tagline: "Creators & TV faces" },
   { id: "pack_movies", title: "Movie Icons", emoji: "🎬", tagline: "Blockbuster legends" },
+  { id: "pack_screen_legends", title: "Screen Legends", emoji: "⭐", tagline: "Hollywood royalty", target: 28 },
+  { id: "pack_tv_favorites", title: "TV Favorites", emoji: "🛋️", tagline: "Binge-watch regulars", target: 28 },
+  { id: "pack_rising_stars", title: "Rising Stars", emoji: "🚀", tagline: "The new A-list", target: 28 },
+  { id: "pack_action_heroes", title: "Action Heroes", emoji: "💥", tagline: "Stunts, capes & car chases", target: 28 },
 ];
 
 export const PACK_TARGET = 25;

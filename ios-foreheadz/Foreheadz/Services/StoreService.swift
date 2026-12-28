@@ -14,6 +14,7 @@ final class StoreService {
     static let packEntitlements = [
         "pack_music_1", "pack_sports_1",
         "pack_toons", "pack_creators", "pack_movies",
+        "pack_screen_legends", "pack_tv_favorites", "pack_rising_stars", "pack_action_heroes",
     ]
 
     private(set) var hasRemoveAds = false

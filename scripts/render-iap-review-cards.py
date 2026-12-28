@@ -16,6 +16,10 @@ PACKS = [
     ("pack_music_1", "Music Icons Pack", "Chart-toppers & legends"),
     ("pack_sports_1", "Sports Legends Pack", "GOATs of every game"),
     ("pack_movies", "Movie Icons Pack", "Blockbuster legends"),
+    ("pack_screen_legends", "Screen Legends Pack", "Hollywood royalty"),
+    ("pack_tv_favorites", "TV Favorites Pack", "Binge-watch regulars"),
+    ("pack_rising_stars", "Rising Stars Pack", "The new A-list"),
+    ("pack_action_heroes", "Action Heroes Pack", "Stunts, capes & car chases"),
 ]
 
 

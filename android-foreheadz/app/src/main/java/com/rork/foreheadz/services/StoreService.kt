@@ -65,6 +65,7 @@ object StoreService {
     val PACK_ENTITLEMENTS = listOf(
         "pack_music_1", "pack_sports_1",
         "pack_toons", "pack_creators", "pack_movies",
+        "pack_screen_legends", "pack_tv_favorites", "pack_rising_stars", "pack_action_heroes",
     )
     /** Entitlement ids from before the 2026 repack, kept for grandfathering. */
     private val LEGACY_ALL_PACKS = listOf("pack_music", "pack_sports", "pack_toons", "pack_creators")
