@@ -202,13 +202,18 @@ struct HomeView: View {
                     Haptics.tap()
                     router.push(.leaderboard)
                 } label: {
-                    Label("Leaderboard", systemImage: "list.number")
+                    // Narrow columns drop the icon, then shorten, rather than truncate.
+                    ViewThatFits(in: .horizontal) {
+                        Label("Leaderboard", systemImage: "list.number").fixedSize()
+                        Text("Leaderboard").fixedSize()
+                        Text("Ranks")
+                    }
                         .font(.system(size: 15, weight: .heavy, design: .rounded))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.75)
                         .foregroundStyle(.white.opacity(0.75))
                         .frame(maxWidth: .infinity)
                         .frame(height: m.secondaryHeight)
+                        .accessibilityLabel("Leaderboard")
                         .background(.white.opacity(0.06), in: .rect(cornerRadius: 16))
                         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.12)))
                 }

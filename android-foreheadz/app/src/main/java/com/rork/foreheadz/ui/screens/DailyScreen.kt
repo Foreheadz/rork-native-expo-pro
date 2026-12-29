@@ -1,5 +1,6 @@
 package com.rork.foreheadz.ui.screens
 
+import com.rork.foreheadz.ui.components.FitText
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -76,10 +77,9 @@ fun DailyScreen(onPlay: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     FloatingLogo(size = homeLogoSize())
-                    Text(
+                    FitText(
                         "DAILY CHALLENGE",
                         style = display(36f, 3f).copy(brush = Palette.TitleGradient, shadow = glow(hex(0xC084FA, 0.9f), 22f)),
-                        maxLines = 1,
                         modifier = Modifier.padding(top = 12.dp),
                     )
                     DailyChallengeButton(

@@ -32,49 +32,52 @@ struct ForeheadImportView: View {
             }
             .padding(.horizontal, 24)
 
-            Text("SENT TO YOU")
-                .font(.system(size: 13, weight: .black, design: .rounded))
-                .tracking(3)
-                .foregroundStyle(Theme.pink.opacity(0.9))
+            FitToScreen(minScale: 0.6, topAligned: true) {
+                VStack(spacing: 22) {
+                Text("SENT TO YOU")
+                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .tracking(3)
+                    .foregroundStyle(Theme.pink.opacity(0.9))
 
-            Image(uiImage: cardImage)
-                .resizable()
-                .frame(width: 220, height: 220)
-                .clipShape(.rect(cornerRadius: 26, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Theme.pink.opacity(0.5), lineWidth: 2))
-                .shadow(color: Theme.pink.opacity(0.35), radius: 22)
-                .scaleEffect(appeared ? 1 : 0.9)
-                .opacity(appeared ? 1 : 0)
+                Image(uiImage: cardImage)
+                    .resizable()
+                    .frame(width: 220, height: 220)
+                    .clipShape(.rect(cornerRadius: 26, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Theme.pink.opacity(0.5), lineWidth: 2))
+                    .shadow(color: Theme.pink.opacity(0.35), radius: 22)
+                    .scaleEffect(appeared ? 1 : 0.9)
+                    .opacity(appeared ? 1 : 0)
 
-            Text("\"\(item.name)\"")
-                .font(Theme.display(26))
-                .foregroundStyle(.white)
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
-                .padding(.horizontal, 24)
+                Text("\"\(item.name)\"")
+                    .font(Theme.display(26))
+                    .foregroundStyle(.white)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                    .padding(.horizontal, 24)
 
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(Array(item.clues.enumerated()), id: \.offset) { index, clue in
-                    HStack(alignment: .top, spacing: 10) {
-                        Text("\(index + 1)")
-                            .font(.system(size: 12, weight: .heavy, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.4))
-                            .frame(width: 18)
-                        Text(clue)
-                            .font(.system(size: 14, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.75))
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(Array(item.clues.enumerated()), id: \.offset) { index, clue in
+                        HStack(alignment: .top, spacing: 10) {
+                            Text("\(index + 1)")
+                                .font(.system(size: 12, weight: .heavy, design: .rounded))
+                                .foregroundStyle(.white.opacity(0.4))
+                                .frame(width: 18)
+                            Text(clue)
+                                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                .foregroundStyle(.white.opacity(0.75))
+                        }
                     }
                 }
-            }
-            .padding(.horizontal, 30)
-
-            Text("They'll join your My Foreheadz and can appear in your games.")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.white.opacity(0.4))
-                .multilineTextAlignment(.center)
                 .padding(.horizontal, 30)
 
-            Spacer(minLength: 0)
+                Text("They'll join your My Foreheadz and can appear in your games.")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.4))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 30)
+                }
+                .frame(maxWidth: .infinity)
+            }
 
             Button {
                 onAdd()

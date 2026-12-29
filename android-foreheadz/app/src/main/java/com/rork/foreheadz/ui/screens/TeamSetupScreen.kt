@@ -1,5 +1,6 @@
 package com.rork.foreheadz.ui.screens
 
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -131,6 +132,7 @@ fun TeamSetupScreen(onBack: () -> Unit, onPlay: (String, String, Int) -> Unit) {
     var rootTopPx by remember { mutableFloatStateOf(0f) }
     var rootBottomPx by remember { mutableFloatStateOf(0f) }
     var fieldBounds by remember { mutableStateOf(mapOf<Int, Pair<Float, Float>>()) }
+    var fieldsTopPx by remember { mutableFloatStateOf(0f) }
     var playBottomPx by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(naturalPx, availPx) {
@@ -150,10 +152,10 @@ fun TeamSetupScreen(onBack: () -> Unit, onPlay: (String, String, Int) -> Unit) {
         when (val index = focused) {
             1, 2 -> {
                 val (top, bottom) = fieldBounds[index] ?: (0f to 0f)
-                var target = contentTopPx + bottom * fit
+                var target = contentTopPx + (fieldsTopPx + bottom) * fit
                 if (index == 2 && playBottomPx > 0f) target = max(target, contentTopPx + playBottomPx * fit)
                 val needed = target + marginPx - (rootBottomPx - imePx)
-                val cap = contentTopPx + top * fit - rootTopPx - topPadPx
+                val cap = contentTopPx + (fieldsTopPx + top) * fit - rootTopPx - topPadPx
                 needed.coerceIn(0f, max(cap, 0f))
             }
             else -> 0f
@@ -204,7 +206,12 @@ fun TeamSetupScreen(onBack: () -> Unit, onPlay: (String, String, Int) -> Unit) {
             }
         }
 
-        Column(Modifier.padding(top = sectionGap), verticalArrangement = Arrangement.spacedBy(14.dp * scale)) {
+        Column(
+            Modifier
+                .padding(top = sectionGap)
+                .onGloballyPositioned { fieldsTopPx = it.positionInParent().y },
+            verticalArrangement = Arrangement.spacedBy(14.dp * scale),
+        ) {
             Box(
                 Modifier.onGloballyPositioned { coords ->
                     val b = coords.boundsInParent()

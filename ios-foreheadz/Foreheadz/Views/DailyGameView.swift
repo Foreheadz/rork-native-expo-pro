@@ -45,6 +45,8 @@ struct DailyGameView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .task { viewModel.start() }
+        // Time running out ends the round, so a pending quit question no longer applies.
+        .onChange(of: viewModel.phase) { _, phase in if phase == .result { confirmQuit = false } }
         .onDisappear { viewModel.abandon() }
         .onChange(of: viewModel.timeLeft) { _, _ in
             if viewModel.isUrgent {
@@ -231,6 +233,7 @@ struct DailyResultRouteView: View {
 /// Daily result: verdict, the face still hidden with its name, points, Share and the next-noon countdown.
 struct DailyResultView: View {
     @Environment(Router.self) private var router
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     let result: DailyResult
     let celebrity: Celebrity?
     var look: ForeheadLook = .blurred
@@ -257,78 +260,99 @@ struct DailyResultView: View {
         return "Foreheadz Daily #\(result.number) — missed it! Can you name today's forehead? 🧠"
     }
 
+    private var verdict: some View {
+        Text(result.correct ? "GOT IT!" : "MISSED IT!")
+            .font(Theme.display(46))
+            .tracking(2)
+            .foregroundStyle(result.correct
+                ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFCD34D), .white, Color(hex: 0xFDE047)], startPoint: .leading, endPoint: .trailing))
+                : AnyShapeStyle(Color.white.opacity(0.85)))
+            .shadow(color: result.correct ? Theme.amber.opacity(0.5) : .black.opacity(0.4), radius: 24)
+            .padding(.top, 8)
+    }
+
+    @ViewBuilder private var details: some View {
+        if result.correct {
+            HStack(spacing: 8) {
+                Image(systemName: "trophy.fill").foregroundStyle(Theme.amber)
+                Text("\(result.points) pts · \(String(format: "%.1f", result.seconds))s")
+                    .font(.system(size: 22, weight: .black, design: .rounded))
+                    .foregroundStyle(Theme.amber)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 9)
+            .background(Theme.amber.opacity(0.16), in: .capsule)
+            .overlay(Capsule().strokeBorder(Theme.amber.opacity(0.4)))
+        } else {
+            Text("There's always tomorrow.")
+                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.55))
+        }
+
+        WorldStandingCard(daily: result.number)
+
+        TimelineView(.everyMinute) { _ in
+            Text("Next forehead in \(DailySchedule.countdownText())")
+                .font(.system(size: 13, weight: .heavy, design: .rounded))
+                .tracking(1)
+                .foregroundStyle(.white.opacity(0.5))
+        }
+
+        HStack(spacing: 12) {
+            ShareLink(item: shareText) {
+                Label("Share", systemImage: "square.and.arrow.up")
+            }
+            .buttonStyle(.arcadePurple)
+            .frame(maxWidth: 150)
+
+            Button {
+                Haptics.tap()
+                router.popToRoot()
+            } label: {
+                Label("Done", systemImage: "house.fill")
+            }
+            .buttonStyle(.arcadeCoral)
+            .frame(maxWidth: 150)
+        }
+        .padding(.top, 6)
+
+        Button {
+            Haptics.tap()
+            router.popToRoot()
+            router.tab = .leaderboard
+        } label: {
+            Label("See worldwide board", systemImage: "globe.americas.fill")
+                .font(.system(size: 15, weight: .heavy, design: .rounded))
+                .foregroundStyle(.white.opacity(0.85))
+        }
+        .buttonStyle(PressableStyle())
+    }
+
     var body: some View {
         FitToScreen {
-            VStack(spacing: 18) {
-                Text(result.correct ? "GOT IT!" : "MISSED IT!")
-                    .font(Theme.display(46))
-                    .tracking(2)
-                    .foregroundStyle(result.correct
-                        ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFCD34D), .white, Color(hex: 0xFDE047)], startPoint: .leading, endPoint: .trailing))
-                        : AnyShapeStyle(Color.white.opacity(0.85)))
-                    .shadow(color: result.correct ? Theme.amber.opacity(0.5) : .black.opacity(0.4), radius: 24)
-                    .padding(.top, 8)
-
-                revealCard
-
-                if result.correct {
-                    HStack(spacing: 8) {
-                        Image(systemName: "trophy.fill").foregroundStyle(Theme.amber)
-                        Text("\(result.points) pts · \(String(format: "%.1f", result.seconds))s")
-                            .font(.system(size: 22, weight: .black, design: .rounded))
-                            .foregroundStyle(Theme.amber)
+            // Sideways there isn't room for one column, so the face sits beside the details.
+            if verticalSizeClass == .compact {
+                HStack(spacing: 24) {
+                    VStack(spacing: 12) {
+                        verdict
+                        revealCard
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 9)
-                    .background(Theme.amber.opacity(0.16), in: .capsule)
-                    .overlay(Capsule().strokeBorder(Theme.amber.opacity(0.4)))
-                } else {
-                    Text("There's always tomorrow.")
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.55))
+                    .frame(maxWidth: 260)
+                    VStack(spacing: 12) { details }
+                        .frame(maxWidth: 440)
                 }
-
-                WorldStandingCard(daily: result.number)
-
-                TimelineView(.everyMinute) { _ in
-                    Text("Next forehead in \(DailySchedule.countdownText())")
-                        .font(.system(size: 13, weight: .heavy, design: .rounded))
-                        .tracking(1)
-                        .foregroundStyle(.white.opacity(0.5))
+                .padding(.horizontal, 24)
+                .padding(.bottom, 8)
+            } else {
+                VStack(spacing: 18) {
+                    verdict
+                    revealCard
+                    details
                 }
-
-                HStack(spacing: 12) {
-                    ShareLink(item: shareText) {
-                        Label("Share", systemImage: "square.and.arrow.up")
-                    }
-                    .buttonStyle(.arcadePurple)
-                    .frame(maxWidth: 150)
-
-                    Button {
-                        Haptics.tap()
-                        router.popToRoot()
-                    } label: {
-                        Label("Done", systemImage: "house.fill")
-                    }
-                    .buttonStyle(.arcadeCoral)
-                    .frame(maxWidth: 150)
-                }
-                .padding(.top, 6)
-
-                Button {
-                    Haptics.tap()
-                    router.popToRoot()
-                    router.tab = .leaderboard
-                } label: {
-                    Label("See worldwide board", systemImage: "globe.americas.fill")
-                        .font(.system(size: 15, weight: .heavy, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.85))
-                }
-                .buttonStyle(PressableStyle())
+                .padding(.horizontal, 24)
                 .padding(.bottom, 16)
+                .frame(maxWidth: 440)
             }
-            .padding(.horizontal, 24)
-            .frame(maxWidth: 440)
         }
         .opacity(appeared ? 1 : 0)
         .scaleEffect(appeared ? 1 : 0.96)

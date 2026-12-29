@@ -6,6 +6,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -102,5 +105,10 @@ fun AppTheme(content: @Composable () -> Unit) {
         bodyLarge = base.bodyLarge.copy(fontFamily = Nunito, fontWeight = FontWeight.SemiBold),
         labelLarge = base.labelLarge.copy(fontFamily = Nunito, fontWeight = FontWeight.ExtraBold),
     )
-    MaterialTheme(colorScheme = Scheme, typography = typography, content = content)
+    // Very large system text would clip the fixed game layouts, so it stops growing here.
+    val density = LocalDensity.current
+    val capped = Density(density.density, density.fontScale.coerceAtMost(1.15f))
+    CompositionLocalProvider(LocalDensity provides capped) {
+        MaterialTheme(colorScheme = Scheme, typography = typography, content = content)
+    }
 }

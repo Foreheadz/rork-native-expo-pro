@@ -47,8 +47,20 @@ struct ForeheadEditorView: View {
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var trimmedClues: [String] { clues.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) } }
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
     private var canSave: Bool {
         photo != nil && studioState != .working && !trimmedName.isEmpty && trimmedClues.allSatisfy { !$0.isEmpty }
+    }
+
+    private var saveButton: some View {
+        Button {
+            save()
+        } label: {
+            Text(canSave ? "Save Forehead" : missingHint)
+        }
+        .buttonStyle(canSave ? ArcadeButtonStyle.arcadePink : ArcadeButtonStyle.arcadeDisabled)
+        .disabled(!canSave)
     }
 
     var body: some View {
@@ -62,6 +74,8 @@ struct ForeheadEditorView: View {
                                        zoom: $zoom, isLoading: loadingPhoto)
                             .id(cardNudge)
                             .padding(.top, 8)
+                            .frame(maxWidth: verticalSizeClass == .compact ? 260 : .infinity)
+                            .frame(maxWidth: .infinity)
                         zoomControls
                         photoButtons
                         if photo != nil { studioToggle }
@@ -79,25 +93,25 @@ struct ForeheadEditorView: View {
                                     .frame(height: 44)
                             }
                         }
+                        // Sideways the button scrolls with the form so it never covers the fields.
+                        if verticalSizeClass == .compact { saveButton }
                     }
                     .padding(.horizontal, 20)
-                    .padding(.bottom, 110)
+                    .padding(.bottom, 24)
                     .frame(maxWidth: 560)
                     .frame(maxWidth: .infinity)
                 }
                 .scrollDismissesKeyboard(.interactively)
             }
             .safeAreaInset(edge: .bottom) {
-                Button {
-                    save()
-                } label: {
-                    Text(canSave ? "Save Forehead" : missingHint)
+                if verticalSizeClass != .compact {
+                    saveButton
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: 560)
+                        .frame(maxWidth: .infinity)
+                        .background(Theme.night.opacity(0.96))
                 }
-                .buttonStyle(canSave ? ArcadeButtonStyle.arcadePink : ArcadeButtonStyle.arcadeDisabled)
-                .disabled(!canSave)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 8)
-                .frame(maxWidth: 560)
             }
             .navigationTitle(existing == nil ? "Add a Forehead" : "Edit Forehead")
             .navigationBarTitleDisplayMode(.inline)

@@ -73,7 +73,8 @@ struct DailyChallengeButton: View {
                         Text("Daily #\(service.dailyNumber) · 8 seconds · one try · same for everyone")
                             .font(.system(size: 13 * scale, weight: .heavy, design: .rounded))
                             .foregroundStyle(.white.opacity(0.95))
-                            .lineLimit(1)
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(2)
                             .minimumScaleFactor(0.75)
                     }
                 }

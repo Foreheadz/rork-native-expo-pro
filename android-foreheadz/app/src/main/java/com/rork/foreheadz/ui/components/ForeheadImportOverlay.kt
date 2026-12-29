@@ -29,6 +29,9 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,6 +79,7 @@ fun ForeheadImportOverlay() {
                 incoming.item.zoom,
             ).asImageBitmap()
         }
+        val photoSide = (LocalConfiguration.current.screenHeightDp * 0.22f).coerceIn(90f, 168f).dp
         Dialog(
             onDismissRequest = { ForeheadImport.cancel() },
             properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -88,6 +92,7 @@ fun ForeheadImportOverlay() {
                     .shadow(24.dp, RoundedCornerShape(28.dp), ambientColor = Palette.Pink, spotColor = Palette.Pink)
                     .background(Palette.IndigoNight, RoundedCornerShape(28.dp))
                     .border(1.dp, Palette.Pink.copy(alpha = 0.4f), RoundedCornerShape(28.dp))
+                    .verticalScroll(rememberScrollState())
                     .padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -103,7 +108,7 @@ fun ForeheadImportOverlay() {
                     contentDescription = incoming.item.name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(168.dp)
+                        .size(photoSide)
                         .clip(RoundedCornerShape(22.dp))
                         .border(2.dp, Palette.Amber, RoundedCornerShape(22.dp)),
                 )

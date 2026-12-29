@@ -1,5 +1,7 @@
 package com.rork.foreheadz.ui.screens
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -251,6 +253,7 @@ fun ForeheadEditorScreen(existing: CustomForehead?, onClose: () -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -424,44 +427,53 @@ fun ForeheadEditorScreen(existing: CustomForehead?, onClose: () -> Unit) {
                     Text("Delete this Forehead", style = rounded(15f, FontWeight.Bold), color = Palette.Red)
                 }
             }
-            Spacer(Modifier.height(96.dp))
+            Spacer(Modifier.height(120.dp))
         }
 
-        ArcadeButton(
-            if (canSave) "Save Forehead" else missing,
-            onClick = {
-                if (!canSave) return@ArcadeButton
-                busy = true
-                scope.launch {
-                    val item = CustomForehead(
-                        id = existing?.id ?: java.util.UUID.randomUUID().toString(),
-                        name = trimmedName,
-                        clues = trimmedClues,
-                        visibleFraction = visible.toDouble(),
-                        cropOffset = cropOffset.toDouble(),
-                        updatedAt = System.currentTimeMillis(),
-                        cropX = cropX.toDouble(),
-                        zoom = zoom.toDouble(),
-                        gender = gender,
-                    )
-                    val needsPhoto = existing == null || photoChanged
-                    val ok = CustomForeheadStore.save(item, if (needsPhoto) photo else null)
-                    busy = false
-                    if (ok) {
-                        Haptics.tap()
-                        onClose()
-                    } else {
-                        saveFailed = true
-                    }
-                }
-            },
-            style = if (canSave) pinkArcade else ArcadeStyle.Disabled,
-            enabled = canSave && !busy,
-            height = 56.dp,
-            modifier = Modifier
+        // Solid footer so fields never show through the button while scrolling.
+        Box(
+            Modifier
                 .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0xFF140C28)))
+                .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 14.dp),
-        )
+        ) {
+            ArcadeButton(
+                if (canSave) "Save Forehead" else missing,
+                onClick = {
+                    if (!canSave) return@ArcadeButton
+                    busy = true
+                    scope.launch {
+                        val item = CustomForehead(
+                            id = existing?.id ?: java.util.UUID.randomUUID().toString(),
+                            name = trimmedName,
+                            clues = trimmedClues,
+                            visibleFraction = visible.toDouble(),
+                            cropOffset = cropOffset.toDouble(),
+                            updatedAt = System.currentTimeMillis(),
+                            cropX = cropX.toDouble(),
+                            zoom = zoom.toDouble(),
+                            gender = gender,
+                        )
+                        val needsPhoto = existing == null || photoChanged
+                        val ok = CustomForeheadStore.save(item, if (needsPhoto) photo else null)
+                        busy = false
+                        if (ok) {
+                            Haptics.tap()
+                            onClose()
+                        } else {
+                            saveFailed = true
+                        }
+                    }
+                },
+                style = if (canSave) pinkArcade else ArcadeStyle.Disabled,
+                enabled = canSave && !busy,
+                height = 56.dp,
+                modifier = Modifier
+                    .fillMaxWidth(),
+            )
+        }
     }
 
     if (busy) {

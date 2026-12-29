@@ -186,7 +186,8 @@ fun DailyChallengeButton(
                     "Daily #${state.number} · 8 seconds · one try · same for everyone",
                     style = rounded(if (compact) 12f else 13f * scale, FontWeight.ExtraBold),
                     color = Color.White.copy(alpha = 0.95f),
-                    maxLines = 1,
+                    maxLines = if (compact) 1 else 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

@@ -17,7 +17,12 @@ struct TVStreamPromoView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Dismiss")
 
-            card
+            // Shrinks when the screen is short (phone turned sideways, large text).
+            FitToScreen(minScale: 0.6) {
+                card
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 12)
+            }
         }
     }
 

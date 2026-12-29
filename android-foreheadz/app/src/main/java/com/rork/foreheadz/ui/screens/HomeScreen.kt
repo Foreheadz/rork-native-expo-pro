@@ -1,5 +1,6 @@
 package com.rork.foreheadz.ui.screens
 
+import com.rork.foreheadz.ui.components.FitText
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -7,6 +8,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,10 +33,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Leaderboard
-import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.SportsKabaddi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +48,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -55,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rork.foreheadz.R
 import com.rork.foreheadz.services.CelebrityCatalog
 import com.rork.foreheadz.services.CustomForeheadStore
 import com.rork.foreheadz.services.Haptics
@@ -91,7 +97,7 @@ private class HomeMetrics(maxWidth: Dp, maxHeight: Dp) {
     val logoSize: Dp = 128.dp * scale
     val titleSize: Float = minOf(56f * scale, maxWidth.value * 0.14f)
     val buttonHeight: Dp = 60.dp * scale.coerceIn(0.9f, 1.12f)
-    val buttonSpacing: Dp = 20.dp * scale
+    val buttonSpacing: Dp = 30.dp * scale
     val sectionGap: Dp = 32.dp * scale
     val topGap: Dp = 12.dp * scale
     val featureHeight: Dp = 108.dp * scale
@@ -161,21 +167,17 @@ fun HomeScreen(
                         .padding(horizontal = m.horizontalPadding),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(
-                        Modifier.padding(top = m.topGap).height(m.logoSize * 1.45f),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        FloatingLogo(size = m.logoSize, modifier = Modifier.wrapContentHeight(unbounded = true))
-                    }
-                    Text(
+                    FitText(
                         "FOREHEADZ",
                         style = display(m.titleSize, m.titleSize * 0.08f).copy(
                             brush = Palette.TitleGradient,
                             shadow = glow(hex(0xC084FA, 0.9f), 26f),
                         ),
-                        maxLines = 1,
-                        modifier = Modifier.padding(top = m.sectionGap * 0.35f),
+                        modifier = Modifier.padding(top = m.topGap, bottom = m.sectionGap * 0.35f),
                     )
+                    Box(Modifier.height(m.logoSize * 1.45f), contentAlignment = Alignment.Center) {
+                        FloatingLogo(size = m.logoSize, modifier = Modifier.wrapContentHeight(unbounded = true))
+                    }
                     Text(
                         "★ GUESS THAT FOREHEAD ★",
                         style = rounded(13f * m.scale, FontWeight.Black, 5f).copy(shadow = glow(Palette.Purple.copy(alpha = 0.5f), 8f)),
@@ -209,7 +211,7 @@ fun HomeScreen(
                             "Head to Head",
                             onClick = { Haptics.tap(); onTeam() },
                             style = ArcadeStyle.Coral,
-                            icon = Icons.Filled.SportsKabaddi,
+                            icon = ImageVector.vectorResource(R.drawable.ic_fencing),
                             height = m.buttonHeight,
                         )
                         ArcadeButton(
@@ -218,12 +220,11 @@ fun HomeScreen(
                             icon = Icons.Filled.PlayArrow,
                             height = m.buttonHeight,
                         )
-                        SecondaryButton(
-                            text = if (customs.isNotEmpty()) "My Foreheadz (${customs.size})" else "My Foreheadz",
-                            icon = Icons.Filled.PhotoCamera,
-                            tint = Palette.Pink,
-                            height = 50.dp,
-                            scale = 0.9f,
+                        MyForeheadzButton(
+                            count = customs.size,
+                            compact = false,
+                            height = (m.buttonHeight * 0.66f).coerceAtLeast(40.dp),
+                            modifier = Modifier.padding(horizontal = 28.dp * m.scale),
                         ) { Haptics.tap(); onMyForeheadz() }
                     }
 
@@ -330,18 +331,17 @@ private fun WideHome(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Box(Modifier.height(m.logoSize * 1.35f), contentAlignment = Alignment.Center) {
-                        FloatingLogo(size = m.logoSize, modifier = Modifier.wrapContentHeight(unbounded = true))
-                    }
-                    Text(
+                    FitText(
                         "FOREHEADZ",
                         style = display(m.titleSize, m.titleSize * 0.08f).copy(
                             brush = Palette.TitleGradient,
                             shadow = glow(hex(0xC084FA, 0.9f), 26f),
                         ),
-                        maxLines = 1,
-                        modifier = Modifier.padding(top = m.gap * 0.4f),
+                        modifier = Modifier.padding(bottom = m.gap * 0.4f),
                     )
+                    Box(Modifier.height(m.logoSize * 1.35f), contentAlignment = Alignment.Center) {
+                        FloatingLogo(size = m.logoSize, modifier = Modifier.wrapContentHeight(unbounded = true))
+                    }
                     Text(
                         "★ GUESS THAT FOREHEAD ★",
                         style = rounded(m.taglineSize, FontWeight.Black, 5f).copy(shadow = glow(Palette.Purple.copy(alpha = 0.5f), 8f)),
@@ -375,7 +375,7 @@ private fun WideHome(
                         "Head to Head",
                         onClick = { Haptics.tap(); onTeam() },
                         style = ArcadeStyle.Coral,
-                        icon = Icons.Filled.SportsKabaddi,
+                        icon = ImageVector.vectorResource(R.drawable.ic_fencing),
                         height = m.buttonHeight,
                     )
                     ArcadeButton(
@@ -396,12 +396,10 @@ private fun WideHome(
                             scale = 1f,
                             modifier = Modifier.weight(1f),
                         ) { Haptics.tap(); onLeaderboard() }
-                        SecondaryButton(
-                            text = if (customCount > 0) "Mine ($customCount)" else "Mine",
-                            icon = Icons.Filled.PhotoCamera,
-                            tint = Palette.Pink,
+                        MyForeheadzButton(
+                            count = customCount,
+                            compact = true,
                             height = m.secondaryHeight,
-                            scale = 0.85f,
                             modifier = Modifier.weight(1f),
                         ) { Haptics.tap(); onMyForeheadz() }
                         SecondaryButton(
@@ -466,5 +464,57 @@ private fun SecondaryButton(
         Icon(icon, null, tint = content, modifier = Modifier.size(18.dp))
         Spacer(Modifier.size(8.dp))
         Text(text, style = rounded(15f * scale, FontWeight.ExtraBold), color = content, maxLines = 1)
+    }
+}
+
+/** Opens the player's own faces; the badge shows how many they have made (same as iPhone). */
+@Composable
+private fun MyForeheadzButton(
+    count: Int,
+    compact: Boolean,
+    height: Dp,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    val logoShape = RoundedCornerShape(5.dp)
+    val content = lerp(Palette.Pink, Color.White, 0.3f)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .pressable(onClick = onClick)
+            .background(Palette.Pink.copy(alpha = 0.1f), shape)
+            .border(1.dp, Palette.Pink.copy(alpha = 0.4f), shape),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            painterResource(R.drawable.logo),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(20.dp).clip(logoShape).border(1.dp, Palette.Pink.copy(alpha = 0.6f), logoShape),
+        )
+        Spacer(Modifier.width(if (compact) 5.dp else 8.dp))
+        Text(
+            if (compact) "Mine" else "My Foreheadz",
+            style = rounded(if (compact) 15f else 15.5f, FontWeight.ExtraBold),
+            color = content,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (count > 0) {
+            Spacer(Modifier.width(if (compact) 5.dp else 8.dp))
+            Text(
+                "$count",
+                style = rounded(12f, FontWeight.Black),
+                color = Palette.Night,
+                maxLines = 1,
+                modifier = Modifier
+                    .background(lerp(Palette.Pink, Color.White, 0.35f), CircleShape)
+                    .padding(horizontal = 7.dp, vertical = 2.dp),
+            )
+        }
     }
 }

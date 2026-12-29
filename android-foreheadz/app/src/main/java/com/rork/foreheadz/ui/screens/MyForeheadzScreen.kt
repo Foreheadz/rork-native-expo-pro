@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -98,6 +99,8 @@ fun MyForeheadzScreen(onBack: () -> Unit) {
         GameBackground()
         Column(
             Modifier
+                .align(Alignment.TopCenter)
+                .widthIn(max = 560.dp)
                 .fillMaxSize()
                 .statusBarsPadding()
                 .padding(horizontal = 22.dp),
@@ -127,7 +130,11 @@ fun MyForeheadzScreen(onBack: () -> Unit) {
                 ToggleCard(mixIn = mixIn, onToggle = { CustomForeheadStore.setMixIn(context, it) })
 
                 if (items.isEmpty()) {
-                    EmptyState()
+                    Column(
+                        Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
+                            .padding(bottom = 124.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) { EmptyState() }
                 } else {
                   Column(
                     Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
@@ -186,7 +193,8 @@ fun MyForeheadzScreen(onBack: () -> Unit) {
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = 22.dp, vertical = 16.dp),
+                .padding(horizontal = 22.dp, vertical = 16.dp)
+                .widthIn(max = 520.dp),
         )
     }
 }

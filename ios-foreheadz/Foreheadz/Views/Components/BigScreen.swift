@@ -83,6 +83,8 @@ struct BigScreenSupport: ViewModifier {
             .overlay(alignment: .top) {
                 if showTip {
                     MirrorTipBanner { withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { showTip = false } }
+                        // Narrow enough that the game's quit, TV and score controls stay visible.
+                        .frame(maxWidth: 420)
                         .padding(.top, 6)
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }

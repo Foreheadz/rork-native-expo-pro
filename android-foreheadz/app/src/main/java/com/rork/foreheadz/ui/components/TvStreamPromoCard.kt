@@ -48,54 +48,56 @@ fun TvStreamPromoCard(onSetItUp: () -> Unit, onDismiss: () -> Unit) {
             .clickable(interactionSource = backdropInteraction, indication = null, onClick = onDismiss),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            Modifier
-                .padding(horizontal = 32.dp)
-                .widthIn(max = 340.dp)
-                .clickable(interactionSource = cardInteraction, indication = null) { }
-                .shadow(24.dp, cardShape)
-                .background(Palette.IndigoNight, cardShape)
-                .border(1.dp, Color.White.copy(alpha = 0.12f), cardShape)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(
+        FitToHeight(Modifier.fillMaxSize().safeBarsPadding().padding(vertical = 12.dp)) {
+            Column(
                 Modifier
-                    .size(76.dp)
-                    .background(Palette.Emerald.copy(alpha = 0.12f), CircleShape)
-                    .border(1.dp, Palette.Emerald.copy(alpha = 0.35f), CircleShape),
-                contentAlignment = Alignment.Center,
+                    .padding(horizontal = 32.dp)
+                    .widthIn(max = 340.dp)
+                    .clickable(interactionSource = cardInteraction, indication = null) { }
+                    .shadow(24.dp, cardShape)
+                    .background(Palette.IndigoNight, cardShape)
+                    .border(1.dp, Color.White.copy(alpha = 0.12f), cardShape)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Icon(Icons.Filled.Tv, contentDescription = null, tint = Palette.Emerald, modifier = Modifier.size(32.dp))
+                Box(
+                    Modifier
+                        .size(76.dp)
+                        .background(Palette.Emerald.copy(alpha = 0.12f), CircleShape)
+                        .border(1.dp, Palette.Emerald.copy(alpha = 0.35f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Filled.Tv, contentDescription = null, tint = Palette.Emerald, modifier = Modifier.size(32.dp))
+                }
+                Text(
+                    "STREAM TO YOUR TV",
+                    style = display(24f).copy(brush = Palette.TitleGradient),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
+                Text("for family fun", style = rounded(15f, FontWeight.ExtraBold), color = Palette.Emerald)
+                Text(
+                    "Mirror the game so the whole room can guess together.",
+                    style = rounded(13f, FontWeight.SemiBold),
+                    color = Color.White.copy(alpha = 0.55f),
+                    textAlign = TextAlign.Center,
+                )
+                ArcadeButton(
+                    "Set It Up",
+                    onClick = { Haptics.tap(); openCastSettings(context); onSetItUp() },
+                    style = ArcadeStyle.Coral,
+                    icon = Icons.Filled.Cast,
+                )
+                Text(
+                    "Maybe later",
+                    style = rounded(14f, FontWeight.SemiBold),
+                    color = Color.White.copy(alpha = 0.45f),
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .pressable { onDismiss() },
+                )
             }
-            Text(
-                "STREAM TO YOUR TV",
-                style = display(24f).copy(brush = Palette.TitleGradient),
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-            )
-            Text("for family fun", style = rounded(15f, FontWeight.ExtraBold), color = Palette.Emerald)
-            Text(
-                "Mirror the game so the whole room can guess together.",
-                style = rounded(13f, FontWeight.SemiBold),
-                color = Color.White.copy(alpha = 0.55f),
-                textAlign = TextAlign.Center,
-            )
-            ArcadeButton(
-                "Set It Up",
-                onClick = { Haptics.tap(); openCastSettings(context); onSetItUp() },
-                style = ArcadeStyle.Coral,
-                icon = Icons.Filled.Cast,
-            )
-            Text(
-                "Maybe later",
-                style = rounded(14f, FontWeight.SemiBold),
-                color = Color.White.copy(alpha = 0.45f),
-                modifier = Modifier
-                    .padding(top = 2.dp)
-                    .pressable { onDismiss() },
-            )
         }
     }
 }
