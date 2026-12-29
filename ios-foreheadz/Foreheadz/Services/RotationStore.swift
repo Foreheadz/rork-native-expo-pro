@@ -46,10 +46,11 @@ final class RotationStore {
         return pool.first { $0.id == nextID }
     }
 
-    /// Next look for a face: all 4 get used before any look repeats.
+    /// Next look for a face: both get used before any look repeats.
     func nextLook(for celebrity: Celebrity) -> ForeheadLook {
         let all = ForeheadLook.allCases
-        let used = Set(state.looksUsed[celebrity.id] ?? [])
+        // Drop saved values from looks that no longer exist (mirrored/closeUp).
+        let used = Set((state.looksUsed[celebrity.id] ?? []).filter { raw in all.contains { $0.rawValue == raw } })
         let remaining = all.filter { !used.contains($0.rawValue) }
         let chosen = (remaining.isEmpty ? all : remaining).randomElement() ?? .original
         state.looksUsed[celebrity.id] = remaining.isEmpty ? [chosen.rawValue] : Array(used) + [chosen.rawValue]

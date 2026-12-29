@@ -7,8 +7,8 @@ import java.util.UUID
  *  [blurred] is a pre-softened copy for the Blurred look (null when it couldn't be made). */
 class Portrait(val image: ImageBitmap, val visibleFraction: Double, val blurred: ImageBitmap? = null)
 
-/** A look applied to the forehead photo. All four are made on the phone from the same picture. */
-enum class ForeheadLook { Original, Mirrored, CloseUp, Blurred }
+/** A look applied to the forehead photo. Both are made on the phone from the same picture. */
+enum class ForeheadLook { Original, Blurred }
 
 /** One playable round: the target celebrity, this round's look, the dealt hints,
  *  four options and the portrait. */

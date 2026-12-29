@@ -6,12 +6,12 @@ nonisolated struct Portrait: Sendable {
     let visibleFraction: Double
 }
 
-/// A look applied to the forehead photo. All four are made on the phone from the same picture.
+/// A look applied to the forehead photo. Both are made on the phone from the same picture.
+/// Raw values keep blurred at 3 so looks saved before mirrored/closeUp were removed stay valid;
+/// stale values 1 and 2 are filtered out by RotationStore.
 nonisolated enum ForeheadLook: Int, CaseIterable, Sendable {
-    case original
-    case mirrored
-    case closeUp
-    case blurred
+    case original = 0
+    case blurred = 3
 }
 
 /// One playable round: the target celebrity, this round's look, the dealt hints,

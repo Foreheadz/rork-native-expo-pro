@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -134,15 +133,6 @@ private fun MaskedPortrait(portrait: Portrait, look: ForeheadLook) {
                 .fillMaxSize()
                 .graphicsLayer {
                     compositingStrategy = CompositingStrategy.Offscreen
-                    when (look) {
-                        ForeheadLook.Mirrored -> scaleX = -1f
-                        ForeheadLook.CloseUp -> {
-                            scaleX = 1.35f
-                            scaleY = 1.35f
-                            transformOrigin = TransformOrigin(0.5f, 0f)
-                        }
-                        ForeheadLook.Original, ForeheadLook.Blurred -> Unit
-                    }
                 }
                 .drawWithContent {
                     drawContent()

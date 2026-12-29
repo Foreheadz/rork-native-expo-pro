@@ -86,14 +86,12 @@ struct ForeheadCard: View {
     }
 }
 
-/// Look transforms applied inside the mask: a mirror flip, a top-anchored zoom, or a soft
-/// blur. Each one keeps the image covering the card, so no corners or edges ever show.
+/// Look transforms applied inside the mask: untouched, or a soft blur. Each one keeps
+/// the image covering the card, so no corners or edges ever show.
 private extension View {
     @ViewBuilder func lookEffect(_ look: ForeheadLook) -> some View {
         switch look {
         case .original: self
-        case .mirrored: scaleEffect(x: -1, y: 1)
-        case .closeUp: scaleEffect(1.35, anchor: .top)
         case .blurred: blur(radius: 9)
         }
     }

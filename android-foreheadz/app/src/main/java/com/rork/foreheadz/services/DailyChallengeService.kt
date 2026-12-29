@@ -307,7 +307,7 @@ object DailyFacePicker {
         val rng = SplitMix64(readULong(digest, 24))
 
         val celebrity = roster[(faceSeed % roster.size.toULong()).toInt()]
-        val look = ForeheadLook.entries[(lookSeed % 4UL).toInt()]
+        val look = if (lookSeed % 2UL == 0UL) ForeheadLook.Original else ForeheadLook.Blurred
 
         val pool = celebrity.hintPool
         val hints = if (pool.size >= 4) {
