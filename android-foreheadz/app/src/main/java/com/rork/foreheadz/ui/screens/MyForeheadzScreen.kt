@@ -14,8 +14,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -96,6 +99,7 @@ fun MyForeheadzScreen(onBack: () -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
                 .padding(horizontal = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -108,7 +112,7 @@ fun MyForeheadzScreen(onBack: () -> Unit) {
                 Spacer(Modifier.size(44.dp))
             }
             Column(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -125,6 +129,10 @@ fun MyForeheadzScreen(onBack: () -> Unit) {
                 if (items.isEmpty()) {
                     EmptyState()
                 } else {
+                  Column(
+                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
+                        .padding(bottom = 124.dp),
+                  ) {
                     Spacer(Modifier.height(18.dp))
                     items.chunked(2).forEachIndexed { rowIndex, rowItems ->
                         Row(
@@ -157,6 +165,7 @@ fun MyForeheadzScreen(onBack: () -> Unit) {
                         }
                         Spacer(Modifier.height(14.dp))
                     }
+                  }
                 }
             }
         }
