@@ -35,9 +35,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -48,6 +57,24 @@ import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.ui.theme.Palette
 import com.rork.foreheadz.ui.theme.hex
 import com.rork.foreheadz.ui.theme.rounded
+
+/**
+ * Soft glow drawn only outside a rounded tile. An elevation shadow would show through
+ * the translucent fill as a dark box behind the text. Below Android 9 there is no glow.
+ */
+private fun Modifier.outerGlow(color: Color, corner: Dp, radius: Dp): Modifier = drawBehind {
+    val r = corner.toPx()
+    val outline = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r))) }
+    val paint = Paint().apply {
+        asFrameworkPaint().apply {
+            this.color = android.graphics.Color.TRANSPARENT
+            setShadowLayer(radius.toPx(), 0f, 0f, color.toArgb())
+        }
+    }
+    clipPath(outline, ClipOp.Difference) {
+        drawIntoCanvas { it.drawRoundRect(0f, 0f, size.width, size.height, r, r, paint) }
+    }
+}
 
 private enum class TileState { Idle, Correct, Wrong, Dimmed }
 
@@ -178,14 +205,13 @@ private fun HintTile(hint: String, isRevealed: Boolean, isBlurred: Boolean, heig
                 scaleX = scale
                 scaleY = scale
             }
-            .then(if (isRevealed) Modifier.shadow(10.dp, shape, ambientColor = Palette.Amber, spotColor = Palette.Amber) else Modifier)
+            .then(if (isRevealed) Modifier.outerGlow(Palette.Amber.copy(alpha = 0.18f), 18.dp, 12.dp) else Modifier)
             .background(
                 if (isRevealed) {
                     Brush.linearGradient(listOf(hex(0xF59E0B, 0.2f), hex(0xD97706, 0.1f)))
                 } else Brush.linearGradient(listOf(Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.05f))),
                 shape,
             )
-            .background(if (isRevealed) hex(0x1A1035, 0.6f) else Color.Transparent, shape)
             .border(1.dp, if (isRevealed) Palette.Amber.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.06f), shape)
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
