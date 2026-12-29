@@ -134,6 +134,14 @@ fun MyForeheadzScreen(onBack: () -> Unit) {
                         .padding(bottom = 124.dp),
                   ) {
                     Spacer(Modifier.height(18.dp))
+                    Text(
+                        "Tap the share button on a Forehead to share it with friends",
+                        style = rounded(13f, FontWeight.SemiBold),
+                        color = Color.White.copy(alpha = 0.5f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    )
+                    Spacer(Modifier.height(14.dp))
                     items.chunked(2).forEachIndexed { rowIndex, rowItems ->
                         Row(
                             Modifier.fillMaxWidth(),
