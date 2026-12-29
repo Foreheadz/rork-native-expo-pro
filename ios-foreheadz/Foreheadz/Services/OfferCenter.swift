@@ -16,8 +16,8 @@ final class OfferCenter {
         case bundle = "everything_bundle"
     }
 
-    private static let bundleAfterGames = 10
-    private static let bundleInterval: TimeInterval = 3 * 86_400
+    private static let bundleAfterGames = 3
+    private static let bundleInterval: TimeInterval = 86_400
     private static let declineLimit = 3
     private static let pause: TimeInterval = 7 * 86_400
 
@@ -80,6 +80,13 @@ final class OfferCenter {
     private func show(_ offer: Offer) {
         offerUsedThisGame = true
         defaults.set(Date(), forKey: key(offer, "lastShown"))
+        if offer == .removeAds {
+            let today = Calendar.current.startOfDay(for: Date())
+            let shownDay = defaults.object(forKey: key(offer, "shownDay")) as? Date
+            let count = shownDay == today ? defaults.integer(forKey: key(offer, "shownToday")) + 1 : 1
+            defaults.set(today, forKey: key(offer, "shownDay"))
+            defaults.set(count, forKey: key(offer, "shownToday"))
+        }
         StoreService.shared.errorMessage = nil
         current = offer
     }
@@ -106,7 +113,10 @@ final class OfferCenter {
         let lastShown = defaults.object(forKey: key(offer, "lastShown")) as? Date
         switch offer {
         case .removeAds:
-            return lastShown.map { !Calendar.current.isDateInToday($0) } ?? true
+            let today = Calendar.current.startOfDay(for: Date())
+            let shownDay = defaults.object(forKey: key(offer, "shownDay")) as? Date
+            let shownToday = shownDay == today ? defaults.integer(forKey: key(offer, "shownToday")) : 0
+            return shownToday < 2
         case .bundle:
             guard defaults.integer(forKey: "offer.games") >= Self.bundleAfterGames
                     || !StoreService.shared.ownedPacks.isEmpty else { return false }

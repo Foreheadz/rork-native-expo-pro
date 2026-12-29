@@ -425,8 +425,14 @@ private fun TurnResultView(vm: TeamGameViewModel, s: TeamUiState) {
         ResultsList(s, Modifier.weight(1f, fill = false).heightIn(max = 260.dp))
 
         Scoreboard(vm.teams, s.scores, TeamColors, s.activeTeam)
-        ArcadeButton(nextLabel, onClick = vm::nextTurn)
+        ArcadeButton(nextLabel, onClick = { nextTurnTapped(vm, s) })
     }
+}
+
+/** Next Round after Team 2 finished a round shows an ad first (both teams done), then the next round starts. */
+private fun nextTurnTapped(vm: TeamGameViewModel, s: TeamUiState) {
+    val roundBoundary = s.activeTeam == 1 && s.currentRound < vm.totalRounds
+    if (roundBoundary) AdsService.showInterstitialNow { vm.nextTurn() } else vm.nextTurn()
 }
 
 private fun nextTurnLabel(vm: TeamGameViewModel, s: TeamUiState): String = when {
@@ -492,7 +498,7 @@ private fun WideTurnResult(vm: TeamGameViewModel, s: TeamUiState) {
             verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
         ) {
             ResultsList(s, Modifier.weight(1f, fill = false))
-            ArcadeButton(nextTurnLabel(vm, s), onClick = vm::nextTurn)
+            ArcadeButton(nextTurnLabel(vm, s), onClick = { nextTurnTapped(vm, s) })
         }
     }
 }

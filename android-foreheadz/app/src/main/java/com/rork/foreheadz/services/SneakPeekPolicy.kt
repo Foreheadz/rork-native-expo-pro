@@ -17,7 +17,7 @@ object SneakPeekPolicy {
     /** The first games never show one, so new players see the free game first. */
     private const val FIRST_GAMES_FREE = 3
     /** Share of eligible games that get a peek. */
-    private const val CHANCE = 1.0 / 3.0
+    private const val CHANCE = 2.0 / 3.0
     /** Consecutive "Not now" taps that pause peeks. */
     private const val DECLINE_LIMIT = 3
     /** How long the pause lasts. */

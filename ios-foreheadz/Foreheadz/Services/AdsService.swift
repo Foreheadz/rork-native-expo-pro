@@ -9,8 +9,8 @@ nonisolated enum AdConfig {
     static let rewardedUnitID = "ca-app-pub-4958212357774413/1705484706"
 
     /// Show an interstitial after every N completed games (and at most once per cooldown).
-    static let interstitialEveryGames = 2
-    static let interstitialCooldown: TimeInterval = 90
+    static let interstitialEveryGames = 1
+    static let interstitialCooldown: TimeInterval = 30
 
     /// How many "watch a video for an extra life" rewards a player can claim per day.
     static let extraLivesPerDay = 2
@@ -205,6 +205,21 @@ final class AdsService: NSObject, FullScreenContentDelegate {
               isCooledDown,
               let ad = interstitial,
               let root = Self.rootViewController() else {
+            action()
+            return
+        }
+        afterDismiss = action
+        ad.present(from: root)
+    }
+
+    /// Shows an interstitial now if one is loaded and the cooldown allows, ignoring the games counter (Head to Head round boundary).
+    func showInterstitialNow(then action: @escaping () -> Void) {
+        guard !areAdsSuppressed else {
+            action()
+            return
+        }
+        let isCooledDown = lastAdAt.map { Date().timeIntervalSince($0) >= AdConfig.interstitialCooldown } ?? true
+        guard isCooledDown, let ad = interstitial, let root = Self.rootViewController() else {
             action()
             return
         }

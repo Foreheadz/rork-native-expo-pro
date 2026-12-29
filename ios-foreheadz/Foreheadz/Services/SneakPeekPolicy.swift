@@ -12,7 +12,7 @@ nonisolated final class SneakPeekPolicy {
     /// The first games never show one, so new players see the free game first.
     static let firstGamesFree = 3
     /// Share of eligible games that get a peek.
-    static let chance = 1.0 / 3.0
+    static let chance = 2.0 / 3.0
     /// Consecutive "Not now" taps that pause peeks.
     static let declineLimit = 3
     /// How long the pause lasts.

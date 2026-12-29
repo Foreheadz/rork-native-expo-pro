@@ -53,6 +53,7 @@ import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.ScoreStore
 import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.ArcadeStyle
+import com.rork.foreheadz.ui.components.FitText
 import com.rork.foreheadz.ui.components.FloatingLogo
 import com.rork.foreheadz.ui.components.homeLogoSize
 import com.rork.foreheadz.ui.components.TvCastButton
@@ -108,10 +109,9 @@ fun SoloSetupScreen(onBack: () -> Unit, onPlay: (GameMode, String) -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     FloatingLogo(size = homeLogoSize())
-                    Text(
+                    FitText(
                         "SINGLE PLAYER",
                         style = display(36f, 3f).copy(brush = Palette.Neon, shadow = glow(Palette.Pink.copy(alpha = 0.35f), 18f)),
-                        maxLines = 1,
                     )
                     Box(Modifier.padding(top = 12.dp).width(148.dp).height(4.dp).background(Palette.Neon, CircleShape))
 

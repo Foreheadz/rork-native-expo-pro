@@ -23,8 +23,8 @@ enum class Offer(val id: String) {
  * One offer per game over (the sneak peek card counts); 3 "Not now"s pause an offer for a week.
  */
 object OfferCenter {
-    private const val BUNDLE_AFTER_GAMES = 10
-    private const val BUNDLE_INTERVAL_MS = 3L * 24 * 60 * 60 * 1000
+    private const val BUNDLE_AFTER_GAMES = 3
+    private const val BUNDLE_INTERVAL_MS = 24 * 60 * 60 * 1000
     private const val DECLINE_LIMIT = 3
     private const val PAUSE_MS = 7L * 24 * 60 * 60 * 1000
 
@@ -92,6 +92,11 @@ object OfferCenter {
     private fun show(offer: Offer) {
         offerUsedThisGame = true
         prefs?.edit()?.putLong("${offer.id}.lastShown", System.currentTimeMillis())?.apply()
+        if (offer == Offer.RemoveAds) {
+            val today = day(System.currentTimeMillis())
+            val count = if (prefs?.getString("removeAds.day", null) == today) (prefs?.getInt("removeAds.count", 0) ?: 0) + 1 else 1
+            prefs?.edit()?.putString("removeAds.day", today)?.putInt("removeAds.count", count)?.apply()
+        }
         StoreService.clearError()
         _current.value = offer
     }
@@ -113,7 +118,11 @@ object OfferCenter {
         if (p.getLong("${offer.id}.pausedUntil", 0L) > now) return false
         val lastShown = p.getLong("${offer.id}.lastShown", 0L)
         return when (offer) {
-            Offer.RemoveAds -> lastShown == 0L || day(lastShown) != day(now)
+            Offer.RemoveAds -> {
+                val today = day(now)
+                val shownToday = if (p.getString("removeAds.day", null) == today) p.getInt("removeAds.count", 0) else 0
+                shownToday < 2
+            }
             Offer.Bundle -> (p.getInt("games", 0) >= BUNDLE_AFTER_GAMES || state.ownedPacks.isNotEmpty()) &&
                 now - lastShown >= BUNDLE_INTERVAL_MS
         }

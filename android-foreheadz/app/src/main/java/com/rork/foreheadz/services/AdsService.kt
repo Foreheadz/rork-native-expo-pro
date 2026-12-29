@@ -33,8 +33,8 @@ import java.util.Locale
 object AdsService {
     private const val INTERSTITIAL_UNIT = "ca-app-pub-4958212357774413/2108809380"
     private const val REWARDED_UNIT = "ca-app-pub-4958212357774413/5285637060"
-    private const val INTERSTITIAL_EVERY_GAMES = 2
-    private const val INTERSTITIAL_COOLDOWN_MS = 90_000L
+    private const val INTERSTITIAL_EVERY_GAMES = 1
+    private const val INTERSTITIAL_COOLDOWN_MS = 30_000L
     const val EXTRA_LIVES_PER_DAY = 2
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -170,6 +170,20 @@ object AdsService {
         val ad = interstitial
         val activity = ActivityHolder.current
         if (gamesSinceAd < INTERSTITIAL_EVERY_GAMES || !cooled || ad == null || activity == null) return action()
+        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdDismissedFullScreenContent() = finishInterstitial { OfferCenter.afterAd(action) }
+            override fun onAdFailedToShowFullScreenContent(error: AdError) = finishInterstitial(action)
+        }
+        ad.show(activity)
+    }
+
+    /** Shows an interstitial now if one is loaded and the cooldown allows, ignoring the games counter (Head to Head round boundary). */
+    fun showInterstitialNow(action: () -> Unit) {
+        if (StoreService.state.value.hasRemoveAds) return action()
+        val cooled = System.currentTimeMillis() - lastAdAt >= INTERSTITIAL_COOLDOWN_MS
+        val ad = interstitial
+        val activity = ActivityHolder.current
+        if (!cooled || ad == null || activity == null) return action()
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() = finishInterstitial { OfferCenter.afterAd(action) }
             override fun onAdFailedToShowFullScreenContent(error: AdError) = finishInterstitial(action)

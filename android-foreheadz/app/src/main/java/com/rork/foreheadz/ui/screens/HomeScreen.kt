@@ -70,7 +70,6 @@ import com.rork.foreheadz.services.TvDisplayMonitor
 import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.ArcadeStyle
 import com.rork.foreheadz.ui.components.DailyChallengeButton
-import com.rork.foreheadz.ui.components.FitToHeight
 import com.rork.foreheadz.ui.components.FloatingLogo
 import com.rork.foreheadz.ui.components.GameBackground
 import com.rork.foreheadz.ui.components.StatPill
@@ -93,7 +92,7 @@ private const val TV_PROMO_DAY_KEY = "tv_promo_day"
 
 /** Size-dependent layout values so Home fills small and large phones alike (same math as iOS). */
 private class HomeMetrics(maxWidth: Dp, maxHeight: Dp) {
-    val scale: Float = (maxHeight.value / 780f).coerceIn(0.78f, 1.2f)
+    val scale: Float = (maxHeight.value / 780f).coerceIn(0.7f, 1.2f)
     val logoSize: Dp = 128.dp * scale
     val titleSize: Float = minOf(56f * scale, maxWidth.value * 0.14f)
     val buttonHeight: Dp = 60.dp * scale.coerceIn(0.9f, 1.12f)
@@ -159,11 +158,10 @@ fun HomeScreen(
                 return@BoxWithConstraints
             }
             val m = HomeMetrics(maxWidth, maxHeight)
-            FitToHeight(Modifier.fillMaxSize()) {
-                Column(
+            Column(
                     modifier = Modifier
                         .widthIn(max = 480.dp)
-                        .fillMaxWidth()
+                        .fillMaxSize()
                         .padding(horizontal = m.horizontalPadding),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -197,6 +195,8 @@ fun HomeScreen(
                             )
                         }
                     }
+
+                    Spacer(Modifier.weight(1f))
 
                     Column(
                         verticalArrangement = Arrangement.spacedBy(m.buttonSpacing),
@@ -236,7 +236,6 @@ fun HomeScreen(
                         modifier = Modifier.padding(top = m.sectionGap * 0.7f, bottom = 12.dp),
                     )
                 }
-            }
         }
         Box(
             Modifier

@@ -336,7 +336,7 @@ struct TeamGameView: View {
                 .frame(maxHeight: 260)
 
             scoreboard
-            Button(nextLabel) { viewModel.nextTurn() }
+            Button(nextLabel) { tapNextTurn() }
                 .buttonStyle(.arcadePurple)
         }
         .padding(.horizontal, 24)
@@ -392,7 +392,7 @@ struct TeamGameView: View {
             .frame(maxWidth: .infinity)
             VStack(spacing: 14) {
                 resultsList
-                Button(nextLabel) { viewModel.nextTurn() }
+                Button(nextLabel) { tapNextTurn() }
                     .buttonStyle(.arcadePurple)
             }
             .frame(maxWidth: 380)
@@ -400,6 +400,15 @@ struct TeamGameView: View {
         .padding(.horizontal, 28)
         .padding(.vertical, 12)
         .frame(maxWidth: 1000)
+    }
+
+    /// Next Round after Team 2 finished a round shows an ad first (both teams done), then the next round starts.
+    private func tapNextTurn() {
+        if viewModel.activeTeam == 1 && viewModel.currentRound < viewModel.totalRounds {
+            AdsService.shared.showInterstitialNow { viewModel.nextTurn() }
+        } else {
+            viewModel.nextTurn()
+        }
     }
 
     private var nextLabel: String {
