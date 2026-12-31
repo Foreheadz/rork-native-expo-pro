@@ -116,12 +116,11 @@ nonisolated enum DailyFacePicker {
         let roster = celebrities.sorted { $0.id < $1.id }
         let digest = SHA256Digest.of("foreheadz-daily-\(dayKey)")
         let faceSeed = SHA256Digest.read(digest, at: 0)
-        let lookSeed = SHA256Digest.read(digest, at: 8)
         let hintSeed = SHA256Digest.read(digest, at: 16)
         var rng = SplitMix64(state: SHA256Digest.read(digest, at: 24))
 
         let celebrity = roster[Int(faceSeed % UInt64(roster.count))]
-        let look: ForeheadLook = lookSeed % 2 == 0 ? .original : .blurred
+        let look: ForeheadLook = .original
 
         let pool = celebrity.hintPool
         let hints: [String]

@@ -22,11 +22,17 @@ export function expectedPoints(seconds: number): number {
   return Math.max(1, Math.ceil((1 - seconds / ROUND_SECONDS) * 100 - 1e-9));
 }
 
-const BLOCKED = [
-  "fuck", "shit", "bitch", "cunt", "dick", "cock", "pussy", "nigg", "fag", "slut", "whore",
-  "rape", "nazi", "hitler", "porn", "penis", "vagina", "asshole", "bastard", "retard", "kys",
-  "twat", "wank", "jizz", "cum", "boob", "tits", "anal", "sex",
+/** Blocked anywhere in a name, even spaced out: these don't turn up inside real names. */
+const BLOCKED_ANYWHERE = [
+  "fuck", "shit", "bitch", "cunt", "pussy", "nigg", "faggot", "whore", "hitler", "porn",
+  "penis", "vagina", "asshole", "jizz", "dickhead", "cocksuck", "cumslut", "retarded",
 ];
+
+/** Blocked only as a whole word, so Essex, Cumberland or Dickson keep their names. */
+const BLOCKED_WORDS = new Set([
+  "dick", "dicks", "cock", "cocks", "fag", "fags", "slut", "sluts", "rape", "rapist", "nazi",
+  "bastard", "retard", "kys", "twat", "wank", "wanker", "cum", "boob", "boobs", "tits", "anal", "sex",
+]);
 
 /** Trims, caps at 20 characters and replaces anything offensive with "Player". */
 export function cleanName(raw: unknown): string {
@@ -42,9 +48,11 @@ export function cleanName(raw: unknown): string {
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase()
-    .replace(/0/g, "o").replace(/1/g, "i").replace(/3/g, "e").replace(/4/g, "a").replace(/5/g, "s").replace(/\$/g, "s").replace(/@/g, "a")
-    .replace(/[^a-z]/g, "");
-  if (BLOCKED.some((w) => folded.includes(w))) return "Player";
+    .replace(/0/g, "o").replace(/1/g, "i").replace(/3/g, "e").replace(/4/g, "a").replace(/5/g, "s").replace(/\$/g, "s").replace(/@/g, "a");
+  const words = folded.split(/[^a-z]+/).filter(Boolean);
+  const joined = words.join("");
+  if (BLOCKED_ANYWHERE.some((w) => joined.includes(w))) return "Player";
+  if (BLOCKED_WORDS.has(joined) || words.some((w) => BLOCKED_WORDS.has(w))) return "Player";
   return name;
 }
 

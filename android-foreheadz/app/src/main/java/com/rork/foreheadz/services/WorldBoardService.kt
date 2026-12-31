@@ -200,7 +200,8 @@ object WorldBoardService {
             }
             when {
                 response.code in 200..299 && standing != null -> Outcome.Stored(standing)
-                response.code in 400..499 -> Outcome.Rejected
+                // Only a real refusal drops the score; "busy" and other errors retry later.
+                response.code == 400 || response.code == 422 -> Outcome.Rejected
                 else -> Outcome.Offline
             }
         } catch (_: IOException) {

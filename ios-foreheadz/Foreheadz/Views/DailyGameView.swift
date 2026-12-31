@@ -7,6 +7,8 @@ struct DailyGameView: View {
     @State private var viewModel = DailyGameViewModel()
     @State private var shake: CGFloat = 0
     @State private var confirmQuit: Bool = false
+    @State private var askName = false
+    @State private var nameDraft = ""
     @State private var isWide: Bool = false
     @State private var isBigScreenLocked: Bool = ExternalDisplayMonitor.shared.isConnected || OrientationController.isLandscapeLocked
     @State private var tvMonitor = ExternalDisplayMonitor.shared
@@ -44,7 +46,21 @@ struct DailyGameView: View {
         .toolbar(viewModel.phase == .result ? .visible : .hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
-        .task { viewModel.start() }
+        // Asked before the round, so the clock and today's try haven't started yet.
+        .task {
+            if store.playerName.isEmpty { askName = true } else { viewModel.start() }
+        }
+        .alert("Your name on the board", isPresented: $askName) {
+            TextField("Name", text: $nameDraft)
+                .textInputAutocapitalization(.words)
+            Button("Play") {
+                store.playerName = String(nameDraft.trimmingCharacters(in: .whitespacesAndNewlines).prefix(20))
+                viewModel.start()
+            }
+            Button("Skip", role: .cancel) { viewModel.start() }
+        } message: {
+            Text("Everyone sees this next to your Daily score. Keep it friendly.")
+        }
         // Time running out ends the round, so a pending quit question no longer applies.
         .onChange(of: viewModel.phase) { _, phase in if phase == .result { confirmQuit = false } }
         .onDisappear { viewModel.abandon() }
@@ -204,7 +220,7 @@ struct DailyGameView: View {
 struct DailyResultRouteView: View {
     @Environment(Router.self) private var router
     @State private var service = DailyChallengeService.shared
-    @State private var look: ForeheadLook = .blurred
+    @State private var look: ForeheadLook = .original
 
     var body: some View {
         ZStack {
@@ -225,7 +241,7 @@ struct DailyResultRouteView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .onAppear {
             service.revalidate()
-            look = DailyChallengeService.shared.makePuzzle()?.look ?? .blurred
+            look = DailyChallengeService.shared.makePuzzle()?.look ?? .original
         }
     }
 }
@@ -236,7 +252,7 @@ struct DailyResultView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     let result: DailyResult
     let celebrity: Celebrity?
-    var look: ForeheadLook = .blurred
+    var look: ForeheadLook = .original
 
     @State private var loadedPortrait: Portrait?
     @State private var appeared: Bool = false

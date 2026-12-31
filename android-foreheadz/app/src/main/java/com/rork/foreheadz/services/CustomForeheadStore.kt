@@ -1,6 +1,7 @@
 package com.rork.foreheadz.services
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
@@ -21,7 +22,8 @@ import java.io.File
  */
 object CustomForeheadStore {
     /** At most this many custom faces are mixed into one game. */
-    const val MAX_PER_GAME = 3
+    const val GAMES_PER_CUSTOM = 3
+    private const val KEY_WAIT = "custom.gamesSinceShown"
     private const val MIX_IN_KEY = "customForeheadzMixIn"
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -37,8 +39,16 @@ object CustomForeheadStore {
     /** When on, custom faces are mixed into Single Player and Head to Head. */
     val mixIn: StateFlow<Boolean> = _mixIn.asStateFlow()
 
+    private lateinit var prefs: SharedPreferences
+
+    /** Games started since one of your own faces was last shown. */
+    fun countGame() = prefs.edit().putInt(KEY_WAIT, prefs.getInt(KEY_WAIT, 0) + 1).apply()
+    fun markShown() = prefs.edit().putInt(KEY_WAIT, 0).apply()
+    val isDue: Boolean get() = prefs.getInt(KEY_WAIT, 0) >= GAMES_PER_CUSTOM
+
     fun init(context: Context) {
         if (::dir.isInitialized) return
+        prefs = context.getSharedPreferences("foreheadz", Context.MODE_PRIVATE)
         dir = File(context.filesDir, "custom_foreheadz").apply { mkdirs() }
         val mix = context.getSharedPreferences("foreheadz", Context.MODE_PRIVATE)
             .getBoolean(MIX_IN_KEY, true)

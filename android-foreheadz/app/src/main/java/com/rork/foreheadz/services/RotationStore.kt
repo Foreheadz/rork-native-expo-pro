@@ -55,19 +55,8 @@ object RotationStore {
         return pool.first { it.id == nextId }
     }
 
-    /** Next look for a face: both get used before any look repeats. */
-    fun nextLook(celebrity: Celebrity): ForeheadLook {
-        val all = ForeheadLook.values().map { it.ordinal }
-        // Drop saved values from looks that no longer exist (mirrored/closeUp).
-        val used = state.looksUsed[celebrity.id].orEmpty().filter { it in all }
-        val remaining = all.filter { it !in used }
-        val chosen = remaining.ifEmpty { all }.random()
-        state = state.copy(
-            looksUsed = state.looksUsed + (celebrity.id to if (remaining.isEmpty()) listOf(chosen) else used + chosen),
-        )
-        save()
-        return ForeheadLook.values()[chosen]
-    }
+    /** Faces are always shown clearly. */
+    fun nextLook(celebrity: Celebrity): ForeheadLook = ForeheadLook.Original
 
     /**
      * A random slice of 4 hints from the pool, every slice getting its turn before a repeat.

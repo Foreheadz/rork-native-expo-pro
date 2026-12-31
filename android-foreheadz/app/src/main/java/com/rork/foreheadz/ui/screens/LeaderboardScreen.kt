@@ -120,7 +120,6 @@ fun LeaderboardScreen(onBack: (() -> Unit)? = null) {
         try {
             when (section) {
                 BoardSection.Daily -> {
-                    if (reloadTick == 0 && dailyBoard?.daily == viewedDaily) return@LaunchedEffect
                     dailyBoard = WorldBoardService.loadDaily(viewedDaily)
                 }
                 BoardSection.Streaks -> streakBoard = WorldBoardService.loadStreaks()
@@ -182,6 +181,17 @@ fun LeaderboardScreen(onBack: (() -> Unit)? = null) {
                 maxLines = 1,
             )
             SectionPicker(section, viewedDaily) { section = it }
+            Text(
+                if (section == BoardSection.Mine) {
+                    "Single Player and Head to Head scores stay on this phone."
+                } else {
+                    "Worldwide ranks count the Daily Challenge only."
+                },
+                style = rounded(12f, FontWeight.SemiBold),
+                color = Color.White.copy(alpha = 0.55f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 10.dp),
+            )
 
             Column(Modifier.padding(top = 16.dp).fillMaxWidth().animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (section) {

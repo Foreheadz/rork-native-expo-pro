@@ -31,6 +31,13 @@ struct LeaderboardView: View {
 
                     sectionPicker
 
+                    Text(section == .mine
+                         ? "Single Player and Head to Head scores stay on this phone."
+                         : "Worldwide ranks count the Daily Challenge only.")
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.55))
+                        .multilineTextAlignment(.center)
+
                     switch section {
                     case .daily: dailySection
                     case .streaks: streakSection
@@ -42,12 +49,12 @@ struct LeaderboardView: View {
                 .frame(maxWidth: 480)
                 .frame(maxWidth: .infinity)
             }
-            .refreshable { await load(force: true) }
+            .refreshable { await load() }
         }
         .safeAreaInset(edge: .bottom) { pinnedRow }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
-        .task(id: "\(section)-\(viewedDaily)") { await load(force: false) }
+        .task(id: "\(section)-\(viewedDaily)") { await load() }
         .onAppear {
             daily.revalidate()
             if viewedDaily > daily.dailyNumber { viewedDaily = daily.dailyNumber }
@@ -60,7 +67,7 @@ struct LeaderboardView: View {
                 store.playerName = name
                 Task {
                     await world.rename(name)
-                    await load(force: true)
+                    await load()
                 }
             }
             Button("Cancel", role: .cancel) {}
@@ -172,7 +179,7 @@ struct LeaderboardView: View {
         if loadFailed {
             VStack(spacing: 12) {
                 emptyState(icon: "wifi.slash", title: "Couldn't load the board", subtitle: "Check your connection and try again.")
-                Button("Try again") { Task { await load(force: true) } }
+                Button("Try again") { Task { await load() } }
                     .buttonStyle(.arcadePurple)
                     .frame(maxWidth: 180)
             }
@@ -317,7 +324,7 @@ struct LeaderboardView: View {
 
     // MARK: Loading
 
-    private func load(force: Bool) async {
+    private func load() async {
         guard section != .mine else { return }
         await world.flush()
         loadFailed = false
@@ -325,11 +332,9 @@ struct LeaderboardView: View {
             switch section {
             case .daily:
                 let target = viewedDaily
-                if !force, let board = dailyBoard, board.daily == target { return }
                 let board = try await world.loadDaily(target)
                 if target == viewedDaily { withAnimation(.snappy) { dailyBoard = board } }
             case .streaks:
-                if !force, streakBoard != nil { return }
                 let board = try await world.loadStreaks()
                 withAnimation(.snappy) { streakBoard = board }
             case .mine:

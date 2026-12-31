@@ -163,7 +163,8 @@ final class WorldBoardService {
             if (200..<300).contains(status), let standing = try? JSONDecoder().decode(WorldStanding.self, from: data) {
                 return .stored(standing)
             }
-            if (400..<500).contains(status) { return .rejected }
+            // Only a real refusal drops the score; "busy" and other errors retry later.
+            if status == 400 || status == 422 { return .rejected }
             return .offline
         } catch {
             return .offline

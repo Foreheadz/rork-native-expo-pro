@@ -1,5 +1,9 @@
 package com.rork.foreheadz.ui.screens
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.AlertDialog
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -105,6 +109,10 @@ fun DailyGameScreen(onHome: () -> Unit, onBoard: () -> Unit = onHome) {
     val vm: DailyGameViewModel = viewModel { DailyGameViewModel() }
     val s by vm.state.collectAsStateWithLifecycle()
     var confirmQuit by remember { mutableStateOf(false) }
+    var askName by rememberSaveable { mutableStateOf(ScoreStore.playerName.value.isBlank()) }
+    var nameDraft by rememberSaveable { mutableStateOf("") }
+    // The name is asked before the round, so the clock and today's try haven't started yet.
+    LaunchedEffect(askName) { if (!askName) vm.start() }
     var shakeTick by remember { mutableIntStateOf(0) }
     val urgent = vm.isUrgent(s)
     val isWide = isWideLayout()
@@ -179,6 +187,31 @@ fun DailyGameScreen(onHome: () -> Unit, onBoard: () -> Unit = onHome) {
         MirrorTip(isWide)
     }
 
+    if (askName) {
+        AlertDialog(
+            onDismissRequest = onHome,
+            title = { Text("Your name on the board") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Everyone sees this next to your Daily score. Keep it friendly.")
+                    OutlinedTextField(
+                        value = nameDraft,
+                        onValueChange = { nameDraft = it.take(20) },
+                        singleLine = true,
+                        placeholder = { Text("Name") },
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    ScoreStore.setPlayerName(nameDraft.trim())
+                    askName = false
+                }) { Text("Play") }
+            },
+            dismissButton = { TextButton(onClick = { askName = false }) { Text("Skip") } },
+        )
+    }
+
     if (confirmQuit) {
         QuitDialog(
             title = "Quit the Daily? Today's try will be used.",
@@ -198,13 +231,13 @@ fun DailyResultScreen(onHome: () -> Unit, onBoard: () -> Unit = onHome) {
     val daily by DailyChallengeService.state.collectAsStateWithLifecycle()
     val result = daily.todayResult
     var portrait by remember { mutableStateOf<Portrait?>(null) }
-    var look by remember { mutableStateOf(ForeheadLook.Blurred) }
+    var look by remember { mutableStateOf(ForeheadLook.Original) }
 
     LaunchedEffect(result?.dayKey) {
         if (result != null && portrait == null) {
             val celebrity = CelebrityCatalog.celebrities.value.firstOrNull { it.id == result.celebrityId }
             portrait = celebrity?.let { PortraitService.portrait(it) }
-            look = DailyChallengeService.makePuzzle()?.look ?: ForeheadLook.Blurred
+            look = DailyChallengeService.makePuzzle()?.look ?: ForeheadLook.Original
         }
     }
 

@@ -46,17 +46,8 @@ final class RotationStore {
         return pool.first { $0.id == nextID }
     }
 
-    /// Next look for a face: both get used before any look repeats.
-    func nextLook(for celebrity: Celebrity) -> ForeheadLook {
-        let all = ForeheadLook.allCases
-        // Drop saved values from looks that no longer exist (mirrored/closeUp).
-        let used = Set((state.looksUsed[celebrity.id] ?? []).filter { raw in all.contains { $0.rawValue == raw } })
-        let remaining = all.filter { !used.contains($0.rawValue) }
-        let chosen = (remaining.isEmpty ? all : remaining).randomElement() ?? .original
-        state.looksUsed[celebrity.id] = remaining.isEmpty ? [chosen.rawValue] : Array(used) + [chosen.rawValue]
-        save()
-        return chosen
-    }
+    /// Faces are always shown clearly.
+    func nextLook(for celebrity: Celebrity) -> ForeheadLook { .original }
 
     /// A random slice of 4 hints from the pool, every slice getting its turn before a repeat.
     /// Returns nil when there's no pool — the caller falls back to the stored hints.

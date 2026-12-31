@@ -9,10 +9,12 @@ final class RoundProvider {
     private var pool: [Celebrity] { CelebrityCatalog.shared.celebrities.filter { StoreService.shared.isUnlocked($0) } }
     private var queue: [Round] = []
     private var fillTask: Task<Void, Never>?
-    /// Custom faces already dealt in this game (capped at `CustomForeheadStore.maxPerGame`).
-    private var customsThisGame: Set<String> = []
-    /// Chance that a round becomes one of the player's own faces while the cap allows it.
-    private let customChance = 0.3
+    /// True while this game is due one of the player's own faces and hasn't had it.
+    private var customDue = false
+    /// Earliest round (0-based) that face may appear: never in the first 5.
+    private var customRound = 5
+    private var gameRounds = 0
+    private static let waitKey = "custom.gamesSinceShown"
 
     /// The player's own faces, when the mix-in toggle is on.
     private var customPool: [Celebrity] { CustomForeheadStore.shared.playable }
@@ -30,7 +32,11 @@ final class RoundProvider {
     /// an unowned pack (never team games).
     func beginSession(sneakPeeks: Bool = false) {
         queue.removeAll { $0.celebrity.isCustom }
-        customsThisGame = []
+        let waited = UserDefaults.standard.integer(forKey: Self.waitKey) + 1
+        UserDefaults.standard.set(waited, forKey: Self.waitKey)
+        customDue = waited >= CustomForeheadStore.gamesPerCustom
+        customRound = Int.random(in: 5...7)
+        gameRounds = 0
         sneakEnabled = sneakPeeks
         sneakDealt = false
         sneakPlanned = sneakPeeks && SneakPeekPolicy.shared.planGame()
@@ -38,14 +44,16 @@ final class RoundProvider {
     }
 
     func next() async -> Round? {
+        let round: Round?
         if !queue.isEmpty {
-            let round = queue.removeFirst()
-            roundsDealt += 1
-            prefetch()
-            return round
+            round = queue.removeFirst()
+        } else {
+            round = await makeRound()
         }
-        let round = await makeRound()
         roundsDealt += 1
+        gameRounds += 1
+        // The wait restarts only once the face is really shown.
+        if round?.celebrity.isCustom == true { UserDefaults.standard.set(0, forKey: Self.waitKey) }
         prefetch()
         return round
     }
@@ -63,10 +71,12 @@ final class RoundProvider {
 
     /// Retries a couple of times so a single broken image never shows an empty card.
     private func makeRound() async -> Round? {
-        if let custom = pickCustom(),
-           let portrait = await PortraitService.shared.portrait(for: custom) {
-            let look = RotationStore.shared.nextLook(for: custom)
-            return Round(celebrity: custom, look: look, hints: custom.hints, options: customOptions(for: custom), portrait: portrait)
+        if let custom = pickCustom() {
+            if let portrait = await PortraitService.shared.portrait(for: custom) {
+                let look = RotationStore.shared.nextLook(for: custom)
+                return Round(celebrity: custom, look: look, hints: custom.hints, options: customOptions(for: custom), portrait: portrait)
+            }
+            customDue = true
         }
         if let peek = await makeSneakPeekRound() { return peek }
         guard var celebrity = RotationStore.shared.pickCelebrity(from: pool) else { return nil }
@@ -99,13 +109,11 @@ final class RoundProvider {
         return Round(celebrity: celebrity, look: look, hints: hints, options: options(for: celebrity), portrait: portrait, sneakPackID: pack.id)
     }
 
-    /// Now and then deals one of the player's own faces: at most 3 per game, never the same twice.
+    /// At most one of the player's own faces per game (see `gamesPerCustom`).
     private func pickCustom() -> Celebrity? {
-        guard customsThisGame.count < CustomForeheadStore.maxPerGame else { return nil }
-        let available = customPool.filter { !customsThisGame.contains($0.id) }
-        guard !available.isEmpty, Double.random(in: 0..<1) < customChance,
-              let chosen = available.randomElement() else { return nil }
-        customsThisGame.insert(chosen.id)
+        guard customDue, gameRounds + queue.count >= customRound,
+              let chosen = customPool.randomElement() else { return nil }
+        customDue = false
         return chosen
     }
 

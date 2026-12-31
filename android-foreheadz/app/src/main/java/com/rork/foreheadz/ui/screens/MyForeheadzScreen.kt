@@ -220,7 +220,7 @@ private fun ToggleCard(mixIn: Boolean, onToggle: (Boolean) -> Unit) {
                 color = Color.White,
             )
             Text(
-                "Up to ${CustomForeheadStore.MAX_PER_GAME} of yours appear in each Single Player or Head to Head game",
+                "One of yours shows up in about every third Single Player or Head to Head game",
                 style = rounded(13f, FontWeight.Medium),
                 color = Color.White.copy(alpha = 0.55f),
             )

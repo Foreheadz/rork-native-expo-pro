@@ -302,12 +302,11 @@ object DailyFacePicker {
         val roster = celebrities.sortedBy { it.id }
         val digest = MessageDigest.getInstance("SHA-256").digest("foreheadz-daily-$dayKey".toByteArray(Charsets.UTF_8))
         val faceSeed = readULong(digest, 0)
-        val lookSeed = readULong(digest, 8)
         val hintSeed = readULong(digest, 16)
         val rng = SplitMix64(readULong(digest, 24))
 
         val celebrity = roster[(faceSeed % roster.size.toULong()).toInt()]
-        val look = if (lookSeed % 2UL == 0UL) ForeheadLook.Original else ForeheadLook.Blurred
+        val look = ForeheadLook.Original
 
         val pool = celebrity.hintPool
         val hints = if (pool.size >= 4) {

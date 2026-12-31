@@ -49,7 +49,11 @@ class DailyGameViewModel : ViewModel() {
 
     val totalTime: Int get() = DailyChallengeService.ROUND_SECONDS
 
-    init {
+    private var started = false
+
+    fun start() {
+        if (started) return
+        started = true
         viewModelScope.launch {
             val puzzle = DailyChallengeService.makePuzzle() ?: return@launch
             val portrait = PortraitService.portrait(puzzle.celebrity)

@@ -8,7 +8,8 @@ final class CustomForeheadStore {
     static let shared = CustomForeheadStore()
 
     /// At most this many custom faces are mixed into one game.
-    static let maxPerGame = 3
+    /// One of the player's own faces shows up once every this many games.
+    static let gamesPerCustom = 3
 
     private(set) var items: [CustomForehead] = []
 

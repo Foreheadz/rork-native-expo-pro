@@ -8,6 +8,7 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.RequestConfiguration
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
@@ -86,6 +87,12 @@ object AdsService {
         }
         scope.launch(Dispatchers.IO) {
             runCatching {
+                // No adult ads: PG-rated or milder only.
+                MobileAds.setRequestConfiguration(
+                    MobileAds.getRequestConfiguration().toBuilder()
+                        .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_PG)
+                        .build(),
+                )
                 MobileAds.initialize(appContext) {
                     scope.launch {
                         isReady = true

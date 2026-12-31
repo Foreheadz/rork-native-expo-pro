@@ -76,6 +76,8 @@ final class AdsService: NSObject, FullScreenContentDelegate {
         if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
             _ = await ATTrackingManager.requestTrackingAuthorization()
         }
+        // No adult ads: PG-rated or milder only.
+        MobileAds.shared.requestConfiguration.maxAdContentRating = .parentalGuidance
         await MobileAds.shared.start()
         isReady = true
         canForceAds = await StoreService.isTestingBuild()

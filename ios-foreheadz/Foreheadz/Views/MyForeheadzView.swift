@@ -122,7 +122,7 @@ struct MyForeheadzView: View {
                 Text("Mix my Foreheadz into games")
                     .font(.system(size: 17, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
-                Text("Up to \(CustomForeheadStore.maxPerGame) of yours appear in each Single Player or Head to Head game")
+                Text("One of yours shows up in about every third Single Player or Head to Head game")
                     .font(.system(size: 13, weight: .medium, design: .rounded))
                     .foregroundStyle(.white.opacity(0.55))
                     .fixedSize(horizontal: false, vertical: true)

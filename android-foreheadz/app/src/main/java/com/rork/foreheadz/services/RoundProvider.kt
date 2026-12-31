@@ -8,7 +8,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlin.random.Random
 
 /**
  * Picks celebrities (no-repeat via [RotationStore]), builds answer options and keeps a small
@@ -18,10 +17,11 @@ object RoundProvider {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val queue = ArrayDeque<Round>()
     private var fillJob: Job? = null
-    /** Custom faces already dealt in this game (capped at [CustomForeheadStore.MAX_PER_GAME]). */
-    private val customsDealt = mutableSetOf<String>()
-    /** Chance that a round becomes one of the player's own faces while the cap allows it. */
-    private const val CUSTOM_CHANCE = 0.3
+    /** True while this game is due one of the player's own faces and hasn't had it. */
+    private var customDue = false
+    /** Earliest round (0-based) that face may appear: never in the first 5. */
+    private var customRound = 5
+    private var gameRounds = 0
 
     /** Sneak peek state for the current game (see [SneakPeekPolicy]). */
     private var sneakPlanned = false
@@ -35,7 +35,7 @@ object RoundProvider {
     /** The toggle changed or faces were edited: drop queued custom rounds and the per-game count. */
     fun refreshCustoms() {
         queue.removeAll { it.celebrity.isCustom }
-        customsDealt.clear()
+        customDue = CustomForeheadStore.isDue
     }
 
     /** Playable roster: everything the catalog knows, minus celebrities in unowned packs. */
@@ -52,7 +52,10 @@ object RoundProvider {
      *  unowned pack (never team games). */
     fun beginSession(sneakPeeks: Boolean = false) {
         queue.removeAll { it.celebrity.isCustom }
-        customsDealt.clear()
+        CustomForeheadStore.countGame()
+        customDue = CustomForeheadStore.isDue
+        customRound = (5..7).random()
+        gameRounds = 0
         sneakDealt = false
         sneakPlanned = sneakPeeks && SneakPeekPolicy.planGame()
         prefetch()
@@ -64,15 +67,22 @@ object RoundProvider {
             val round = queue.removeFirst()
             // A sneak peek round is from an unowned pack on purpose: hand it out anyway.
             if (round.sneakPack != null || StoreService.isUnlocked(round.celebrity, owned)) {
-                dealt++
+                countRound(round)
                 prefetch()
                 return round
             }
         }
         val round = makeRound()
-        dealt++
+        countRound(round)
         prefetch()
         return round
+    }
+
+    private fun countRound(round: Round?) {
+        dealt++
+        gameRounds++
+        // The wait restarts only once the face is really shown.
+        if (round?.celebrity?.isCustom == true) CustomForeheadStore.markShown()
     }
 
     fun prefetch(target: Int = 3) {
@@ -87,15 +97,16 @@ object RoundProvider {
 
     /** Retries a couple of times so a single broken image never shows an empty card. */
     private suspend fun makeRound(): Round? {
-        if (customsDealt.size < CustomForeheadStore.MAX_PER_GAME && Random.nextDouble() < CUSTOM_CHANCE) {
-            val chosen = customPool.filter { it.id !in customsDealt }.randomOrNull()
+        if (customDue && gameRounds + queue.size >= customRound) {
+            val chosen = customPool.randomOrNull()
             if (chosen != null) {
+                customDue = false
                 val portrait = PortraitService.portrait(chosen)
                 if (portrait != null) {
-                    customsDealt.add(chosen.id)
                     val look = RotationStore.nextLook(chosen)
                     return Round(chosen, look, chosen.hints, customOptions(chosen), portrait)
                 }
+                customDue = true
             }
         }
         makeSneakPeekRound()?.let { return it }
