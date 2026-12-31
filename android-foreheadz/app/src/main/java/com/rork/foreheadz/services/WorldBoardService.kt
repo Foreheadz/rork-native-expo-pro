@@ -76,6 +76,28 @@ data class WorldStreakBoard(
     val me: WorldStreakEntry? = null,
 )
 
+@Serializable
+data class WorldSoloEntry(
+    val rank: Int,
+    val name: String,
+    val country: String? = null,
+    val score: Int,
+    val correct: Int,
+    val me: Boolean,
+)
+
+@Serializable
+data class WorldSoloBoard(
+    val mode: String,
+    val total: Int,
+    val top: List<WorldSoloEntry>,
+    val me: WorldSoloEntry? = null,
+)
+
+/** A Single Player best waiting to reach the server (one per mode). */
+@Serializable
+data class PendingSoloScore(val score: Int, val correct: Int)
+
 /** A finished Daily waiting to reach the server (sent again until it does). */
 @Serializable
 data class PendingWorldScore(val daily: Int, val correct: Boolean, val points: Int, val seconds: Double)
@@ -89,6 +111,8 @@ object WorldBoardService {
     private const val KEY_DEVICE = "board.deviceID"
     private const val KEY_STANDINGS = "board.standings"
     private const val KEY_PENDING = "board.pending"
+    private const val KEY_SOLO = "board.pendingSolo"
+    private val soloSerializer = MapSerializer(String.serializer(), PendingSoloScore.serializer())
 
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; explicitNulls = false }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -109,6 +133,9 @@ object WorldBoardService {
     private val _sending = MutableStateFlow<Set<Int>>(emptySet())
     val sending: StateFlow<Set<Int>> = _sending.asStateFlow()
 
+    private val _pendingSolo = MutableStateFlow<Map<String, PendingSoloScore>>(emptyMap())
+    val pendingSolo: StateFlow<Map<String, PendingSoloScore>> = _pendingSolo.asStateFlow()
+
     fun init(context: Context) {
         val p = context.getSharedPreferences("foreheadz", Context.MODE_PRIVATE)
         prefs = p
@@ -120,6 +147,9 @@ object WorldBoardService {
             .orEmpty()
         _pending.value = p.getString(KEY_PENDING, null)
             ?.let { runCatching { json.decodeFromString(pendingSerializer, it) }.getOrNull() }
+            .orEmpty()
+        _pendingSolo.value = p.getString(KEY_SOLO, null)
+            ?.let { runCatching { json.decodeFromString(soloSerializer, it) }.getOrNull() }
             .orEmpty()
     }
 
@@ -147,14 +177,55 @@ object WorldBoardService {
         flushAsync()
     }
 
+    /** Queues a finished Single Player game; only the best unsent score per mode is kept. */
+    fun enqueueSolo(mode: String, score: Int, correct: Int) {
+        if (score <= 0 || correct <= 0) return
+        if (score <= (_pendingSolo.value[mode]?.score ?: 0)) return
+        _pendingSolo.value = _pendingSolo.value + (mode to PendingSoloScore(score, correct))
+        saveSolo()
+        flushAsync()
+    }
+
+    private suspend fun flushSolo() {
+        for ((mode, score) in _pendingSolo.value) {
+            val code = withContext(Dispatchers.IO) {
+                val body = buildJsonObject {
+                    put("device", JsonPrimitive(deviceId))
+                    put("mode", JsonPrimitive(mode))
+                    put("name", JsonPrimitive(playerName))
+                    put("score", JsonPrimitive(score.score))
+                    put("correct", JsonPrimitive(score.correct))
+                }.toString()
+                runCatching { Http.postJson(url("/board/solo"), body).code }.getOrNull()
+            }
+            // Sent, or refused for good. Anything else is retried later.
+            val done = code != null && (code in 200..299 || code == 400 || code == 422)
+            if (done && _pendingSolo.value[mode] == score) {
+                _pendingSolo.value = _pendingSolo.value - mode
+                saveSolo()
+            }
+        }
+    }
+
+    private fun saveSolo() {
+        prefs?.edit()?.putString(KEY_SOLO, json.encodeToString(soloSerializer, _pendingSolo.value))?.apply()
+    }
+
+    suspend fun loadSolo(mode: String): WorldSoloBoard = withContext(Dispatchers.IO) {
+        val response = Http.get(url("/board/solo", mapOf("mode" to mode, "device" to deviceId)), timeoutMs = 12_000)
+        val bytes = response.body ?: throw IOException("HTTP ${response.code}")
+        json.decodeFromString(WorldSoloBoard.serializer(), bytes.toString(Charsets.UTF_8))
+    }
+
     fun flushAsync() {
         scope.launch { flush() }
     }
 
     /** Sends everything still queued. Safe to call often (launch, resume, result screen). */
     suspend fun flush() {
-        if (_pending.value.isEmpty() || !flushLock.tryLock()) return
+        if ((_pending.value.isEmpty() && _pendingSolo.value.isEmpty()) || !flushLock.tryLock()) return
         try {
+            flushSolo()
             for (score in _pending.value.toList()) {
                 _sending.value = _sending.value + score.daily
                 val outcome = send(score)

@@ -51,6 +51,29 @@ nonisolated struct WorldStreakBoard: Codable, Hashable, Sendable {
     let me: WorldStreakEntry?
 }
 
+nonisolated struct WorldSoloEntry: Codable, Hashable, Sendable, Identifiable {
+    var id: String { "\(rank)-\(name)-\(me)" }
+    let rank: Int
+    let name: String
+    let country: String?
+    let score: Int
+    let correct: Int
+    let me: Bool
+}
+
+nonisolated struct WorldSoloBoard: Codable, Hashable, Sendable {
+    let mode: String
+    let total: Int
+    let top: [WorldSoloEntry]
+    let me: WorldSoloEntry?
+}
+
+/// A Single Player best waiting to reach the server (one per mode).
+nonisolated struct PendingSoloScore: Codable, Hashable, Sendable {
+    let score: Int
+    let correct: Int
+}
+
 /// A finished Daily waiting to reach the server (sent again until it does).
 nonisolated struct PendingWorldScore: Codable, Hashable, Sendable {
     let daily: Int
@@ -72,6 +95,7 @@ final class WorldBoardService {
     private(set) var standings: [Int: WorldStanding]
     private(set) var pending: [PendingWorldScore]
     private(set) var sending: Set<Int> = []
+    private(set) var pendingSolo: [String: PendingSoloScore]
     private var flushing = false
 
     private init() {
@@ -86,6 +110,8 @@ final class WorldBoardService {
             .flatMap { try? JSONDecoder().decode([Int: WorldStanding].self, from: $0) } ?? [:]
         pending = defaults.data(forKey: "board.pending")
             .flatMap { try? JSONDecoder().decode([PendingWorldScore].self, from: $0) } ?? []
+        pendingSolo = defaults.data(forKey: "board.pendingSolo")
+            .flatMap { try? JSONDecoder().decode([String: PendingSoloScore].self, from: $0) } ?? [:]
     }
 
     private static func url(_ path: String, query: [URLQueryItem] = []) -> URL? {
@@ -117,11 +143,57 @@ final class WorldBoardService {
         Task { await flush() }
     }
 
+    /// Queues a finished Single Player game; only the best unsent score per mode is kept.
+    func enqueueSolo(mode: GameMode, score: Int, correct: Int) {
+        guard score > 0, correct > 0, score > (pendingSolo[mode.rawValue]?.score ?? 0) else { return }
+        pendingSolo[mode.rawValue] = PendingSoloScore(score: score, correct: correct)
+        saveSolo()
+        Task { await flush() }
+    }
+
+    private func flushSolo() async {
+        for (mode, score) in pendingSolo {
+            guard let url = Self.url("/board/solo") else { return }
+            var request = URLRequest(url: url, timeoutInterval: 12)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            let body: [String: Any] = [
+                "device": deviceID,
+                "mode": mode,
+                "name": playerName,
+                "score": score.score,
+                "correct": score.correct,
+            ]
+            request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+            guard let (_, response) = try? await URLSession.shared.data(for: request) else { continue }
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            // Sent, or refused for good. Anything else is retried later.
+            if ((200..<300).contains(status) || status == 400 || status == 422), pendingSolo[mode] == score {
+                pendingSolo[mode] = nil
+                saveSolo()
+            }
+        }
+    }
+
+    private func saveSolo() {
+        if let data = try? JSONEncoder().encode(pendingSolo) { defaults.set(data, forKey: "board.pendingSolo") }
+    }
+
+    func loadSolo(_ mode: GameMode) async throws -> WorldSoloBoard {
+        guard let url = Self.url("/board/solo", query: [
+            URLQueryItem(name: "mode", value: mode.rawValue),
+            URLQueryItem(name: "device", value: deviceID),
+        ]) else { throw URLError(.badURL) }
+        let (data, _) = try await URLSession.shared.data(from: url)
+        return try JSONDecoder().decode(WorldSoloBoard.self, from: data)
+    }
+
     /// Sends everything still queued. Safe to call often (launch, foreground, result screen).
     func flush() async {
-        guard !flushing, !pending.isEmpty else { return }
+        guard !flushing, !pending.isEmpty || !pendingSolo.isEmpty else { return }
         flushing = true
         defer { flushing = false }
+        await flushSolo()
         for score in pending {
             sending.insert(score.daily)
             let outcome = await send(score)

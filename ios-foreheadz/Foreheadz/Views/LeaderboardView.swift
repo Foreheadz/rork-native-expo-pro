@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Leaderboard tab: the worldwide Daily board, the worldwide Streaks board, and the local scores.
 struct LeaderboardView: View {
-    enum Section: Hashable { case daily, streaks, mine }
+    enum Section: Hashable { case daily, streaks, solo, mine }
 
     @Environment(ScoreStore.self) private var store
     @State private var daily = DailyChallengeService.shared
@@ -13,6 +13,8 @@ struct LeaderboardView: View {
     @State private var viewedDaily: Int = DailyChallengeService.shared.dailyNumber
     @State private var dailyBoard: WorldDailyBoard?
     @State private var streakBoard: WorldStreakBoard?
+    @State private var soloMode: GameMode = .infinite
+    @State private var soloBoard: WorldSoloBoard?
     @State private var loading = false
     @State private var loadFailed = false
     @State private var renaming = false
@@ -31,9 +33,9 @@ struct LeaderboardView: View {
 
                     sectionPicker
 
-                    Text(section == .mine
-                         ? "Single Player and Head to Head scores stay on this phone."
-                         : "Worldwide ranks count the Daily Challenge only.")
+                    Text(section == .mine ? "Your own history, saved on this phone."
+                         : section == .solo ? "All-time best per player, worldwide."
+                         : "Head to Head scores stay on this phone.")
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.55))
                         .multilineTextAlignment(.center)
@@ -41,6 +43,7 @@ struct LeaderboardView: View {
                     switch section {
                     case .daily: dailySection
                     case .streaks: streakSection
+                    case .solo: soloSection
                     case .mine: localSection
                     }
                 }
@@ -54,7 +57,7 @@ struct LeaderboardView: View {
         .safeAreaInset(edge: .bottom) { pinnedRow }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
-        .task(id: "\(section)-\(viewedDaily)") { await load() }
+        .task(id: "\(section)-\(viewedDaily)-\(soloMode.rawValue)") { await load() }
         .onAppear {
             daily.revalidate()
             if viewedDaily > daily.dailyNumber { viewedDaily = daily.dailyNumber }
@@ -80,8 +83,9 @@ struct LeaderboardView: View {
 
     private var sectionPicker: some View {
         HStack(spacing: 6) {
-            segment("Daily #\(viewedDaily)", .daily)
+            segment("Daily", .daily)
             segment("Streaks", .streaks)
+            segment("Solo", .solo)
             segment("My scores", .mine)
         }
         .padding(4)
@@ -175,6 +179,50 @@ struct LeaderboardView: View {
     }
 
     @ViewBuilder
+    private var soloSection: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(GameMode.allCases) { mode in
+                    soloChip(mode)
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .contentMargins(.horizontal, 2)
+
+        if let board = soloBoard, board.mode == soloMode.rawValue {
+            if board.top.isEmpty {
+                emptyState(icon: "globe.americas", title: "No scores yet", subtitle: "Play \(soloMode.label) to take the top spot.")
+            } else {
+                LazyVStack(spacing: 8) {
+                    ForEach(board.top) { entry in
+                        worldRow(rank: entry.rank, country: entry.country, name: entry.name,
+                                 detail: "\(entry.correct) correct", value: "\(entry.score)", me: entry.me)
+                    }
+                }
+            }
+        } else {
+            statusView
+        }
+    }
+
+    private func soloChip(_ mode: GameMode) -> some View {
+        let selected = soloMode == mode
+        return Button {
+            Haptics.tap()
+            withAnimation(.snappy) { soloMode = mode }
+        } label: {
+            Text("\(mode.emoji) \(mode.label)")
+                .font(.system(size: 13, weight: .heavy, design: .rounded))
+                .foregroundStyle(selected ? .white : .white.opacity(0.6))
+                .padding(.horizontal, 14).padding(.vertical, 9)
+                .background(selected ? Theme.purple.opacity(0.5) : .white.opacity(0.08), in: .capsule)
+                .overlay(Capsule().strokeBorder(selected ? Theme.purple : .clear))
+        }
+        .buttonStyle(PressableStyle())
+    }
+
+    @ViewBuilder
     private var statusView: some View {
         if loadFailed {
             VStack(spacing: 12) {
@@ -200,7 +248,9 @@ struct LeaderboardView: View {
         } else if section == .streaks, let me = streakBoard?.me {
             meBar(rank: me.rank > 0 ? me.rank : nil, country: me.country, name: me.name,
                   value: "🔥 \(me.streak)", detail: "Best \(me.best)")
-        } else if section != .mine, world.isPending(viewedDaily) {
+        } else if section == .solo, let board = soloBoard, board.mode == soloMode.rawValue, let me = board.me {
+            meBar(rank: me.rank, country: me.country, name: me.name, value: "\(me.score)", detail: "\(me.correct) correct")
+        } else if section == .solo ? world.pendingSolo[soloMode.rawValue] != nil : (section != .mine && world.isPending(viewedDaily)) {
             Text("Your score will appear once you're back online")
                 .font(.system(size: 13, weight: .bold, design: .rounded))
                 .foregroundStyle(.white.opacity(0.7))
@@ -337,6 +387,9 @@ struct LeaderboardView: View {
             case .streaks:
                 let board = try await world.loadStreaks()
                 withAnimation(.snappy) { streakBoard = board }
+            case .solo:
+                let board = try await world.loadSolo(soloMode)
+                if board.mode == soloMode.rawValue { withAnimation(.snappy) { soloBoard = board } }
             case .mine:
                 break
             }

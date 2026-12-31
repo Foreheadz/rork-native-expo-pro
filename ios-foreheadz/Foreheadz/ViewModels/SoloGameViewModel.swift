@@ -327,6 +327,7 @@ final class SoloGameViewModel {
         phase = .gameOver
         if score > 0 { isNewHighScore = isNewHighScore || score >= (store?.highScore ?? 0) }
         store?.record(ScoreEntry(playerName: playerName, score: score, correct: correctCount, mode: mode, date: .now))
+        WorldBoardService.shared.enqueueSolo(mode: mode, score: score, correct: correctCount)
     }
 
     private func schedule(after seconds: Double, _ action: @escaping @MainActor () -> Void) {

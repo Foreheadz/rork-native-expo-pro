@@ -230,7 +230,7 @@ async function handleAdmin(request: Request, env: Env, path: string, url: URL): 
   }
   if (path === "/admin/board/hide" && request.method === "POST") {
     const body = (await request.json()) as Record<string, unknown>;
-    const r = await op(env, { op: "boardAdminHide", device: body.device, daily: body.daily ?? null, hidden: body.hidden === true });
+    const r = await op(env, { op: "boardAdminHide", device: body.device, daily: body.daily ?? null, mode: body.mode ?? null, hidden: body.hidden === true });
     return json(r.data, r.status);
   }
 
@@ -386,6 +386,24 @@ export default {
           seconds: body.seconds,
           country,
         });
+        return noStore(r.data, r.status);
+      }
+      if (path === "/board/solo" && request.method === "POST") {
+        const body = (await request.json()) as Record<string, unknown>;
+        const country = (request as Request & { cf?: { country?: string } }).cf?.country ?? request.headers.get("CF-IPCountry");
+        const r = await op(env, {
+          op: "boardSoloSubmit",
+          device: body.device,
+          mode: body.mode,
+          name: body.name,
+          score: body.score,
+          correct: body.correct,
+          country,
+        });
+        return noStore(r.data, r.status);
+      }
+      if (path === "/board/solo" && request.method === "GET") {
+        const r = await op(env, { op: "boardSolo", mode: url.searchParams.get("mode"), device: url.searchParams.get("device") });
         return noStore(r.data, r.status);
       }
       if (path === "/board/daily" && request.method === "GET") {

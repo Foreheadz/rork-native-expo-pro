@@ -15,6 +15,7 @@ import com.rork.foreheadz.services.RoundProvider
 import com.rork.foreheadz.services.ScoreStore
 import com.rork.foreheadz.services.SneakPeekPolicy
 import com.rork.foreheadz.services.SoundEngine
+import com.rork.foreheadz.services.WorldBoardService
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -340,6 +341,7 @@ class SoloGameViewModel(val mode: GameMode, val playerName: String) : ViewModel(
                 dateMillis = System.currentTimeMillis(),
             )
         )
+        WorldBoardService.enqueueSolo(mode.raw, s.score, s.correctCount)
         AdsService.registerGameOver()
     }
 

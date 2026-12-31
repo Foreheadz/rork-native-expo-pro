@@ -22,6 +22,24 @@ export function expectedPoints(seconds: number): number {
   return Math.max(1, Math.ceil((1 - seconds / ROUND_SECONDS) * 100 - 1e-9));
 }
 
+/** Single Player modes (same raw values as the apps). */
+const SOLO_MODES = ["infinite", "beat_the_clock", "gauntlet"];
+
+/** The most a game with this many right answers can score: fastest answers, unbroken streak. */
+export function maxSoloScore(mode: string, correct: number): number {
+  const perAnswer = mode === "beat_the_clock" ? 50 : 100;
+  const milestones = (correct >= 3 ? 50 : 0) + (correct >= 5 ? 100 : 0) + (correct >= 7 ? 150 : 0);
+  // A wrong answer resets the streak but the milestones can be earned again, at most once per run.
+  return correct * perAnswer + (10 * correct * (correct - 1)) / 2 + milestones;
+}
+
+export function validSoloScore(mode: string, score: number, correct: number): boolean {
+  if (!SOLO_MODES.includes(mode)) return false;
+  const limit = mode === "gauntlet" ? 30 : 1000;
+  if (!Number.isInteger(correct) || correct < 1 || correct > limit) return false;
+  return Number.isInteger(score) && score > 0 && score <= maxSoloScore(mode, correct);
+}
+
 /** Blocked anywhere in a name, even spaced out: these don't turn up inside real names. */
 const BLOCKED_ANYWHERE = [
   "fuck", "shit", "bitch", "cunt", "pussy", "nigg", "faggot", "whore", "hitler", "porn",
@@ -93,6 +111,16 @@ export function boardSchema(sql: Sql): void {
     );
     CREATE INDEX IF NOT EXISTS board_scores_rank ON board_scores (daily, points DESC, tenths ASC);
     CREATE INDEX IF NOT EXISTS board_players_streak ON board_players (streak DESC);
+    CREATE TABLE IF NOT EXISTS board_solo (
+      device TEXT NOT NULL,
+      mode TEXT NOT NULL,
+      score INTEGER NOT NULL,
+      correct INTEGER NOT NULL,
+      hidden INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (device, mode)
+    );
+    CREATE INDEX IF NOT EXISTS board_solo_rank ON board_solo (mode, score DESC, created_at ASC);
   `);
 }
 
@@ -174,6 +202,38 @@ function toEntry(r: ScoreRow, rank: number, device: string) {
     correct: r.correct === 1,
     me: r.device === device,
   };
+}
+
+type SoloRow = { device: string; score: number; correct: number; created_at: number; name: string; country: string | null; hidden: number; player_hidden: number };
+
+const SOLO_SELECT = `SELECT s.device, s.score, s.correct, s.created_at, s.hidden, p.hidden AS player_hidden, p.name, p.country
+  FROM board_solo s JOIN board_players p ON p.device = s.device`;
+
+/** The all-time top 100 for one mode, plus the asking player's own best and rank. */
+function soloBoard(sql: Sql, mode: string, device: string) {
+  const entry = (r: SoloRow, rank: number) => ({ rank, name: r.name, country: r.country, score: r.score, correct: r.correct, me: r.device === device });
+  const top = sql
+    .exec<SoloRow>(`${SOLO_SELECT} WHERE s.mode = ? AND ${VISIBLE} ORDER BY s.score DESC, s.created_at ASC LIMIT 100`, mode)
+    .toArray()
+    .map((r, i) => entry(r, i + 1));
+  const total = sql
+    .exec<{ n: number }>(`SELECT COUNT(*) AS n FROM board_solo s JOIN board_players p ON p.device = s.device WHERE s.mode = ? AND ${VISIBLE}`, mode)
+    .one().n;
+  let me = top.find((e) => e.me) ?? null;
+  if (!me && device) {
+    const mine = sql.exec<SoloRow>(`${SOLO_SELECT} WHERE s.mode = ? AND s.device = ?`, mode, device).toArray()[0];
+    if (mine) {
+      const ahead = sql
+        .exec<{ n: number }>(
+          `SELECT COUNT(*) AS n FROM board_solo s JOIN board_players p ON p.device = s.device
+           WHERE s.mode = ? AND ${VISIBLE} AND s.device != ? AND (s.score > ? OR (s.score = ? AND s.created_at < ?))`,
+          mode, device, mine.score, mine.score, mine.created_at,
+        )
+        .one().n;
+      me = entry(mine, ahead + 1);
+    }
+  }
+  return { mode, total, top, me };
 }
 
 export function boardOp(sql: Sql, op: string, body: Record<string, unknown>): Response | null {
@@ -295,7 +355,7 @@ export function boardOp(sql: Sql, op: string, body: Record<string, unknown>): Re
       if (!me && device) {
         const p = sql
           .exec<{ name: string; country: string | null; streak: number; best_streak: number; last_correct: number; updated_at: number; hidden: number }>(
-            "SELECT name, country, streak, best_streak, last_correct, updated_at, hidden FROM board_players WHERE device = ?",
+            "SELECT name, country, streak, best_streak, last_correct, updated_at, hidden FROM board_players WHERE device = ? AND last_daily > 0",
             device,
           )
           .toArray()[0];
@@ -312,6 +372,35 @@ export function boardOp(sql: Sql, op: string, body: Record<string, unknown>): Re
         }
       }
       return Response.json({ today, top, me });
+    }
+
+    case "boardSoloSubmit": {
+      const device = validDevice(body.device);
+      const mode = String(body.mode ?? "");
+      if (!device || !SOLO_MODES.includes(mode)) return Response.json({ error: "Bad request" }, { status: 400 });
+      const score = Number(body.score);
+      const correct = Number(body.correct);
+      if (!validSoloScore(mode, score, correct)) return Response.json({ error: "Impossible score" }, { status: 422 });
+      const now = Date.now();
+      sql.exec(
+        `INSERT INTO board_players (device, name, country, updated_at) VALUES (?, ?, ?, ?)
+         ON CONFLICT(device) DO UPDATE SET name = excluded.name, country = COALESCE(excluded.country, board_players.country)`,
+        device, cleanName(body.name), validCountry(body.country), now,
+      );
+      // One row per player and mode: only a better score replaces it.
+      sql.exec(
+        `INSERT INTO board_solo (device, mode, score, correct, created_at) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(device, mode) DO UPDATE SET score = excluded.score, correct = excluded.correct, created_at = excluded.created_at
+         WHERE excluded.score > board_solo.score`,
+        device, mode, score, correct, now,
+      );
+      return Response.json(soloBoard(sql, mode, device));
+    }
+
+    case "boardSolo": {
+      const mode = String(body.mode ?? "");
+      if (!SOLO_MODES.includes(mode)) return Response.json({ error: "Bad mode" }, { status: 400 });
+      return Response.json(soloBoard(sql, mode, validDevice(body.device) ?? ""));
     }
 
     case "boardRename": {
@@ -354,6 +443,12 @@ export function boardOp(sql: Sql, op: string, body: Record<string, unknown>): Re
           createdAt: r.created_at,
         })),
         hiddenPlayers,
+        solo: sql
+          .exec<SoloRow & { mode: string }>(
+            `SELECT s.mode, s.device, s.score, s.correct, s.created_at, s.hidden, p.hidden AS player_hidden, p.name, p.country
+             FROM board_solo s JOIN board_players p ON p.device = s.device ORDER BY s.mode, s.score DESC LIMIT 300`,
+          )
+          .toArray(),
       });
     }
 
@@ -361,7 +456,9 @@ export function boardOp(sql: Sql, op: string, body: Record<string, unknown>): Re
       const device = validDevice(body.device);
       if (!device) return Response.json({ error: "Bad device" }, { status: 400 });
       const hidden = body.hidden === true ? 1 : 0;
-      if (body.daily !== undefined && body.daily !== null) {
+      if (typeof body.mode === "string" && SOLO_MODES.includes(body.mode)) {
+        sql.exec("UPDATE board_solo SET hidden = ? WHERE device = ? AND mode = ?", hidden, device, body.mode);
+      } else if (body.daily !== undefined && body.daily !== null) {
         sql.exec("UPDATE board_scores SET hidden = ? WHERE device = ? AND daily = ?", hidden, device, Number(body.daily));
       } else {
         sql.exec("UPDATE board_players SET hidden = ? WHERE device = ?", hidden, device);

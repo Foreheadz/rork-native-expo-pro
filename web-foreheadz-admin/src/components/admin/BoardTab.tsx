@@ -19,7 +19,21 @@ type BoardScore = {
   createdAt: number;
 };
 
+type SoloScore = {
+  mode: string;
+  device: string;
+  name: string;
+  country: string | null;
+  score: number;
+  correct: number;
+  hidden: number;
+  player_hidden: number;
+};
+
+const MODE_LABELS: Record<string, string> = { infinite: "Infinite", beat_the_clock: "Beat the Clock", gauntlet: "Gauntlet" };
+
 type BoardResponse = {
+  solo?: SoloScore[];
   daily: number;
   today: number;
   total: number;
@@ -49,11 +63,11 @@ export function BoardTab() {
   const today = board.data?.today ?? null;
 
   const hide = useMutation({
-    mutationFn: (args: { device: string; daily?: number; hidden: boolean }) =>
+    mutationFn: (args: { device: string; daily?: number; mode?: string; hidden: boolean }) =>
       api<{ ok: boolean }>("/admin/board/hide", { method: "POST", body: args }),
     onSuccess: (_d, args) => {
       toast.success(
-        args.daily !== undefined ? (args.hidden ? "Score hidden" : "Score shown") : args.hidden ? "Player hidden from every board" : "Player unhidden",
+        args.daily !== undefined || args.mode !== undefined ? (args.hidden ? "Score hidden" : "Score shown") : args.hidden ? "Player hidden from every board" : "Player unhidden",
       );
       void queryClient.invalidateQueries({ queryKey: ["board"] });
     },
@@ -210,6 +224,58 @@ export function BoardTab() {
             })}
           </ul>
         </div>
+      )}
+
+      {board.data?.solo && board.data.solo.length > 0 && (
+        <section>
+          <h2 className="font-display text-xl font-bold">Single Player</h2>
+          <p className="mb-3 text-xs text-muted-foreground">All-time best per player and game type.</p>
+          <ul className="glass overflow-hidden rounded-3xl">
+            {board.data.solo.map((s) => (
+              <li
+                key={`${s.mode}-${s.device}`}
+                className={cn(
+                  "flex flex-wrap items-center justify-between gap-3 border-b border-white/5 px-5 py-3 last:border-0",
+                  (s.hidden || s.player_hidden) && "opacity-55",
+                )}
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">
+                    <span className="mr-2">{flag(s.country)}</span>
+                    {s.name}
+                  </p>
+                  <p className="text-xs text-white/45">
+                    {MODE_LABELS[s.mode] ?? s.mode} · {s.score.toLocaleString()} pts · {s.correct} correct
+                    {s.player_hidden ? " · Player hidden" : ""}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    className="chip-btn"
+                    disabled={hide.isPending}
+                    onClick={() => hide.mutate({ device: s.device, mode: s.mode, hidden: !s.hidden })}
+                  >
+                    {s.hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                    {s.hidden ? "Show score" : "Hide score"}
+                  </button>
+                  {!s.player_hidden && (
+                    <button
+                      type="button"
+                      className="chip-btn"
+                      disabled={hide.isPending}
+                      onClick={() => {
+                        if (window.confirm(`Hide "${s.name}" from every board?`)) hide.mutate({ device: s.device, hidden: true });
+                      }}
+                    >
+                      <UserX className="h-3.5 w-3.5" /> Hide player
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {board.data && board.data.hiddenPlayers.length > 0 && (

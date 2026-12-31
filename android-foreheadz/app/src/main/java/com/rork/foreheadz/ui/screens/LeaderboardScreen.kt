@@ -74,6 +74,7 @@ import com.rork.foreheadz.services.Haptics
 import com.rork.foreheadz.services.ScoreStore
 import com.rork.foreheadz.services.WorldBoardService
 import com.rork.foreheadz.services.WorldDailyBoard
+import com.rork.foreheadz.services.WorldSoloBoard
 import com.rork.foreheadz.services.WorldStreakBoard
 import com.rork.foreheadz.ui.components.ArcadeButton
 import com.rork.foreheadz.ui.components.pressable
@@ -88,7 +89,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private enum class BoardSection { Daily, Streaks, Mine }
+private enum class BoardSection { Daily, Streaks, Solo, Mine }
 
 private class PinnedRow(val rank: Int?, val country: String?, val name: String, val value: String, val detail: String)
 
@@ -104,6 +105,9 @@ fun LeaderboardScreen(onBack: (() -> Unit)? = null) {
     var dailyBoard by remember { mutableStateOf<WorldDailyBoard?>(null) }
     var streakBoard by remember { mutableStateOf<WorldStreakBoard?>(null) }
     var loadFailed by remember { mutableStateOf(false) }
+    var soloMode by rememberSaveable { mutableStateOf(GameMode.Infinite) }
+    var soloBoard by remember { mutableStateOf<WorldSoloBoard?>(null) }
+    val pendingSolo by WorldBoardService.pendingSolo.collectAsStateWithLifecycle()
     var reloadTick by remember { mutableIntStateOf(0) }
     var renaming by remember { mutableStateOf(false) }
     var nameDraft by remember { mutableStateOf("") }
@@ -113,7 +117,7 @@ fun LeaderboardScreen(onBack: (() -> Unit)? = null) {
         if (viewedDaily > DailyChallengeService.state.value.number) viewedDaily = DailyChallengeService.state.value.number
     }
 
-    LaunchedEffect(section, viewedDaily, reloadTick) {
+    LaunchedEffect(section, viewedDaily, soloMode, reloadTick) {
         if (section == BoardSection.Mine) return@LaunchedEffect
         WorldBoardService.flush()
         loadFailed = false
@@ -123,6 +127,7 @@ fun LeaderboardScreen(onBack: (() -> Unit)? = null) {
                     dailyBoard = WorldBoardService.loadDaily(viewedDaily)
                 }
                 BoardSection.Streaks -> streakBoard = WorldBoardService.loadStreaks()
+                BoardSection.Solo -> soloBoard = WorldBoardService.loadSolo(soloMode.raw)
                 BoardSection.Mine -> Unit
             }
         } catch (e: CancellationException) {
@@ -133,6 +138,7 @@ fun LeaderboardScreen(onBack: (() -> Unit)? = null) {
     }
 
     val shownDaily = dailyBoard?.takeIf { it.daily == viewedDaily }
+    val shownSolo = soloBoard?.takeIf { it.mode == soloMode.raw }
     val pinned: PinnedRow? = when (section) {
         BoardSection.Daily -> shownDaily?.me?.let { me ->
             PinnedRow(
@@ -150,9 +156,17 @@ fun LeaderboardScreen(onBack: (() -> Unit)? = null) {
         BoardSection.Streaks -> streakBoard?.me?.let { me ->
             PinnedRow(if (me.rank > 0) me.rank else null, me.country, me.name, "🔥 ${me.streak}", "Best ${me.best}")
         }
+        BoardSection.Solo -> shownSolo?.me?.let { me ->
+            PinnedRow(me.rank, me.country, me.name, "${me.score}", "${me.correct} correct")
+        }
         BoardSection.Mine -> null
     }
-    val offlineNote = section != BoardSection.Mine && pinned == null && pending.any { it.daily == viewedDaily }
+    val waiting = when (section) {
+        BoardSection.Solo -> pendingSolo.containsKey(soloMode.raw)
+        BoardSection.Mine -> false
+        else -> pending.any { it.daily == viewedDaily }
+    }
+    val offlineNote = pinned == null && waiting
 
     Box(Modifier.fillMaxSize()) {
         ScreenScaffold(
@@ -180,12 +194,12 @@ fun LeaderboardScreen(onBack: (() -> Unit)? = null) {
                 style = display(36f, 2f).copy(brush = Palette.TitleGradient, shadow = glow(Palette.Purple.copy(alpha = 0.8f), 20f)),
                 maxLines = 1,
             )
-            SectionPicker(section, viewedDaily) { section = it }
+            SectionPicker(section) { section = it }
             Text(
-                if (section == BoardSection.Mine) {
-                    "Single Player and Head to Head scores stay on this phone."
-                } else {
-                    "Worldwide ranks count the Daily Challenge only."
+                when (section) {
+                    BoardSection.Mine -> "Your own history, saved on this phone."
+                    BoardSection.Solo -> "All-time best per player, worldwide."
+                    else -> "Head to Head scores stay on this phone."
                 },
                 style = rounded(12f, FontWeight.SemiBold),
                 color = Color.White.copy(alpha = 0.55f),
@@ -206,6 +220,7 @@ fun LeaderboardScreen(onBack: (() -> Unit)? = null) {
                         onRetry = { reloadTick++ },
                     )
                     BoardSection.Streaks -> StreakSection(streakBoard, loadFailed) { reloadTick++ }
+                    BoardSection.Solo -> SoloSection(soloMode, shownSolo, loadFailed, { soloMode = it }) { reloadTick++ }
                     BoardSection.Mine -> LocalSection()
                 }
             }
@@ -275,7 +290,7 @@ fun LeaderboardScreen(onBack: (() -> Unit)? = null) {
 private fun fmtSeconds(seconds: Double): String = String.format(Locale.US, "%.1f", seconds)
 
 @Composable
-private fun SectionPicker(selected: BoardSection, viewedDaily: Int, onSelect: (BoardSection) -> Unit) {
+private fun SectionPicker(selected: BoardSection, onSelect: (BoardSection) -> Unit) {
     Row(
         Modifier
             .padding(top = 16.dp)
@@ -286,8 +301,9 @@ private fun SectionPicker(selected: BoardSection, viewedDaily: Int, onSelect: (B
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         listOf(
-            BoardSection.Daily to "Daily #$viewedDaily",
+            BoardSection.Daily to "Daily",
             BoardSection.Streaks to "Streaks",
+            BoardSection.Solo to "Solo",
             BoardSection.Mine to "My scores",
         ).forEach { (value, title) ->
             val isOn = value == selected
@@ -368,6 +384,29 @@ private fun StreakSection(board: WorldStreakBoard?, loadFailed: Boolean, onRetry
         board.top.isEmpty() -> EmptyState(Icons.Outlined.LocalFireDepartment, "No streaks yet", "Solve the Daily two days running to start one.")
         else -> board.top.forEach { e ->
             WorldRow(e.rank, e.country, e.name, "Best ${e.best}", "🔥 ${e.streak}", e.me)
+        }
+    }
+}
+
+@Composable
+private fun SoloSection(
+    mode: GameMode,
+    board: WorldSoloBoard?,
+    loadFailed: Boolean,
+    onMode: (GameMode) -> Unit,
+    onRetry: () -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+    ) {
+        GameMode.entries.forEach { item -> FilterChip("${item.emoji} ${item.label}", item == mode) { onMode(item) } }
+    }
+    when {
+        board == null -> StatusView(loadFailed, onRetry)
+        board.top.isEmpty() -> EmptyState(Icons.Outlined.Public, "No scores yet", "Play ${mode.label} to take the top spot.")
+        else -> board.top.forEach { e ->
+            WorldRow(e.rank, e.country, e.name, "${e.correct} correct", "${e.score}", e.me)
         }
     }
 }

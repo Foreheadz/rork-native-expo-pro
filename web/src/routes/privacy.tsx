@@ -18,7 +18,7 @@ function Privacy() {
     <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
   );
   return (
-    <LegalPage title="Privacy Policy" intro={<p>Effective {EFFECTIVE_DATE}</p>}>
+    <LegalPage title="Privacy Policy" intro={<p>Effective {EFFECTIVE_DATE}. Updated December 31, 2026.</p>}>
       <p>
         Foreheadz is a celebrity guessing game for iPhone and Android, made by {OPERATOR} ("we", "us"). This policy explains
         what the app collects, why, and the choices you have. The short version: there are no accounts, your friends'
@@ -44,11 +44,12 @@ function Privacy() {
       </ul>
 
       <h2>What we collect for the world leaderboard</h2>
-      <p>When you play the Daily challenge, the app sends our server:</p>
+      <p>When you finish the Daily challenge or a Single Player game, the app sends our server:</p>
       <ul>
         <li>a random player ID created by the app on your device (not your name, email, or a hardware identifier)</li>
         <li>the player name you choose</li>
         <li>your Daily result: whether you got it, your points and your time</li>
+        <li>your Single Player result: the game type, your score and how many you got right</li>
         <li>
           your country, worked out by our hosting provider from your internet connection at the moment you submit (we
           don't store your IP address with your scores or use precise location)
